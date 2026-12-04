@@ -499,9 +499,9 @@ const isConnCall=c=>c.connected!=null?!!c.connected:(Number(c.call_length_second
 const isBillCall=c=>c.billable!=null?!!c.billable:((c.revenue||0)>0);
 // Scoped navigation for the specialized roles (UI-level). admin/staff see everything.
 const NAV_BY_ROLE={
-  operations:["dashboard","sotu","alerts","creative","analysis","pricing","actuals","crm","config","people"],
-  finance:["dashboard","sotu","alerts","billing","analysis","pricing","people"],
-  sales:["dashboard","sotu","alerts","creative","crm","clientreports","analysis","pricing","people"],
+  operations:["dashboard","sotu","alerts","calendar","qa","creative","analysis","pricing","actuals","crm","config","people"],
+  finance:["dashboard","sotu","alerts","calendar","billing","analysis","pricing","people"],
+  sales:["dashboard","sotu","alerts","calendar","qa","creative","crm","clientreports","analysis","pricing","people"],
 };
 // Module gating inside the consolidated pages, mirroring prior page access.
 const CONFIG_MODS_BY_ROLE={operations:["integrations"]};
@@ -11671,6 +11671,173 @@ function CiDetailPane({cur,d,review,revLog,onReview}){
   </div>;
 }
 
+// ── Call outcomes (Dec 3 2026) ──
+// Two AI systems label calls: CallGrid's insights ("Enrolled", "Optimal
+// Plan", "Missing Part A/B", ...) and Kaliper ("Converted", "On Best Plan",
+// "No Part A and B", ...). Both are folded into one set of plain outcomes so
+// QA and Call Intelligence count the same way. Labels seen Dec 3 (14 days):
+// every one below. A label not listed counts as "Other" and is shown by name
+// in the QA page so it can be added here.
+const QA_OUTCOMES=[
+  {k:"sale",label:"Sale",color:"#22C55E",labels:["Enrolled","Converted"]},
+  {k:"handoff",label:"Transfer / callback",color:"#3B82F6",labels:["Warm Transfer","Transferred","Call Scheduled","Scheduled Callback"]},
+  {k:"keep",label:"Not interested / keeping plan",color:"#A3A3A3",labels:["Not Interested","Declined Plan Change","Optimal Plan","On Best Plan","Client Unwilling to Switch","Has Medigap"]},
+  {k:"inelig",label:"Not eligible",color:"#F59E0B",labels:["Not Qualified","Not Yet 65","Under 65","Missing Part A/B","No Part A and B","Out of Network","Not in Network","Invalid Zip","Not Eligible","Not Eligible for MA","No SEP","Not US Citizen"]},
+  {k:"withheld",label:"Withheld info / DNC",color:"#EAB308",labels:["Information Withheld","Client Refuses to Give Info","DNC","Do Not Contact"]},
+  {k:"dead",label:"Dead air",color:"#EF4444",labels:["Dead Air"]},
+  {k:"dropped",label:"Dropped",color:"#F97316",labels:["Call Dropped","Dropped"]},
+  {k:"noagent",label:"No agent available",color:"#EC4899",labels:["No Agent Available"]},
+];
+const _QA_BY_LABEL=new Map(QA_OUTCOMES.flatMap(o=>o.labels.map(l=>[l.toLowerCase(),o.k])));
+// null = no outcome recorded (blank or "N/A"); "other" = a label not mapped yet
+function qaOutcome(disposition){
+  const d=String(disposition??"").trim();
+  if(!d||/^n\/?a$/i.test(d))return null;
+  return _QA_BY_LABEL.get(d.toLowerCase())||"other";
+}
+// ── QA (Stacey, Dec 2 meeting) ──
+// Pick a period; every campaign with analysed calls shows its outcome mix as
+// a share of calls that have an outcome (e.g. 10% sales, 30% dead air), with
+// the change against the period just before it. Open a campaign for the same
+// mix by publisher and by buyer. Calls: connected calls (isConnCall) in the
+// period; outcomes from call_analysis (status ANALYSED, either AI source).
+function QAPage({data}){
+  const calls=data.callgridCalls||[];
+  const [start,end,setStart,setEnd]=usePersistentRange("qa_range",7);
+  const [vert,setVert]=usePersistentState("qa_vert","All");
+  const [ai,setAi]=useState(null);
+  const [loading,setLoading]=useState(false);
+  const [err,setErr]=useState(null);
+  const [open,setOpen]=useState(null);
+  const [minCalls,setMinCalls]=usePersistentState("qa_min",10);
+  const dOf=c=>String(c.date||"").slice(0,10);
+  const days=Math.max(1,Math.round((new Date(end+"T12:00:00")-new Date(start+"T12:00:00"))/864e5)+1);
+  const shift=(ds,n)=>{const d=new Date(ds+"T12:00:00");d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);};
+  const pStart=shift(start,-days),pEnd=shift(start,-1);
+  // Nyala: vertical from the call's deal code (001-EN-MA-...), buyer = the
+  // client the call was attributed to
+  const VL={MA:"Medicare",FE:"Final Expense",AC:"ACA",U65:"U65"};
+  const vOf=c=>{const dc=String(c.deal_code||"").split("-");if(dc.length>=6&&dc[2])return VL[dc[2]]||dc[2];const n=String(c.campaign_name||"");for(const v of ["Final Expense","Medicare","ACA","U65"])if(n.toLowerCase().includes(v.toLowerCase()))return v;return n.split(" - ")[0]||"(none)";};
+  const clientNm=React.useMemo(()=>new Map((data.clients||[]).map(x=>[String(x.id),x.name])),[data.clients]);
+  const cur=calls.filter(c=>{const d=dOf(c);return d>=start&&d<=end&&isConnCall(c);});
+  const prev=calls.filter(c=>{const d=dOf(c);return d>=pStart&&d<=pEnd&&isConnCall(c);});
+  const loadKey=`${start}|${end}|${cur.length}|${prev.length}`;
+  useEffect(()=>{let dead=false;(async()=>{
+    if(days>62){setErr("Pick 62 days or fewer.");setAi(new Map());return;}
+    setLoading(true);setErr(null);
+    const ids=[...new Set([...cur,...prev].map(c=>String(c.inbound_call_id)))];
+    const m=new Map();const chunks=[];
+    for(let i=0;i<ids.length;i+=150)chunks.push(ids.slice(i,i+150));
+    try{
+      for(let i=0;i<chunks.length;i+=6){
+        const got=await Promise.all(chunks.slice(i,i+6).map(ch=>sb("GET",`call_analysis?inbound_call_id=in.(${ch.map(x=>`"${x}"`).join(",")})&status=eq.ANALYSED&select=inbound_call_id,source,disposition`)));
+        for(const g of got.flat())m.set(String(g.inbound_call_id),g);
+        if(dead)return;
+      }
+      if(!dead)setAi(m);
+    }catch(e){if(!dead){setErr(String(e?.message||e));setAi(m);}}
+    if(!dead)setLoading(false);
+  })();return()=>{dead=true;};},[loadKey]);
+  const verts=["All",...[...new Set(cur.map(vOf))].sort()];
+  const inV=c=>vert==="All"||vOf(c)===vert;
+  // roll calls up by a key; percentages are of calls WITH an outcome
+  function rollup(list,keyOf){
+    const m=new Map();
+    for(const c of list){
+      if(!inV(c))continue;
+      const k=keyOf(c)||"(none)";
+      let e=m.get(k);
+      if(!e){e={key:k,connected:0,analysed:0,withOutcome:0,other:0,otherLabels:{},n:{}};m.set(k,e);}
+      e.connected++;
+      const a=ai?.get(String(c.inbound_call_id));
+      if(!a)continue;
+      e.analysed++;
+      const o=qaOutcome(a.disposition);
+      if(!o)continue;
+      e.withOutcome++;
+      if(o==="other"){e.other++;e.otherLabels[a.disposition]=(e.otherLabels[a.disposition]||0)+1;}
+      else e.n[o]=(e.n[o]||0)+1;
+    }
+    for(const e of m.values())for(const o of QA_OUTCOMES)e[o.k]=e.withOutcome?(e.n[o.k]||0)/e.withOutcome*100:null;
+    return m;
+  }
+  const curCamp=ai?rollup(cur,c=>c.campaign_name):new Map();
+  const prevCamp=ai?rollup(prev,c=>c.campaign_name):new Map();
+  const total=ai?rollup(cur,()=>"All campaigns").get("All campaigns"):null;
+  const totalPrev=ai?rollup(prev,()=>"All campaigns").get("All campaigns"):null;
+  const pct=v=>v==null?"—":`${v.toFixed(1)}%`;
+  const delta=(v,p,goodUp)=>{if(v==null||p==null)return null;const d=v-p;if(Math.abs(d)<0.05)return <span style={{color:C.dim,fontSize:10.5}}> ±0</span>;const good=goodUp?d>0:d<0;return <span style={{color:good?C.green:C.red,fontSize:10.5}}> {d>0?"+":""}{d.toFixed(1)}</span>;};
+  const outcomeCols=(prevMap)=>QA_OUTCOMES.map(o=>({key:o.k,label:o.label,right:true,
+    exportValue:r=>r[o.k]==null?"":Number(r[o.k].toFixed(1)),
+    render:(v,r)=>{const p=prevMap?.get(r.key)?.[o.k];const showD=o.k==="sale"||o.k==="dead"||o.k==="dropped";
+      return <span style={{...mono,color:v>=1?C.text:C.dim}}>{pct(v)}{showD&&delta(v,p,o.k==="sale")}</span>;}}));
+  const baseCols=[
+    {key:"connected",label:"Connected",right:true,render:v=><span style={mono}>{v.toLocaleString()}</span>},
+    {key:"analysed",label:"Analysed",right:true,exportValue:r=>r.analysed,render:(v,r)=><span style={mono} title={`${v} of ${r.connected} connected calls have an AI analysis`}>{v.toLocaleString()} <span style={{color:C.dim,fontSize:10.5}}>({r.connected?Math.round(v/r.connected*100):0}%)</span></span>},
+    {key:"withOutcome",label:"With outcome",right:true,render:v=><span style={mono}>{v.toLocaleString()}</span>},
+  ];
+  const otherCol={key:"other",label:"Other labels",right:true,exportValue:r=>Object.entries(r.otherLabels).map(([l,n])=>`${l}: ${n}`).join("; "),
+    render:(v,r)=>v?<span style={{...mono,color:C.amber}} title={Object.entries(r.otherLabels).map(([l,n])=>`${l}: ${n}`).join("\n")}>{v}</span>:<span style={{color:C.dim}}>—</span>};
+  const campRows=[...curCamp.values()].filter(r=>r.withOutcome>=minCalls).sort((a,b)=>b.withOutcome-a.withOutcome);
+  const hidden=[...curCamp.values()].filter(r=>r.withOutcome<minCalls).length;
+  function drill(camp){
+    const list=cur.filter(c=>(c.campaign_name||"(none)")===camp);
+    const plist=prev.filter(c=>(c.campaign_name||"(none)")===camp);
+    const sub=(label,keyOf)=>{
+      const rows=[...rollup(list,keyOf).values()].filter(r=>r.withOutcome>0).sort((a,b)=>b.withOutcome-a.withOutcome);
+      const pm=rollup(plist,keyOf);
+      return <div style={{marginTop:10}}>
+        <div style={{fontSize:11,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:4}}>{label}</div>
+        <Table exportName={`QA_${camp}_${label}`} rows={rows} cols={[{key:"key",label:label.replace(/^By /,""),render:v=><span style={{fontWeight:600}}>{v}</span>},...baseCols,...outcomeCols(pm),otherCol]} emptyMsg="No analysed calls."/>
+      </div>;
+    };
+    return <div style={{padding:"4px 8px 12px"}}>
+      {sub("By publisher",c=>c.publisher_name||"(unknown source)")}
+      {sub("By buyer",c=>(c.client_id&&clientNm.get(String(c.client_id)))||c.target_name||"(no buyer)")}
+    </div>;
+  }
+  const kpi=(o)=>{const v=total?.[o.k],p=totalPrev?.[o.k];return <div key={o.k} style={{...card,padding:"10px 12px",borderLeft:`3px solid ${o.color}`}}>
+    <div style={{fontSize:10.5,color:C.sub,textTransform:"uppercase",letterSpacing:"0.05em",fontWeight:700}}>{o.label}</div>
+    <div style={{fontSize:20,fontWeight:700,color:C.text,...mono}}>{pct(v)}</div>
+    <div style={{fontSize:10.5,color:C.dim}}>prior {pct(p)}{(o.k==="sale"||o.k==="dead"||o.k==="dropped")&&delta(v,p,o.k==="sale")}</div>
+  </div>;};
+  return <div>
+    <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:6}}>
+      <h2 style={{fontSize:20,fontWeight:700,margin:0,color:C.text}}>QA</h2>
+      <span style={{fontSize:12,color:C.sub}}>Call outcomes by campaign, publisher and buyer</span>
+      <div style={{marginLeft:"auto",display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
+        <Input type="date" value={start} onChange={e=>setStart(e.target.value)} style={{width:150}}/>
+        <span style={{color:C.dim}}>to</span>
+        <Input type="date" value={end} onChange={e=>setEnd(e.target.value)} style={{width:150}}/>
+        <Select value={minCalls} onChange={e=>setMinCalls(Number(e.target.value))} style={{width:170}}>
+          {[1,10,25,50,100].map(n=><option key={n} value={n}>Campaigns with {n}+ outcomes</option>)}
+        </Select>
+      </div>
+    </div>
+    <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:10}}>
+      {verts.map(v=><Btn key={v} outline color={vert===v?C.accent:C.sub} onClick={()=>setVert(v)} style={{padding:"3px 11px",fontSize:11.5}}>{v}</Btn>)}
+    </div>
+    {ai&&!loading&&ai.size===0&&!err&&<div style={{...card,padding:"12px 16px",marginBottom:12,fontSize:12.5,color:C.amber}}>No call analysis yet: QA reads call outcomes from a transcript / QA source (table call_analysis), and none is connected for Nyala. The page fills in automatically once one is.</div>}
+    <div style={{fontSize:11.5,color:C.dim,marginBottom:10}}>Percentages are of analysed calls that have an outcome, {start} to {end}; the small figure is the change in points against the {days} day{days===1?"":"s"} before ({pStart} to {pEnd}). Outcomes come from CallGrid's AI insights and Kaliper, grouped the same way for both. Calls with no outcome recorded are left out of the percentages.</div>
+    {err&&<div style={{...card,color:C.red,fontSize:12,marginBottom:10}}>Could not load call outcomes: {err}</div>}
+    {(loading||!ai)?<div style={{...card,color:C.sub,fontSize:12.5}}>Loading call outcomes for {cur.length.toLocaleString()} connected calls…</div>:<React.Fragment>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:8,marginBottom:14}}>
+        <div style={{...card,padding:"10px 12px"}}>
+          <div style={{fontSize:10.5,color:C.sub,textTransform:"uppercase",letterSpacing:"0.05em",fontWeight:700}}>Calls with an outcome</div>
+          <div style={{fontSize:20,fontWeight:700,color:C.text,...mono}}>{(total?.withOutcome||0).toLocaleString()}</div>
+          <div style={{fontSize:10.5,color:C.dim}}>of {(total?.connected||0).toLocaleString()} connected · {(total?.analysed||0).toLocaleString()} analysed</div>
+        </div>
+        {QA_OUTCOMES.map(kpi)}
+      </div>
+      <div style={card}>
+        <div style={{fontSize:13,fontWeight:700,color:C.text,marginBottom:6}}>By campaign <span style={{fontSize:11,fontWeight:400,color:C.dim}}>click a campaign for publishers and buyers{hidden?` · ${hidden} campaign${hidden===1?"":"s"} under ${minCalls} outcomes hidden`:""}</span></div>
+        <Table exportName={`QA_by_campaign_${start}_${end}`} rows={campRows}
+          cols={[{key:"key",label:"Campaign",render:(v)=><span style={{fontWeight:600,cursor:"pointer",color:open===v?C.accent:C.text}} onClick={()=>setOpen(open===v?null:v)}>{open===v?"▾":"▸"} {v}</span>},...baseCols,...outcomeCols(prevCamp),otherCol]}
+          expandedRow={open} renderExpanded={r=>r.key===open?drill(r.key):null} emptyMsg="No analysed calls in this period."/>
+      </div>
+    </React.Fragment>}
+  </div>;
+}
 function CallIntel({data}){
   const calls=data.callgridCalls||[];
   const etD=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"});
@@ -11764,9 +11931,12 @@ function CallIntel({data}){
       if(red("ad_promise",a.ad_promise))e.promise++;
       if(a.transfer_signs!=null&&!/transfer/i.test(String(c.campaign_name||""))){e.trChecked++;if(red("transfer_signs",a.transfer_signs))e.transfer++;}
       if(a.who_spoke!=null&&Number(c.call_length_seconds||0)>30){e.spokeChecked++;if(red("who_spoke",a.who_spoke))e.dead++;}
-      if(a.disposition==="Enrolled")e.enrolled++;
-      if(a.disposition==="Not Interested")e.notInt++;
-      if(a.disposition==="Call Dropped"||a.disposition==="Dead Air")e.dropped++;
+      // shared outcome mapping (qaOutcome): counts CallGrid's Medicare labels
+      // and Kaliper's labels, not only the Final Expense wording
+      {const o=qaOutcome(a.disposition);
+        if(o==="sale")e.enrolled++;
+        if(o==="keep")e.notInt++;
+        if(o==="dropped"||o==="dead")e.dropped++;}
       if(a.coverage_discussed!=null){e.covN++;if(String(a.coverage_discussed).toLowerCase().startsWith("y"))e.covYes++;}
     }
     return [...m.values()].sort((a,b)=>b.n-a.n);
@@ -11859,7 +12029,7 @@ function CallIntel({data}){
       {label:"Ad promises",key:"promise"},
       {label:"Transfers (inbound)",get:e=>e.trChecked?`${e.transfer} of ${e.trChecked}`:""},
       {label:"Dead air (>30s)",get:e=>e.spokeChecked?`${e.dead} of ${e.spokeChecked}`:""},
-      {label:"Enrolled",key:"enrolled"},{label:"Not interested",key:"notInt"},{label:"Dropped / dead",key:"dropped"},
+      {label:"Sales (Enrolled / Converted)",key:"enrolled"},{label:"Not interested / keeping plan",key:"notInt"},{label:"Dropped / dead",key:"dropped"},
       {label:"Coverage discussed",get:e=>e.covN?`${Math.round(e.covYes/e.covN*100)}%`:""},
     ];
     const callCols=[
@@ -17722,6 +17892,214 @@ function AccountStatus({clients,publishers,clientCampaigns,publisherCampaigns,cu
       </Modal>;})()}
   </div>;
 }
+// ── Calendar (Dec 2 2026) ──
+// One month view for the whole company. Purple = Nyala (company
+// holidays from HR, approved time off, and entries people add: birthdays,
+// trade shows, company dates). Green = national holidays. Blue = media and
+// industry dates.
+// Built-in dates are COMPUTED from their rules every time, so they are right
+// for any year without anyone re-entering them:
+//   national holidays (US federal, by rule; the observed weekday is noted)
+//   Medicare: MA Open Enrollment Jan 1 to Mar 31; CMS Rate Announcement
+//     (by law no later than the first Monday in April); MA and Part D bids
+//     due the first Monday in June; marketing season opens Oct 1; AEP Oct 15
+//     to Dec 7
+//   ACA: open enrollment Nov 1 to Jan 15 in HealthCare.gov states, Dec 15
+//     deadline for Jan 1 coverage (confirmed for plan year 2027; later years
+//     are flagged "confirm")
+//   broadcast calendar: quarters start the Monday after the last Sunday of
+//     Mar, Jun, Sep, Dec (Q1 2027 = Dec 28 2026 to Mar 28 2027)
+// Long windows (more than 7 days) show on their first and last day plus a
+// "Running this month" strip, so the grid stays readable.
+// Entries people add live in calendar_events (staff roles write; agents read).
+const CAL_COLORS={company:"#8B5CF6",holiday:"#22C55E",industry:"#3B82F6"};
+const CAL_LABELS={company:"Nyala",holiday:"National holidays",industry:"Media & industry"};
+const calYmd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const calD=s=>new Date(String(s).slice(0,10)+"T12:00:00");
+const calAdd=(s,n)=>{const d=calD(s);d.setDate(d.getDate()+n);return calYmd(d);};
+const calNth=(y,m,dow,n)=>{const d=new Date(y,m,1,12);const off=(dow-d.getDay()+7)%7;d.setDate(1+off+7*(n-1));return calYmd(d);};
+const calLast=(y,m,dow)=>{const d=new Date(y,m+1,0,12);const off=(d.getDay()-dow+7)%7;d.setDate(d.getDate()-off);return calYmd(d);};
+function calObserved(s){const w=calD(s).getDay();return w===6?calAdd(s,-1):w===0?calAdd(s,1):null;}
+function calBuiltIns(y){
+  const ev=[];
+  const hol=(date,title)=>{const o=calObserved(date);ev.push({key:`h${date}`,date,title,category:"holiday",builtin:true,notes:o?`Observed ${calD(o).toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"})}`:null});};
+  hol(`${y}-01-01`,"New Year's Day");
+  hol(calNth(y,0,1,3),"Martin Luther King Jr. Day");
+  hol(calNth(y,1,1,3),"Presidents' Day");
+  hol(calLast(y,4,1),"Memorial Day");
+  hol(`${y}-06-19`,"Juneteenth");
+  hol(`${y}-07-04`,"Independence Day");
+  hol(calNth(y,8,1,1),"Labor Day");
+  hol(calNth(y,9,1,2),"Columbus Day / Indigenous Peoples' Day");
+  hol(`${y}-11-11`,"Veterans Day");
+  hol(calNth(y,10,4,4),"Thanksgiving");
+  hol(`${y}-12-25`,"Christmas Day");
+  const ind=(key,date,end,title,notes)=>ev.push({key,date,end,title,category:"industry",builtin:true,notes:notes||null});
+  ind(`maoep${y}`,`${y}-01-01`,`${y}-03-31`,"Medicare Advantage Open Enrollment (MA OEP)","MA members can switch MA plans or return to Original Medicare once.");
+  ind(`rate${y}`,calNth(y,3,1,1),null,`CMS Rate Announcement for ${y+1} (latest date by law)`,"Medicare Advantage and Part D payment rates for next year; the Advance Notice comes out in late January or early February.");
+  ind(`bids${y}`,calNth(y,5,1,1),null,`Medicare Advantage and Part D bids due (plan year ${y+1})`,"First Monday in June.");
+  ind(`mkt${y}`,`${y}-10-01`,null,`Medicare marketing season opens (plan year ${y+1})`,"Plans can market next year's benefits.");
+  ind(`aep${y}`,`${y}-10-15`,`${y}-12-07`,`Medicare Annual Enrollment Period (AEP), plan year ${y+1}`,"Peak Medicare call season.");
+  const conf=y<=2026?"":" Confirm on HealthCare.gov: confirmed dates exist only through plan year 2027.";
+  ind(`acaoe${y}`,`${y}-11-01`,`${y+1}-01-15`,`ACA Open Enrollment, plan year ${y+1} (HealthCare.gov states)`,"Some state exchanges differ."+conf);
+  ind(`aca1215${y}`,`${y}-12-15`,null,`ACA: last day to enroll for Jan 1 coverage (plan year ${y+1})`,conf.trim()||null);
+  const lastSun=(yy,m)=>calLast(yy,m,0);
+  [[1,[y-1,11],[y,2]],[2,[y,2],[y,5]],[3,[y,5],[y,8]],[4,[y,8],[y,11]]].forEach(([q,[py,pm],[ey,em]])=>{
+    const start=calAdd(lastSun(py,pm),1),end=lastSun(ey,em);
+    ind(`bq${y}q${q}`,start,null,`Broadcast Q${q} ${y} begins`,`Broadcast quarter runs ${calD(start).toLocaleDateString("en-US",{month:"short",day:"numeric"})} to ${calD(end).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}.`);
+  });
+  return ev;
+}
+function CalendarPage({user}){
+  const myEmail=(user?.email||"").toLowerCase();
+  const [month,setMonth]=useState(()=>{const d=new Date();return calYmd(new Date(d.getFullYear(),d.getMonth(),1,12));});
+  const [custom,setCustom]=useState([]);
+  const [hrHols,setHrHols]=useState([]);
+  const [timeOff,setTimeOff]=useState([]);
+  const [show,setShow]=usePersistentState("cal_show",{company:true,holiday:true,industry:true});
+  const [sel,setSel]=useState(null);
+  const [form,setForm]=useState(null);
+  const [saving,setSaving]=useState(false);
+  const [err,setErr]=useState(null);
+  const load=React.useCallback(async()=>{
+    try{
+      const [c,h,t]=await Promise.all([
+        sb("GET","calendar_events?select=*&order=start_date.asc&limit=2000"),
+        sb("GET","hr_holidays?select=*&order=date.asc").catch(()=>[]),
+        sb("GET","hr_time_off?status=eq.approved&select=id,requester_email,kind,start_date,end_date&order=start_date.asc&limit=2000").catch(()=>[]),
+      ]);
+      setCustom(c||[]);setHrHols(h||[]);setTimeOff(t||[]);setErr(null);
+    }catch(e){setErr(String(e?.message||e));}
+  },[]);
+  useEffect(()=>{load();},[load]);
+  const today=calYmd(new Date());
+  const m0=calD(month),Y=m0.getFullYear(),M=m0.getMonth();
+  // every event for the years around the visible month, one shape
+  const all=React.useMemo(()=>{
+    const out=[];
+    for(const y of [Y-1,Y,Y+1])out.push(...calBuiltIns(y));
+    for(const h of hrHols)out.push({key:`hr${h.id}`,date:String(h.date).slice(0,10),title:`Office closed: ${h.name}`,category:"company",notes:"Company holiday (HR)"});
+    for(const t of timeOff){const who=String(t.requester_email||"").split("@")[0];
+      out.push({key:`to${t.id}`,date:String(t.start_date).slice(0,10),end:t.end_date&&t.end_date!==t.start_date?String(t.end_date).slice(0,10):null,title:`${who?who[0].toUpperCase()+who.slice(1):"Someone"} off`,category:"company",notes:`Approved time off (${t.kind||"PTO"})`});}
+    for(const c of custom){
+      const s=String(c.start_date).slice(0,10),e=c.end_date?String(c.end_date).slice(0,10):null;
+      if(c.repeats_yearly){for(const y of [Y-1,Y,Y+1]){const ss=`${y}${s.slice(4)}`;const ee=e?`${y+(e.slice(5)<s.slice(5)?1:0)}${e.slice(4)}`:null;out.push({key:`c${c.id}-${y}`,date:ss,end:ee,title:c.title,category:c.category,notes:c.notes,link:c.link,row:c});}}
+      else out.push({key:`c${c.id}`,date:s,end:e,title:c.title,category:c.category,notes:c.notes,link:c.link,row:c});
+    }
+    return out.filter(ev=>show[ev.category]!==false);
+  },[Y,custom,hrHols,timeOff,show]);
+  const isLong=ev=>ev.end&&(calD(ev.end)-calD(ev.date))/864e5>7;
+  const onDay=ds=>all.filter(ev=>ev.end&&!isLong(ev)?ds>=ev.date&&ds<=ev.end:isLong(ev)?ds===ev.date||ds===ev.end:ds===ev.date)
+    .map(ev=>isLong(ev)?{...ev,dispTitle:(ds===ev.date?"Starts: ":"Ends: ")+ev.title}:ev);
+  // grid: Monday-first weeks (broadcast weeks run Mon to Sun)
+  const first=new Date(Y,M,1,12),gridStart=calAdd(calYmd(first),-((first.getDay()+6)%7));
+  const lastDay=calYmd(new Date(Y,M+1,0,12));
+  const weeks=[];for(let s=gridStart;s<=lastDay;s=calAdd(s,7))weeks.push(Array.from({length:7},(_,i)=>calAdd(s,i)));
+  const mStart=calYmd(first);
+  const running=all.filter(ev=>isLong(ev)&&ev.date<=lastDay&&ev.end>=mStart);
+  const upcoming=all.filter(ev=>(ev.end||ev.date)>=today&&ev.date<=calAdd(today,45)).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,40);
+  const fmtDay=ds=>calD(ds).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+  const fmtRange=ev=>ev.end?`${fmtDay(ev.date)} to ${fmtDay(ev.end)}`:fmtDay(ev.date);
+  const stepMonth=n=>setMonth(calYmd(new Date(Y,M+n,1,12)));
+  async function save(){
+    const f=form;
+    if(!String(f.title||"").trim()||!f.start_date)return alert("Title and start date are required");
+    if(f.end_date&&f.end_date<f.start_date)return alert("End date is before the start date");
+    setSaving(true);
+    const body={title:f.title.trim(),start_date:f.start_date,end_date:f.end_date||null,category:f.category,repeats_yearly:!!f.repeats_yearly,notes:f.notes||null,link:f.link||null,updated_by:myEmail||null,updated_at:new Date().toISOString()};
+    try{
+      if(f.id)await sb("PATCH",`calendar_events?id=eq.${f.id}`,body);
+      else await sb("POST","calendar_events",{...body,created_by:myEmail||null});
+      setForm(null);await load();
+    }catch(e){alert(`Could not save: ${e?.message||e}`);}
+    setSaving(false);
+  }
+  async function remove(row){
+    if(!confirm(`Remove "${row.title}" from the calendar?`))return;
+    try{await sb("DELETE",`calendar_events?id=eq.${row.id}`);setSel(null);await load();}catch(e){alert(`Could not remove: ${e?.message||e}`);}
+  }
+  const chipS=cat=>({display:"block",fontSize:10.5,lineHeight:1.3,padding:"1px 5px",borderRadius:4,marginTop:2,background:CAL_COLORS[cat]+"26",color:C.text,borderLeft:`3px solid ${CAL_COLORS[cat]}`,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",cursor:"pointer"});
+  const evRow=ev=><div key={ev.key+(ev.dispTitle||"")} style={{padding:"7px 0",borderTop:`1px solid ${C.border}`}}>
+    <div style={{display:"flex",gap:7,alignItems:"center",flexWrap:"wrap"}}>
+      <span style={{width:9,height:9,borderRadius:"50%",background:CAL_COLORS[ev.category],flex:"0 0 auto"}}/>
+      <span style={{fontSize:12.5,fontWeight:600,color:C.text}}>{ev.title}</span>
+      {ev.builtin&&<span style={{fontSize:9.5,color:C.dim,border:`1px solid ${C.border}`,borderRadius:8,padding:"0 6px"}}>built in</span>}
+      {ev.row?.repeats_yearly&&<span style={{fontSize:9.5,color:C.dim,border:`1px solid ${C.border}`,borderRadius:8,padding:"0 6px"}}>every year</span>}
+    </div>
+    <div style={{fontSize:11,color:C.sub,marginTop:2,marginLeft:16}}>{fmtRange(ev)}{ev.notes?` · ${ev.notes}`:""}</div>
+    {ev.link&&<div style={{fontSize:11,marginLeft:16}}><a href={ev.link} target="_blank" rel="noreferrer" style={{color:C.accent}}>Link</a></div>}
+    {ev.row&&<div style={{display:"flex",gap:6,marginLeft:16,marginTop:4}}>
+      <Btn outline color={C.sub} onClick={()=>setForm({...ev.row,start_date:String(ev.row.start_date).slice(0,10),end_date:ev.row.end_date?String(ev.row.end_date).slice(0,10):""})} style={{padding:"2px 9px",fontSize:10.5}}>Edit</Btn>
+      <Btn outline color={C.red} onClick={()=>remove(ev.row)} style={{padding:"2px 9px",fontSize:10.5}}>Remove</Btn>
+    </div>}
+  </div>;
+  return <div>
+    <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:10}}>
+      <h2 style={{fontSize:20,fontWeight:700,margin:0,color:C.text}}>Calendar</h2>
+      <div style={{display:"flex",gap:6,alignItems:"center"}}>
+        <Btn outline color={C.sub} onClick={()=>stepMonth(-1)} style={{padding:"4px 11px",fontSize:12}}>‹</Btn>
+        <div style={{fontSize:15,fontWeight:700,color:C.text,minWidth:150,textAlign:"center"}}>{m0.toLocaleDateString("en-US",{month:"long",year:"numeric"})}</div>
+        <Btn outline color={C.sub} onClick={()=>stepMonth(1)} style={{padding:"4px 11px",fontSize:12}}>›</Btn>
+        <Btn outline color={C.sub} onClick={()=>{const d=new Date();setMonth(calYmd(new Date(d.getFullYear(),d.getMonth(),1,12)));}} style={{padding:"4px 11px",fontSize:12}}>Today</Btn>
+      </div>
+      <div style={{display:"flex",gap:6,marginLeft:"auto",flexWrap:"wrap",alignItems:"center"}}>
+        {Object.keys(CAL_COLORS).map(k=><button key={k} onClick={()=>setShow(s=>({...s,[k]:s[k]===false}))} style={{display:"flex",alignItems:"center",gap:6,background:"transparent",border:`1px solid ${show[k]!==false?CAL_COLORS[k]:C.border}`,borderRadius:14,padding:"3px 10px",fontSize:11.5,color:show[k]!==false?C.text:C.dim,cursor:"pointer"}}>
+          <span style={{width:9,height:9,borderRadius:"50%",background:show[k]!==false?CAL_COLORS[k]:C.border}}/>{CAL_LABELS[k]}</button>)}
+        <Btn onClick={()=>setForm({title:"",start_date:sel||today,end_date:"",category:"company",repeats_yearly:false,notes:"",link:""})} style={{padding:"5px 12px",fontSize:12}}>+ Add date</Btn>
+      </div>
+    </div>
+    {err&&<div style={{...card,color:C.red,fontSize:12,marginBottom:10}}>Could not load calendar entries: {err}</div>}
+    {running.length>0&&<div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:10,alignItems:"center"}}>
+      <span style={{fontSize:10.5,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.05em"}}>Running this month</span>
+      {running.map(ev=><span key={ev.key} onClick={()=>setSel(ev.date>=mStart?ev.date:mStart)} style={{fontSize:11.5,padding:"2px 9px",borderRadius:10,background:CAL_COLORS[ev.category]+"26",borderLeft:`3px solid ${CAL_COLORS[ev.category]}`,color:C.text,cursor:"pointer"}} title={ev.notes||""}>{ev.title} · {fmtRange(ev)}</span>)}
+    </div>}
+    <div style={{display:"grid",gridTemplateColumns:"minmax(0,3fr) minmax(240px,1fr)",gap:14,alignItems:"start"}}>
+      <div style={{...card,padding:8}}>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(7,minmax(0,1fr))",gap:4}}>
+          {["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=><div key={d} style={{fontSize:10.5,fontWeight:700,color:C.sub,textAlign:"center",padding:"2px 0"}}>{d}</div>)}
+          {weeks.flat().map(ds=>{const inM=calD(ds).getMonth()===M;const evs=onDay(ds);const isT=ds===today;const isS=ds===sel;
+            return <div key={ds} onClick={()=>setSel(ds)} style={{minHeight:86,padding:4,borderRadius:6,cursor:"pointer",background:isS?`${C.accent}18`:C.surface,border:`1px solid ${isT?C.accent:isS?C.accent+"80":C.border}`,opacity:inM?1:0.45}}>
+              <div style={{fontSize:11,fontWeight:isT?800:600,color:isT?C.accent:C.sub}}>{calD(ds).getDate()}</div>
+              {evs.slice(0,3).map(ev=><span key={ev.key+(ev.dispTitle||"")} style={chipS(ev.category)} title={`${ev.dispTitle||ev.title}${ev.notes?`\n${ev.notes}`:""}`}>{ev.dispTitle||ev.title}</span>)}
+              {evs.length>3&&<div style={{fontSize:10,color:C.dim,marginTop:2}}>+{evs.length-3} more</div>}
+            </div>;})}
+        </div>
+      </div>
+      <div style={card}>
+        {sel?<React.Fragment>
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            <div style={{fontSize:13,fontWeight:700,color:C.text}}>{fmtDay(sel)}</div>
+            <Btn outline style={{padding:"2px 9px",fontSize:10.5,marginLeft:"auto"}} onClick={()=>setSel(null)}>✕</Btn>
+          </div>
+          {all.filter(ev=>ev.end?sel>=ev.date&&sel<=ev.end:ev.date===sel).map(evRow)}
+          {!all.some(ev=>ev.end?sel>=ev.date&&sel<=ev.end:ev.date===sel)&&<div style={{fontSize:12,color:C.dim,marginTop:6}}>Nothing on this day.</div>}
+        </React.Fragment>:<React.Fragment>
+          <div style={{fontSize:13,fontWeight:700,color:C.text}}>Next 45 days</div>
+          {upcoming.map(evRow)}
+          {!upcoming.length&&<div style={{fontSize:12,color:C.dim,marginTop:6}}>Nothing coming up.</div>}
+        </React.Fragment>}
+        <div style={{fontSize:10.5,color:C.dim,marginTop:10}}>Company holidays and approved time off come from HR. Built-in dates are calculated from their rules; add anything else with + Add date.</div>
+      </div>
+    </div>
+    {form&&<Modal title={form.id?"Edit date":"Add a date"} onClose={()=>setForm(null)}>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+        <Field label="Title" span={2}><Input value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="e.g. LeadsCon, Jordi's birthday, Q1 kickoff"/></Field>
+        <Field label="Start date"><Input type="date" value={form.start_date} onChange={e=>setForm({...form,start_date:e.target.value})}/></Field>
+        <Field label="End date (optional)"><Input type="date" value={form.end_date||""} onChange={e=>setForm({...form,end_date:e.target.value})}/></Field>
+        <Field label="Color"><Select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>
+          <option value="company">Purple: Nyala</option><option value="holiday">Green: National holiday</option><option value="industry">Blue: Media & industry</option>
+        </Select></Field>
+        <Field label="Repeats"><label style={{display:"flex",gap:7,alignItems:"center",fontSize:12.5,color:C.text,paddingTop:8}}><input type="checkbox" checked={!!form.repeats_yearly} onChange={e=>setForm({...form,repeats_yearly:e.target.checked})} style={{accentColor:C.accent}}/>Every year on this date</label></Field>
+        <Field label="Notes (optional)" span={2}><Input value={form.notes||""} onChange={e=>setForm({...form,notes:e.target.value})}/></Field>
+        <Field label="Link (optional)" span={2}><Input value={form.link||""} onChange={e=>setForm({...form,link:e.target.value})} placeholder="https://"/></Field>
+      </div>
+      <div style={{display:"flex",gap:8,justifyContent:"flex-end",marginTop:14}}>
+        <Btn outline color={C.sub} onClick={()=>setForm(null)}>Cancel</Btn>
+        <Btn disabled={saving} onClick={save}>{saving?"Saving…":"Save"}</Btn>
+      </div>
+    </Modal>}
+  </div>;
+}
 // ── HR Portal — time off (admin-approved), holidays, documents, and
 // announcements, for every role including agents (rendered both in the ops
 // sidebar and as a tab in the agent portal). RLS: users see their own time
@@ -17832,6 +18210,7 @@ function HRPortal({user,isAdmin}) {
         <div style={{fontSize:13,fontWeight:700}}>Company Holidays</div>
         {isAdmin&&<Btn onClick={()=>setHolModal({form:{date:"",name:""}})}>+ Add Holiday</Btn>}
       </div>
+      <div style={{fontSize:11.5,color:C.sub,marginBottom:8}}>The full company calendar (holidays, time off, industry and media dates) is on the Calendar tab in the sidebar. Holidays added here show there automatically.</div>
       {upcomingHols.map(h=><div key={h.id} style={{display:"flex",gap:12,alignItems:"center",padding:"8px 0",borderBottom:`1px solid ${C.border}`}}>
         <span style={{...mono,fontSize:12,color:C.teal,minWidth:100}}>{h.date}</span>
         <span style={{fontSize:13,fontWeight:600}}>{h.name}</span>
@@ -20697,6 +21076,188 @@ const ALERT_METRIC_LABEL={buyer_accept_rate:"Buyer accept %",publisher_pace:"Pub
 // overdue invoices) come from the 15-minute engine as their own tiles,
 // with their cards and team-shared Ack shown inline right under the tiles.
 // Flagged calls open inline on this page too — nothing navigates away.
+// ── Account alerts (alert-engine-v4, live Dec 2 2026) ──
+// One record per problem per day in alert_shadow, written every 15 minutes
+// by alert-engine-v4. Each carries the side (buyer | publisher), the HubSpot
+// account and its account manager, so each AM sees their own accounts.
+// "My accounts" matches the signed-in login to the AM name by first name
+// (adam@ → Adam Thayer, jordi@ → Jordi Mehmood, chuck@ → Chuck Hoskovec).
+// Resolve / Dismiss write status, resolution and who onto the record itself.
+// CallGrid names that match no HubSpot account are listed under the cards and
+// can be linked once (alert_subject_aliases); the engine uses the link from
+// its next run.
+const V4_LABEL={volume_surge:"Volume surge",pub_behind_pace:"Behind its own pace",low_billable_vs_norm:"Billable rate under its normal",
+  ad_promise:"Ad promise (AI tag)",transfer_inbound:"Transfers on inbound (AI tag)",nontv_source:"Non-TV source on TV (AI tag)",dead_air_insight:"Dead air (AI tag)",
+  buyer_behind_pace:"Buyer behind its own pace",buyer_billable_vs_norm:"Buyer billable rate under its normal",buyer_rpc_drop:"Buyer revenue per call under its normal",losing_lane:"Money-losing lane"};
+const V4_CALLFLAG={ad_promise:"promise",transfer_inbound:"transfer",nontv_source:"nontv",dead_air_insight:"dead"};
+const V4_SEV={critical:0,warning:1,info:2};
+function AccountAlerts({user,onViewCalls,openCalls,onCount}){
+  const myEmail=(user?.email||"").toLowerCase();
+  const myFirst=myEmail.split("@")[0].split(/[._-]/)[0];
+  const [rows,setRows]=useState(null);
+  const [err,setErr]=useState(null);
+  const [scope,setScope]=useState(null); // "mine" | "all" | "unassigned"
+  const [showInfo,setShowInfo]=useState(false);
+  const [unmatched,setUnmatched]=useState([]);
+  const [accts,setAccts]=useState(null);
+  const [linkPick,setLinkPick]=useState({});
+  // per-person settings (alert_view_prefs) and account notes (account_notes)
+  const [prefs,setPrefs]=useState({muted_metrics:[],min_severity:"info"});
+  const [showSettings,setShowSettings]=useState(false);
+  const [showMuted,setShowMuted]=useState(false);
+  const [notes,setNotes]=useState([]);
+  const [noteFor,setNoteFor]=useState(null);   // alert id whose note box is open
+  const [noteText,setNoteText]=useState("");
+  const [freeNote,setFreeNote]=useState({side:"publisher",account:"",text:""});
+  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const loadNotes=React.useCallback(async()=>{try{setNotes(await sb("GET",`account_notes?note_date=eq.${today}&order=created_at.desc&limit=200&select=*`)||[]);}catch(e){setNotes([]);}},[today]);
+  useEffect(()=>{(async()=>{try{const r=await sb("GET",`alert_view_prefs?email=eq.${encodeURIComponent(myEmail)}&select=*`);if(r?.[0])setPrefs({muted_metrics:r[0].muted_metrics||[],min_severity:r[0].min_severity||"info"});}catch(e){}})();loadNotes();},[myEmail,loadNotes]);
+  async function savePrefs(next){
+    setPrefs(next);
+    try{
+      const body={email:myEmail,muted_metrics:next.muted_metrics,min_severity:next.min_severity,updated_at:new Date().toISOString()};
+      const r=await fetch(`${SUPABASE_URL}/rest/v1/alert_view_prefs`,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${JSON.parse(sessionStorage.getItem("nyala_session")||"{}").access_token||SUPABASE_ANON_KEY}`,Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(body)});
+      if(!r.ok)throw new Error(await r.text());
+    }catch(e){alert(`Could not save your alert settings: ${e?.message||e}`);}
+  }
+  async function addNote(n){
+    if(!String(n.note||"").trim())return false;
+    try{await sb("POST","account_notes",{...n,note:n.note.trim(),author:myEmail});await loadNotes();return true;}
+    catch(e){alert(`Could not save the note: ${e?.message||e}`);return false;}
+  }
+  const load=React.useCallback(async()=>{
+    try{
+      const since=new Date(Date.now()-2*864e5).toISOString().slice(0,10);
+      const r=await sb("GET",`alert_shadow?status=eq.open&date=gte.${since}&order=last_seen_at.desc&limit=500&select=*`);
+      setRows(r||[]);setErr(null);
+      const run=await sb("GET","alert_shadow_runs?error=is.null&order=run_at.desc&limit=1&select=run_at,unmatched");
+      setUnmatched(Array.isArray(run?.[0]?.unmatched)?run[0].unmatched:[]);
+    }catch(e){setErr(String(e?.message||e));setRows([]);}
+  },[]);
+  useEffect(()=>{load();const t=setInterval(()=>{if(document.visibilityState==="visible")load();},60000);return()=>clearInterval(t);},[load]);
+  const amFirst=a=>String(a||"").trim().split(/\s+/)[0].toLowerCase();
+  const isMine=r=>!!myFirst&&amFirst(r.account_manager)===myFirst;
+  const anyMine=(rows||[]).some(isMine);
+  const eff=scope||(anyMine?"mine":"all");
+  const SEVR={info:0,warning:1,critical:2};
+  const mutedByPrefs=r=>(prefs.muted_metrics||[]).includes(r.metric)||(SEVR[r.severity]??0)<(SEVR[prefs.min_severity]??0);
+  const nMutedHidden=(rows||[]).filter(mutedByPrefs).length;
+  const list=(rows||[]).filter(r=>eff==="all"?true:eff==="mine"?isMine(r):!r.account_manager)
+    .filter(r=>showMuted||!mutedByPrefs(r))
+    .filter(r=>showInfo||r.severity!=="info")
+    .sort((a,b)=>(V4_SEV[a.severity]??3)-(V4_SEV[b.severity]??3)||String(b.last_seen_at).localeCompare(String(a.last_seen_at)));
+  const nInfo=(rows||[]).filter(r=>r.severity==="info").length;
+  const redCount=(rows||[]).filter(r=>r.severity!=="info").length;
+  useEffect(()=>{if(onCount)onCount(redCount);},[redCount,onCount]);
+  async function review(r,status,label){
+    const n2=prompt(label);if(n2==null)return;
+    try{
+      await sb("PATCH",`alert_shadow?id=eq.${r.id}`,{status,resolution:n2||null,acked_at:new Date().toISOString(),acked_by:myEmail||null});
+      setRows(rs=>(rs||[]).filter(x=>x.id!==r.id));
+    }catch(e){alert(`Could not save: ${e?.message||e}`);}
+  }
+  async function loadAccts(){
+    if(accts)return;
+    try{setAccts(await sb("GET","ob_accounts?select=crm_id,name&or=(is_partner.is.null,is_partner.eq.true)&order=name&limit=1000"));}catch(e){setAccts([]);}
+  }
+  async function link(entry){
+    const m=String(entry).match(/^(buyer|publisher):\s*(.+)$/);const id=linkPick[entry];
+    if(!m||!id)return;
+    try{
+      await sb("POST","alert_subject_aliases",{callgrid_name:m[2],side:m[1],account_crm_id:id,set_by:myEmail||null});
+      setUnmatched(u=>u.filter(x=>x!==entry));
+      alert(`Linked. "${m[2]}" (${m[1]}) will carry that account and its manager from the next run (within 15 minutes).`);
+    }catch(e){alert(`Could not link: ${e?.message||e}`);}
+  }
+  const chip=(c)=>({fontSize:10,fontWeight:700,color:c,border:`1px solid ${c}`,borderRadius:10,padding:"1px 9px",whiteSpace:"nowrap"});
+  const sevC=s=>s==="critical"?C.red:s==="warning"?C.amber:C.sub;
+  const fmtS=s=>s==null?"":`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")}`;
+  const fmtT=ts=>ts?new Date(ts).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"America/New_York"}):"";
+  const scopeBtn=(k,l,n)=><Btn key={k} outline color={eff===k?C.accent:C.sub} onClick={()=>setScope(k)} style={{padding:"3px 11px",fontSize:11.5}}>{l} ({n})</Btn>;
+  const nMine=(rows||[]).filter(r=>isMine(r)&&(showInfo||r.severity!=="info")).length;
+  const nAll=(rows||[]).filter(r=>showInfo||r.severity!=="info").length;
+  const nUn=(rows||[]).filter(r=>!r.account_manager&&(showInfo||r.severity!=="info")).length;
+  return <div style={{...card,marginBottom:16}}>
+    <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginBottom:4}}>
+      <div style={{fontSize:14,fontWeight:700,color:C.text}}>Account alerts</div>
+      <span style={{fontSize:11,color:C.sub}}>buyer or publisher, account manager, vs that account's own normal</span>
+      <div style={{display:"flex",gap:6,marginLeft:"auto",flexWrap:"wrap"}}>
+        {scopeBtn("mine","My accounts",nMine)}{scopeBtn("all","All",nAll)}{scopeBtn("unassigned","Unassigned",nUn)}
+        {nInfo>0&&<Btn outline color={showInfo?C.accent:C.dim} onClick={()=>setShowInfo(!showInfo)} style={{padding:"3px 11px",fontSize:11.5}}>{showInfo?"Hide":"Show"} healthy surges ({nInfo})</Btn>}
+        {nMutedHidden>0&&<Btn outline color={showMuted?C.accent:C.dim} onClick={()=>setShowMuted(!showMuted)} style={{padding:"3px 11px",fontSize:11.5}}>{showMuted?"Hide":"Show"} muted ({nMutedHidden})</Btn>}
+        <Btn outline color={showSettings?C.accent:C.sub} onClick={()=>setShowSettings(!showSettings)} style={{padding:"3px 11px",fontSize:11.5}}>⚙ My alert settings</Btn>
+        <Btn outline color={C.sub} onClick={load} style={{padding:"3px 11px",fontSize:11.5}}>↻</Btn>
+      </div>
+    </div>
+    {showSettings&&<div style={{border:`1px dashed ${C.border}`,borderRadius:8,padding:"10px 12px",margin:"6px 0 8px"}}>
+      <div style={{fontSize:11.5,color:C.sub,marginBottom:6}}>Your own settings ({myEmail||"signed-in user"}): untick an alert type you never want to see, and pick the lowest severity to show. Only your view changes; emails will follow the same settings when they are switched on.</div>
+      <div style={{display:"flex",flexWrap:"wrap",gap:"4px 16px",marginBottom:8}}>
+        {Object.entries(V4_LABEL).map(([k,l])=><label key={k} style={{display:"flex",gap:6,alignItems:"center",fontSize:12,color:C.text,cursor:"pointer"}}>
+          <input type="checkbox" checked={!(prefs.muted_metrics||[]).includes(k)} style={{accentColor:C.accent}}
+            onChange={e=>{const m=new Set(prefs.muted_metrics||[]);if(e.target.checked)m.delete(k);else m.add(k);savePrefs({...prefs,muted_metrics:[...m]});}}/>{l}</label>)}
+      </div>
+      <label style={{fontSize:12,color:C.text,display:"flex",gap:8,alignItems:"center"}}>Show from severity
+        <Select value={prefs.min_severity} onChange={e=>savePrefs({...prefs,min_severity:e.target.value})} style={{width:150}}>
+          <option value="info">Info and up</option><option value="warning">Warning and up</option><option value="critical">Critical only</option>
+        </Select></label>
+    </div>}
+    <div style={{fontSize:11,color:C.dim,marginBottom:6}}>One card per problem per day; it updates in place instead of repeating. Checked every 15 minutes against the last 7 normal like-days (holidays and very light days left out).{!anyMine&&myFirst?` No open alerts on accounts managed by ${myFirst[0].toUpperCase()+myFirst.slice(1)}.`:""}</div>
+    {err&&<div style={{fontSize:12,color:C.red}}>Could not load account alerts: {err}</div>}
+    {rows===null&&<div style={{fontSize:12,color:C.sub}}>Loading…</div>}
+    {rows&&!list.length&&!err&&<div style={{fontSize:12,color:C.green}}>Nothing open here.</div>}
+    {list.map(r=><div key={r.id} style={{borderTop:`1px solid ${C.border}`,borderLeft:`4px solid ${sevC(r.severity)}`,padding:"9px 12px",marginTop:6}}>
+      <div style={{display:"flex",alignItems:"center",gap:7,flexWrap:"wrap",marginBottom:4}}>
+        <span style={chip(sevC(r.severity))}>{String(r.severity).toUpperCase()}</span>
+        <span style={{fontWeight:700,fontSize:13.5,color:C.text}}>{r.subject}</span>
+        <span style={chip(r.side==="buyer"?C.accent:C.teal)}>{String(r.side||"").toUpperCase()}</span>
+        <span style={{fontSize:11.5,color:C.sub}}>{V4_LABEL[r.metric]||r.metric}{r.vertical?` · ${r.vertical}`:""}{r.campaign_name?` · ${r.campaign_name}`:""}</span>
+        <span style={{...chip(r.account_manager?C.accent:C.red),marginLeft:"auto"}} title={r.account_name||"No HubSpot account linked"}>{r.account_manager?`AM: ${r.account_manager}`:(r.account_name?"No AM in HubSpot":"Not linked to HubSpot")}</span>
+      </div>
+      <div style={{fontSize:12.5,color:C.text,lineHeight:1.5,marginBottom:5}}>{r.message}</div>
+      <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
+        <span style={{fontSize:10.5,color:C.dim}}>{r.date} · first seen {fmtT(r.first_seen_at)} ET{r.times_seen>1?` · checked ${r.times_seen} times`:""}{r.avg_call_s!=null&&r.baseline_avg_call_s!=null?` · avg call ${fmtS(r.avg_call_s)} vs ${fmtS(r.baseline_avg_call_s)}`:""}</span>
+        <div style={{marginLeft:"auto",display:"flex",gap:6}}>
+          {V4_CALLFLAG[r.metric]&&<Btn outline color={C.sub} onClick={()=>openCalls(V4_CALLFLAG[r.metric])} style={{padding:"3px 10px",fontSize:11}}>📄 Flagged calls</Btn>}
+          {onViewCalls&&<Btn outline color={C.sub} onClick={()=>onViewCalls(r.side,r.subject)} style={{padding:"3px 10px",fontSize:11}}>Calls for {r.side}</Btn>}
+          <Btn outline color={noteFor===r.id?C.accent:C.sub} onClick={()=>{setNoteFor(noteFor===r.id?null:r.id);setNoteText("");}} style={{padding:"3px 10px",fontSize:11}}>📝 Note{notes.some(n=>n.subject===r.subject&&n.side===r.side)?` (${notes.filter(n=>n.subject===r.subject&&n.side===r.side).length})`:""}</Btn>
+          <Btn outline color={C.green} onClick={()=>review(r,"acked","What was done? (kept on the record)")} style={{padding:"3px 10px",fontSize:11}}>✓ Handled…</Btn>
+          <Btn outline color={C.dim} onClick={()=>review(r,"ignored","Why dismiss for today? (kept on the record)")} style={{padding:"3px 10px",fontSize:11}}>✕ Dismiss for today…</Btn>
+        </div>
+      </div>
+      {noteFor===r.id&&<div style={{display:"flex",gap:6,marginTop:6}}>
+        <Input value={noteText} onChange={e=>setNoteText(e.target.value)} placeholder={`Note on ${r.subject}'s activity today (goes into tomorrow's morning brief)`} style={{flex:1}}/>
+        <Btn disabled={!noteText.trim()} onClick={async()=>{if(await addNote({side:r.side,subject:r.subject,account_crm_id:r.account_crm_id,account_name:r.account_name,alert_metric:r.metric,note:noteText})){setNoteFor(null);setNoteText("");}}} style={{padding:"4px 12px",fontSize:12}}>Save note</Btn>
+      </div>}
+      {notes.filter(n=>n.subject===r.subject&&n.side===r.side).map(n=><div key={n.id} style={{fontSize:11.5,color:C.sub,marginTop:4,paddingLeft:8,borderLeft:`2px solid ${C.accent}`}}>📝 {n.note} <span style={{color:C.dim}}>· {String(n.author||"").split("@")[0]} {fmtT(n.created_at)}</span></div>)}
+    </div>)}
+    <div style={{marginTop:12,paddingTop:8,borderTop:`1px dashed ${C.border}`}}>
+      <div style={{fontSize:11,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:4}}>Account notes today ({notes.length})</div>
+      <div style={{fontSize:11,color:C.dim,marginBottom:6}}>Notes on a publisher's or buyer's activity today. They go into the morning brief.</div>
+      <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:6}}>
+        <Select value={freeNote.side} onChange={e=>setFreeNote({...freeNote,side:e.target.value})} style={{width:120}}><option value="publisher">Publisher</option><option value="buyer">Buyer</option></Select>
+        <select onFocus={loadAccts} value={freeNote.account} onChange={e=>setFreeNote({...freeNote,account:e.target.value})} style={{fontSize:12,padding:"3px 6px",background:C.surface,color:C.text,border:`1px solid ${C.border}`,borderRadius:6,maxWidth:260}}>
+          <option value="">{accts?"Choose the account…":"Click to load accounts…"}</option>
+          {(accts||[]).map(a=><option key={a.crm_id} value={a.crm_id}>{a.name}</option>)}
+        </select>
+        <Input value={freeNote.text} onChange={e=>setFreeNote({...freeNote,text:e.target.value})} placeholder="What happened today" style={{flex:1,minWidth:220}}/>
+        <Btn disabled={!freeNote.account||!freeNote.text.trim()} onClick={async()=>{const a=(accts||[]).find(x=>x.crm_id===freeNote.account);if(await addNote({side:freeNote.side,subject:a?.name||freeNote.account,account_crm_id:freeNote.account,account_name:a?.name||null,note:freeNote.text}))setFreeNote({...freeNote,text:""});}} style={{padding:"4px 12px",fontSize:12}}>Add note</Btn>
+      </div>
+      {notes.map(n=><div key={n.id} style={{fontSize:12,color:C.text,padding:"3px 0"}}><b>{n.account_name||n.subject}</b> <span style={{color:C.dim}}>({n.side||"account"})</span>: {n.note} <span style={{color:C.dim,fontSize:10.5}}>· {String(n.author||"").split("@")[0]} {fmtT(n.created_at)}</span></div>)}
+    </div>
+    {unmatched.length>0&&<div style={{marginTop:12,paddingTop:8,borderTop:`1px dashed ${C.border}`}}>
+      <div style={{fontSize:11,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:4}}>CallGrid names not linked to a HubSpot account ({unmatched.length})</div>
+      <div style={{fontSize:11,color:C.dim,marginBottom:6}}>Their alerts reach no account manager. Link each once; a human link always wins over name matching.</div>
+      {unmatched.map(u=><div key={u} style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",padding:"3px 0"}}>
+        <span style={{fontSize:12.5,color:C.text,minWidth:260}}>{u}</span>
+        <select onFocus={loadAccts} value={linkPick[u]||""} onChange={e=>setLinkPick(p=>({...p,[u]:e.target.value}))} style={{fontSize:12,padding:"3px 6px",background:C.surface,color:C.text,border:`1px solid ${C.border}`,borderRadius:6,maxWidth:320}}>
+          <option value="">{accts?"Choose the HubSpot account…":"Click to load accounts…"}</option>
+          {(accts||[]).map(a=><option key={a.crm_id} value={a.crm_id}>{a.name}</option>)}
+        </select>
+        <Btn outline disabled={!linkPick[u]} onClick={()=>link(u)} style={{padding:"3px 10px",fontSize:11}}>Link</Btn>
+      </div>)}
+    </div>}
+  </div>;
+}
 function AlertsPage({user,data,onViewCalls}){
   const [lists,setLists]=useState(null); // reported by Ryan's page after each render
   const [extra,setExtra]=useState([]);   // engine-only open alerts
@@ -20759,7 +21320,7 @@ function AlertsPage({user,data,onViewCalls}){
     setTimeout(()=>{const el=document.getElementById("pc-calls");if(el)el.scrollIntoView({behavior:"smooth",block:"start"});},80);
   };
   const loadExtra=React.useCallback(async()=>{
-    try{const r=await sb("GET","alerts?status=eq.open&metric=in.(transfer_inbound,dead_air_insight,launch_no_calls,overdue_invoices)&order=fired_at.desc&limit=100&select=id,metric,severity,subject,message,fired_at");setExtra(r||[]);}
+    try{const r=await sb("GET","alerts?status=eq.open&metric=in.(launch_no_calls,overdue_invoices)&order=fired_at.desc&limit=100&select=id,metric,severity,subject,message,fired_at");setExtra(r||[]);}
     catch(e){/* engine table optional */}
   },[]);
   useEffect(()=>{loadExtra();const t=setInterval(()=>{if(document.visibilityState==="visible")loadExtra();},60000);return()=>clearInterval(t);},[loadExtra]);
@@ -20791,9 +21352,9 @@ function AlertsPage({user,data,onViewCalls}){
   // ── tiles: the coach's own grouping, so counts match clicks exactly ──
   const now=lists?.now||[],week=lists?.week||[];
   const weekCat=c=>week.filter(r=>r.cat===c);
+  // Transfers and dead air moved to Account alerts (alert-engine-v4) on Dec 2;
+  // the old engine still owns launches and invoices.
   const ENGINE_TILES=[
-    ["transfer_inbound","Transfers on inbound campaigns"],
-    ["dead_air_insight","Dead air on connected calls"],
     ["launch_no_calls","Launches with no calls"],
     ["overdue_invoices","Overdue invoices"],
   ];
@@ -20806,10 +21367,11 @@ function AlertsPage({user,data,onViewCalls}){
     }),
     ...ENGINE_TILES.map(([m,label])=>{
       const its=exOf(m);
-      return {id:m,label,n:its.length,hot:its.some(a=>a.severity==="critical")||( ["transfer_inbound","dead_air_insight"].includes(m)&&its.length>0),engine:true};
+      return {id:m,label,n:its.length,hot:its.some(a=>a.severity==="critical"),engine:true};
     }),
   ];
-  const flags=now.filter(r=>r.risk).length+extra.length;
+  const [v4Red,setV4Red]=useState(0);
+  const flags=now.filter(r=>r.risk).length+extra.length+v4Red;
   const selTile=tiles.find(t=>t.id===tile)||null;
 
   const chipS=c=>({fontSize:10,fontWeight:700,color:c,border:`1px solid ${c}`,borderRadius:10,padding:"1px 9px",whiteSpace:"nowrap"});
@@ -20858,7 +21420,7 @@ function AlertsPage({user,data,onViewCalls}){
       {flags?flagEl:null} Red flags right now: <span style={{fontSize:20}}>{flags}</span>
     </div>
     <div style={{fontSize:12,color:C.sub,marginBottom:16}}>
-      The tiles count exactly what the Profit Coach below has found — same brain, same numbers. Click one to focus the coach on those issues; call-tag checks can open the flagged calls right here. Engine checks (transfers, dead air, launches, invoices) update every 15 minutes; emails unchanged (Configuration → Notifications).
+      The tiles count exactly what the Profit Coach below has found: same brain, same numbers. Click one to focus the coach on those issues; call-tag checks can open the flagged calls right here. Account alerts (surges, pace, billable rate, AI-tag checks) and the launch and invoice checks update every 15 minutes; emails unchanged (Configuration → Notifications).
     </div>
     {showSettings&&<div style={{...card,marginBottom:16}}>
       <div style={{fontSize:11,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:8}}>My email alerts{myEmail?` — ${myEmail}`:""}</div>
@@ -20891,6 +21453,8 @@ function AlertsPage({user,data,onViewCalls}){
           </div>
         </button>;})}
     </div>
+
+    <AccountAlerts user={user} onViewCalls={onViewCalls} openCalls={f=>{openCalls(f);setTimeout(()=>{const el=document.getElementById("pc-calls");if(el)el.scrollIntoView({behavior:"smooth",block:"start"});},80);}} onCount={setV4Red}/>
 
     {selTile&&<div style={{...card,marginBottom:14,borderLeft:`3px solid ${C.accent}`}}>
       <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
@@ -22318,7 +22882,7 @@ export default function App() {
   if(myRole===null) return <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:C.bg,color:C.sub,fontFamily:"'Inter',system-ui,sans-serif"}}>Loading…</div>;
   if(myRole==="agent") return <AgentWorkspace user={user} onSignOut={signOut}/>;
   const navItems=[
-    {id:"dashboard",label:"Overview",icon:"◈"},{id:"sotu",label:"State of the Union",icon:"▥"},{id:"alerts",label:"Alerts",icon:"🔔"},{id:"projections",label:"Projections",icon:"↗"},
+    {id:"dashboard",label:"Overview",icon:"◈"},{id:"sotu",label:"State of the Union",icon:"▥"},{id:"alerts",label:"Alerts",icon:"🔔"},{id:"calendar",label:"Calendar",icon:"📅"},{id:"qa",label:"QA",icon:"✓"},{id:"projections",label:"Projections",icon:"↗"},
     {id:"actuals",label:"Actuals",icon:"⊞"},{id:"analysis",label:"Analysis",icon:"⇄"},
     {id:"pricing",label:"Pricing",icon:"％"},
     {id:"billing",label:"Billing",icon:"$"},
@@ -22373,6 +22937,8 @@ export default function App() {
           try{localStorage.setItem("ci_jump",JSON.stringify({side,name,t:Date.now()}));}catch(e){}
           setAnalysisModule("callintel");goNav("analysis");
         }}/>}
+        {nav==="calendar"&&<CalendarPage user={user}/>}
+        {nav==="qa"&&<QAPage data={data}/>}
         {nav==="creative"&&<CreativeLabs user={user}/>}
         {nav==="projections"&&<Projections clientCampaigns={data.clientCampaigns} publisherCampaigns={data.publisherCampaigns} campaignLinks={data.campaignLinks} settings={settings} onSaveSettings={saveSettings} tvCampaigns={data.tvCampaigns||[]} tvCampaignClients={data.tvCampaignClients||[]} tvCampaignNetworks={data.tvCampaignNetworks||[]} tvBookings={data.tvBookings||[]} callgridCalls={data.callgridCalls||[]} clientCampaignRates={data.clientCampaignRates||[]} pubCampaignRates={data.pubCampaignRates||[]} arRows={data.arRows||[]} apRows={data.apRows||[]}/>}
         {nav==="actuals"&&<Actuals actuals={data.actuals} pubActuals={data.pubActuals} callgridCalls={data.callgridCalls} clients={data.clients} publishers={data.publishers} clientCampaigns={filterByGlobal(data.clientCampaigns)} publisherCampaigns={filterByGlobal(data.publisherCampaigns,false)} campaignLinks={data.campaignLinks} onRefresh={loadData} callgridConfig={callgridConfig} onSaveCallGridConfig={saveCallGridConfig} globalFilters={globalFilters} tvBookings={data.tvBookings||[]} tvCampaigns={data.tvCampaigns||[]} tvCreatives={data.tvCreatives||[]} networks={data.networks||[]}/>}
