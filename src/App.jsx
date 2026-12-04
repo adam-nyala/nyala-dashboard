@@ -16079,6 +16079,9 @@ function CRM({clients,publishers,clientCampaigns,publisherCampaigns,currentUser}
   const [loading,setLoading]=useState(true);
   const [search,setSearch]=usePersistentState("crm_search","");
   const [fType,setFType]=usePersistentState("crm_ftype","All");
+  // HubSpot auto-creates a company per email domain; hubspot-sync tags real
+  // partners (is_partner). The rest are hidden unless asked for.
+  const [showOther,setShowOther]=usePersistentState("crm_show_other",false);
   const [fStatus,setFStatus]=usePersistentState("crm_fstatus","All");
   const [fMsa,setFMsa]=usePersistentState("crm_fmsa","All");
   const [detail,setDetail]=useState(null);
@@ -16117,17 +16120,19 @@ function CRM({clients,publishers,clientCampaigns,publisherCampaigns,currentUser}
     const p=publishers.find(x=>x.id===l.local_id);return p?{type:"publisher",rec:p}:null;
   }
   const distinct=k=>[...new Set(accounts.map(a=>a[k]).filter(Boolean))].sort();
-  const filtered=accounts.filter(a=>{
-    if(fType!=="All"&&(a.partner_type||"—")!==fType)return false;
+  const partnerAccts=accounts.filter(a=>a.is_partner!==false);
+  const otherN=accounts.length-partnerAccts.length;
+  const filtered=(showOther?accounts:partnerAccts).filter(a=>{
+    if(fType!=="All"&&(a.partner_type||(a.is_partner===false?"Other":"—"))!==fType)return false;
     if(fStatus!=="All"&&(a.account_status||"—")!==fStatus)return false;
     if(fMsa!=="All"&&(a.msa_status||"—")!==fMsa)return false;
     const q=search.toLowerCase();
     if(q&&![a.name,a.dba,a.primary_contact_name,a.primary_contact_email,a.billing_contact_email,a.city,a.state].some(v=>String(v||"").toLowerCase().includes(q)))return false;
     return true;
   });
-  const activeCount=accounts.filter(a=>String(a.account_status||"").toLowerCase()==="active").length;
-  const buyerCount=accounts.filter(a=>/buyer/i.test(a.partner_type||"")).length;
-  const pubCount=accounts.filter(a=>/pub/i.test(a.partner_type||"")).length;
+  const activeCount=partnerAccts.filter(a=>String(a.account_status||"").toLowerCase()==="active").length;
+  const buyerCount=partnerAccts.filter(a=>/buyer/i.test(a.partner_type||"")).length;
+  const pubCount=partnerAccts.filter(a=>/pub/i.test(a.partner_type||"")).length;
   const statusChip=v=>{const s=String(v||"").toLowerCase();const col=s==="active"?C.green:s==="inactive"?C.red:C.sub;return <span style={{fontSize:10,fontWeight:700,padding:"2px 8px",borderRadius:10,background:col+"22",color:col}}>{v||"—"}</span>;};
   const typeChip=v=>{if(!v)return <span style={{color:C.dim,fontSize:11}}>—</span>;const col=/buyer/i.test(v)?C.teal:/pub/i.test(v)?C.purple:C.sub;return <span style={{fontSize:10,fontWeight:700,padding:"2px 8px",borderRadius:10,background:col+"22",color:col}}>{v}</span>;};
   const notesFor=(type,id)=>notes.filter(n=>n.entity_type===type&&n.entity_id===id);
@@ -16402,11 +16407,12 @@ function CRM({clients,publishers,clientCampaigns,publisherCampaigns,currentUser}
         <select value={fType} onChange={e=>setFType(e.target.value)} style={selS}><option>All</option>{distinct("partner_type").map(v=><option key={v}>{v}</option>)}</select>
         <select value={fStatus} onChange={e=>setFStatus(e.target.value)} style={selS}><option>All</option>{distinct("account_status").map(v=><option key={v}>{v}</option>)}</select>
         <select value={fMsa} onChange={e=>setFMsa(e.target.value)} style={selS}><option>All</option>{distinct("msa_status").map(v=><option key={v}>{v}</option>)}</select>
+        {otherN>0&&<label title="Companies HubSpot created from contacts' email domains: no Buyer Acquisition deal, no dashboard client or publisher link, and no Partner Type set in HubSpot" style={{display:"flex",gap:5,alignItems:"center",fontSize:12,color:C.sub,cursor:"pointer"}}><input type="checkbox" checked={!!showOther} onChange={e=>setShowOther(e.target.checked)}/>Show other companies ({otherN})</label>}
       </div>
     </div>
     <div style={{fontSize:11.5,color:C.dim,marginBottom:14}}>HubSpot is the source of truth — edits made there appear here after the next sync (every 15 minutes, or run it now on the Integrations tab). {accounts.length===0&&"No accounts mirrored yet: run Account Sync on the Integrations tab once."}</div>
     <div style={{display:"flex",gap:12,marginBottom:16,flexWrap:"wrap"}}>
-      <div style={{...card,flex:1,minWidth:150}}><div style={{fontSize:11,color:C.sub}}>ACCOUNTS</div><div style={{fontSize:22,fontWeight:800,marginTop:6}}>{accounts.length}</div></div>
+      <div style={{...card,flex:1,minWidth:150}}><div style={{fontSize:11,color:C.sub}}>ACCOUNTS</div><div style={{fontSize:22,fontWeight:800,marginTop:6}}>{partnerAccts.length}</div></div>
       <div style={{...card,flex:1,minWidth:150}}><div style={{fontSize:11,color:C.sub}}>ACTIVE</div><div style={{fontSize:22,fontWeight:800,color:C.green,marginTop:6}}>{activeCount}</div></div>
       <div style={{...card,flex:1,minWidth:150}}><div style={{fontSize:11,color:C.sub}}>BUYERS</div><div style={{fontSize:22,fontWeight:800,color:C.teal,marginTop:6}}>{buyerCount}</div></div>
       <div style={{...card,flex:1,minWidth:150}}><div style={{fontSize:11,color:C.sub}}>PUBLISHERS</div><div style={{fontSize:22,fontWeight:800,color:C.purple,marginTop:6}}>{pubCount}</div></div>
@@ -16415,7 +16421,7 @@ function CRM({clients,publishers,clientCampaigns,publisherCampaigns,currentUser}
     <div style={card}>
       <Table exportName="CRM_Accounts" cols={[
         {key:"name",label:"Account",render:(v,r)=><span style={{fontWeight:600,cursor:"pointer",color:C.teal}} onClick={()=>setDetail(r)}>{v}{r.dba&&<span style={{color:C.dim,fontWeight:400,fontSize:11}}> · {r.dba}</span>}</span>,exportValue:r=>r.name+(r.dba?` (${r.dba})`:"")},
-        {key:"partner_type",label:"Type",render:v=>typeChip(v)},
+        {key:"partner_type",label:"Type",render:(v,r)=>r.is_partner===false?<span style={{fontSize:11,color:C.dim}}>Other</span>:typeChip(v),exportValue:r=>r.partner_type||(r.is_partner===false?"Other":"")},
         {key:"account_status",label:"Status",render:v=>statusChip(v)},
         {key:"msa_status",label:"MSA",render:v=><span style={{fontSize:11.5,color:/sign/i.test(v||"")?C.green:C.sub}}>{v||"—"}</span>},
         {key:"payment_terms",label:"Terms",render:(v,r)=><span style={{fontSize:11.5,color:C.sub}}>{v||r.publisher_payment_terms||"—"}</span>,exportValue:r=>r.payment_terms||r.publisher_payment_terms||""},
@@ -17597,7 +17603,7 @@ function AccountStatus({clients,publishers,clientCampaigns,publisherCampaigns,cu
       sb("GET","integration_links?system=eq.hubspot&select=entity_type,local_id,external_id"),
       sb("GET","account_onboarding?select=*").catch(()=>[]),
     ]);
-    setAccounts(a);setLinks(l);setOnb(o);
+    setAccounts((a||[]).filter(x=>x.is_partner!==false));setLinks(l);setOnb(o);
   }catch(e){console.error(e);}setLoading(false);}
   useEffect(()=>{load();},[]);
   const linkByExt=React.useMemo(()=>{const m=new Map();links.forEach(l=>m.set(String(l.external_id),l));return m;},[links]);
@@ -21071,7 +21077,7 @@ function OnboardingPage({user}){
         sbAll("ob_agreement_links?select=*").catch(()=>[]),
         sbAll("ob_campaign_matches?select=*").catch(()=>[]),
       ]);
-      setPros(p||[]);setAccts(a||[]);setCamps(c||[]);setContracts(k||[]);setOvs(o||[]);setAgLinks(al||[]);setCMatches(cm2||[]);setErr("");
+      setPros(p||[]);setAccts((a||[]).filter(x=>x.is_partner!==false));setCamps(c||[]);setContracts(k||[]);setOvs(o||[]);setAgLinks(al||[]);setCMatches(cm2||[]);setErr("");
     }catch(e){setErr(String(e?.message||e));setPros([]);}
   },[]);
   useEffect(()=>{load();},[load]);
