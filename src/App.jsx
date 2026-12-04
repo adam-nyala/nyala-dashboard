@@ -189,33 +189,102 @@ function crmUrl(kind,id){
 // ever strains the browser itself, per-call analysis moves server-side
 // rather than trimming this window.
 const CALL_LOAD_MAX_DAYS=730; // safety bound against junk dates, not a window
-async function sbAllCallsWindow(){
-  const fmt=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"});
+// ── Call history browser cache (Nov 19) ──
+// Root cause of the Nov 19 database overload: every page load AND every
+// auto-refresh (fired whenever any sync finishes, checked every 30s per open
+// tab) re-downloaded the full call history (~93k rows, ~75 MB) from Postgres.
+// Now each browser keeps a copy in IndexedDB. A load re-fetches only the last
+// CALL_FRESH_DAYS days (callgrid-sync rewrites the last 7 days every 15 min,
+// so this covers every row that can still change) and takes older days from
+// the copy. The copy is fully rebuilt once it is older than CALL_FULL_MAX_AGE,
+// when the signed-in user changes, or on demand ("Rebuild call history").
+// Every consumer still receives the FULL history, in the same order as before.
+// Any cache error falls back to the old full download, so nothing breaks.
+// Cleared on sign-out (it holds caller IDs).
+const CALL_FRESH_DAYS=10;
+const CALL_FULL_MAX_AGE=24*3600e3;
+const CALL_CACHE_VER=1;
+const _etDay=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"});
+function _idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open("nyala_cache",1);r.onupgradeneeded=()=>{r.result.createObjectStore("kv");};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}});}
+async function _idbGet(k){const db=await _idb();return new Promise((res,rej)=>{const q=db.transaction("kv","readonly").objectStore("kv").get(k);q.onsuccess=()=>{res(q.result);db.close();};q.onerror=()=>{rej(q.error);db.close();};});}
+async function _idbPut(k,v){const db=await _idb();return new Promise((res,rej)=>{const tx=db.transaction("kv","readwrite");tx.objectStore("kv").put(v,k);tx.oncomplete=()=>{res(true);db.close();};tx.onerror=()=>{rej(tx.error);db.close();};});}
+async function clearCallCache(){try{const db=await _idb();await new Promise(res=>{const tx=db.transaction("kv","readwrite");tx.objectStore("kv").clear();tx.oncomplete=()=>{res();db.close();};tx.onerror=()=>{res();db.close();};});}catch(_e){/* nothing cached */}}
+function _cacheOwner(){try{const s=JSON.parse(sessionStorage.getItem("nyala_session")||"null");return s?JSON.parse(atob(s.access_token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).email||"":"";}catch(_e){return "";}}
+// fetch whole days (each a shallow, indexed single-day lookup), 8 days at a time
+async function _fetchCallDays(days){
+  const byDay={}; const BATCH=8;
+  for(let i=0;i<days.length;i+=BATCH){
+    await Promise.all(days.slice(i,i+BATCH).map(async ds=>{
+      const rows=[];
+      for(let off=0;off<20000;off+=1000){
+        const p=await sb("GET",`callgrid_calls?select=*&date=eq.${ds}&order=call_datetime.desc,id&limit=1000&offset=${off}`);
+        rows.push(...(p||[]));
+        if(!p||p.length<1000)break;
+      }
+      byDay[ds]=rows;
+    }));
+  }
+  return byDay;
+}
+function _flattenDays(byDay){
+  return Object.keys(byDay).sort().reverse().flatMap(ds=>byDay[ds]||[]); // newest day first, as before
+}
+async function sbAllCallsWindow(opts={}){
+  const owner=_cacheOwner();
+  let meta=null,cached=null;
+  try{[meta,cached]=await Promise.all([_idbGet("calls_meta"),_idbGet("calls_by_day")]);}catch(_e){meta=null;cached=null;}
+  const usable=!opts.full&&meta&&cached&&meta.ver===CALL_CACHE_VER&&meta.owner===owner&&(Date.now()-meta.fullAt)<CALL_FULL_MAX_AGE;
+  if(usable){
+    // incremental: refresh only the days that can still change
+    const days=[];const d=new Date();
+    for(let i=0;i<CALL_FRESH_DAYS;i++){days.push(_etDay.format(d));d.setDate(d.getDate()-1);}
+    const fresh=await _fetchCallDays(days);
+    const byDay={...cached,...fresh};
+    try{await _idbPut("calls_by_day",byDay);await _idbPut("calls_meta",{...meta,incrementalAt:Date.now()});}catch(_e){/* serve anyway */}
+    return _flattenDays(byDay);
+  }
+  // full history: from the company's first recorded call to today
   let firstDate=null;
   try{const f=await sb("GET","callgrid_calls?select=date&order=date.asc&limit=1");firstDate=String(f?.[0]?.date||"").slice(0,10)||null;}catch(e){/* fall back to the bound */}
   const days=[]; const d=new Date();
   for(let i=0;i<CALL_LOAD_MAX_DAYS;i++){
-    const ds=fmt.format(d);
+    const ds=_etDay.format(d);
     days.push(ds);
     if(firstDate&&ds<=firstDate)break;
     d.setDate(d.getDate()-1);
   }
-  const out=[]; const BATCH=8;
-  for(let i=0;i<days.length;i+=BATCH){
-    const chunks=await Promise.all(days.slice(i,i+BATCH).map(async ds=>{
-      const rows=[];
-      for(let off=0;off<20000;off+=1000){
-        const p=await sb("GET",`callgrid_calls?select=*&date=eq.${ds}&order=call_datetime.desc&limit=1000&offset=${off}`);
-        rows.push(...(p||[]));
-        if(!p||p.length<1000)break;
-      }
-      return rows;
-    }));
-    chunks.forEach(r=>out.push(...r));
+  const byDay=await _fetchCallDays(days);
+  try{await _idbPut("calls_by_day",byDay);await _idbPut("calls_meta",{ver:CALL_CACHE_VER,owner,fullAt:Date.now(),firstDate});}catch(_e){/* cache is optional */}
+  return _flattenDays(byDay);
+}
+// Paged reads need a UNIQUE sort. Without one Postgres may return rows in a
+// different order on each 1000-row page (it does while syncs rewrite rows),
+// so pages skip or repeat rows and totals come out slightly wrong. Found Dec 2
+// in the alert engine; the same paging is used here. stableOrder() appends the
+// table's primary key to the path's order (or adds one). Nyala's keys, read
+// from Nyala's database catalog Dec 4 (Omnisure's map uses zoho_id and other
+// keys Nyala does not have); every table not listed uses "id".
+const _TABLE_PK={account_onboarding:"hubspot_company_id",call_analysis:"inbound_call_id",crm_dids:"crm_id",crm_meta:"key",
+  deal_code_values:"kind,code",deal_codes:"deal_code",destination_aliases:"destination_name",hubspot_companies:"external_id",
+  hubspot_contacts:"external_id",integration_secrets:"key",io_requests:"request_id",launch_notes:"key",notification_prefs:"email,kind",
+  ob_accounts:"crm_id",ob_agreement_links:"crm_id",ob_campaign_matches:"crm_id",ob_campaigns:"crm_id",ob_contracts:"crm_id",
+  ob_field_meta:"module,api_name",ob_prospects:"crm_id",ping_bid_hourly:"date,hour,destination_id",ping_sync_state:"key",
+  roku_campaigns:"uid",roku_creative_stats:"date,creative_id",roku_daily_stats:"campaign_uid,date",rtb_payouts:"deal_code,effective_from"};
+function stableOrder(path){
+  const [tbl,qs=""]=String(path).split("?");
+  const pk=(_TABLE_PK[tbl]||"id").split(",");
+  const params=qs?qs.split("&"):[];
+  const i=params.findIndex(x=>x.startsWith("order="));
+  if(i<0)params.push(`order=${pk.join(",")}`);
+  else{
+    const have=params[i].slice(6).split(",").map(x=>x.split(".")[0]);
+    const add=pk.filter(k=>!have.includes(k));
+    if(add.length)params[i]+=","+add.join(",");
   }
-  return out;
+  return `${tbl}?${params.join("&")}`;
 }
 async function sbAll(path) {
+  path = stableOrder(path);
   // Fetches all rows from a table. Pages are requested in parallel batches
   // of 8 (instead of one-at-a-time), which cuts a large table's load from
   // ~1 round trip per 1,000 rows to ~1 per 8,000.
@@ -11621,7 +11690,7 @@ function PingsBids(){
     return ()=>{dead=true;};
   },[tab,start,end]);
   function exQuery(offset,limit){
-    let q=`ping_bids?select=*&date=gte.${start}&date=lte.${end}&order=ts.desc&limit=${limit||200}&offset=${offset}`;
+    let q=`ping_bids?select=*&date=gte.${start}&date=lte.${end}&order=ts.desc,id&limit=${limit||200}&offset=${offset}`;
     const kind=f.kind||"bid";
     if(kind==="bid")q+="&has_bid=is.true";
     else if(kind==="nobid")q+="&has_bid=is.false";
@@ -19968,18 +20037,30 @@ export default function App() {
       return {...d,[table]:rows.map(r=>r.id===id?{...r,...patch}:r)};
     });
   },[]);
-  const loadData=useCallback(async()=>{
+  const loadData=useCallback(async(loadOpts={})=>{
     if(!token) return;
     setLoading(true);
     try{
       let liveToken=token;
       async function get(path){
-        let r=await fetch(`${SUPABASE_URL}/rest/v1/${path}`,{headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${liveToken}`}});
-        if(r.status===401){
-          const fresh=await refreshSession();
-          if(fresh){liveToken=fresh;setToken(fresh);r=await fetch(`${SUPABASE_URL}/rest/v1/${path}`,{headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${fresh}`}});}
+        // paged: PostgREST silently caps a bare GET at 1000 rows, which would
+        // quietly truncate any core table that grows past that. Every page
+        // of every table loads, however large it gets.
+        path=stableOrder(path);
+        const sep=path.includes("?")?"&":"?";
+        const out=[];
+        for(let off=0;;off+=1000){
+          let r=await fetch(`${SUPABASE_URL}/rest/v1/${path}${sep}limit=1000&offset=${off}`,{headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${liveToken}`}});
+          if(r.status===401){
+            const fresh=await refreshSession();
+            if(fresh){liveToken=fresh;setToken(fresh);r=await fetch(`${SUPABASE_URL}/rest/v1/${path}${sep}limit=1000&offset=${off}`,{headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${fresh}`}});}
+          }
+          const t=await r.text();const page=t?JSON.parse(t):[];
+          if(!Array.isArray(page))return page;
+          out.push(...page);
+          if(page.length<1000)break;
         }
-        const t=await r.text();return t?JSON.parse(t):[];
+        return out;
       }
       const [arRows,apRows,invoiceLineItems,dailyTotals,dailyTotalsPub,actuals,pubActuals,tvCampaigns,tvCampaignClients,tvCampaignNetworks,tvBookings,tvBuyLines,mediaPlans,tvLineCreatives,tvAirings,tvIOs,tvPhoneNumbers,tvNumberAssignments,tvCreatives,tvCreativeNumbers,tvApLedger,tvArLedger,clients,publishers,networks,clientCampaigns,publisherCampaigns,campaignLinks,pubCampaignRates,clientCampaignRates,onboardingChecklists,notifPrefs]=await Promise.all([
         get("ar_ledger?order=created_at.desc"),
@@ -20053,7 +20134,7 @@ export default function App() {
       setCallsLoading(true);
       (async()=>{
         try{
-          const callgridCalls=await sbAllCallsWindow();
+          const callgridCalls=await sbAllCallsWindow({full:!!loadOpts.fullCalls});
           // Buyer-first attribution: in CallGrid the buyer IS the client, and
           // campaigns are shared across buyers — so resolve each call's client
           // from its buyer (target_name) first, then fall back to the
@@ -20121,7 +20202,7 @@ export default function App() {
     const t=setInterval(check,30*1000);
     return ()=>clearInterval(t);
   },[token,myRole,loadData]);
-  function signOut(){sessionStorage.removeItem("nyala_session");setUser(null);setToken(null);}
+  function signOut(){sessionStorage.removeItem("nyala_session");clearCallCache();setUser(null);setToken(null);}
   const [showPwModal,setShowPwModal]=useState(false);
   const [showNotifPrefs,setShowNotifPrefs]=useState(false);
   const [pwForm,setPwForm]=useState({newPassword:"",confirm:""});
@@ -20174,6 +20255,9 @@ export default function App() {
         <div style={{fontSize:11,color:C.sub,marginBottom:8,overflow:"hidden",textOverflow:"ellipsis"}}>{user.email}</div>
         <button onClick={()=>loadData()} disabled={loading} style={{width:"100%",background:"none",border:`1px solid ${C.border}`,borderRadius:6,color:C.sub,cursor:loading?"wait":"pointer",fontSize:12,padding:"7px",marginBottom:8}}>
           {loading?"Refreshing…":`↻ Refresh Data${dataAt?" · "+dataAt.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):""}`}
+        </button>
+        <button onClick={()=>{if(confirm("Rebuild the call history?\n\nThis browser keeps a copy of past calls and normally re-downloads only the last 10 days. Rebuild downloads the full history again (use it after a large backfill of older calls). It takes about a minute."))loadData({fullCalls:true});}} disabled={loading||callsLoading} title="Re-download the full call history into this browser" style={{width:"100%",background:"none",border:"none",color:C.dim,cursor:loading||callsLoading?"wait":"pointer",fontSize:10.5,padding:"0 0 8px",textDecoration:"underline"}}>
+          {callsLoading?"Loading call history…":"Rebuild call history"}
         </button>
         <button onClick={toggleTheme} style={{width:"100%",background:"none",border:`1px solid ${C.border}`,borderRadius:6,color:C.sub,cursor:"pointer",fontSize:12,padding:"7px",marginBottom:8,display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
           {isDark?"☀ Light Mode":"🌙 Dark Mode"}
