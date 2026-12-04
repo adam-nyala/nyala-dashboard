@@ -29,7 +29,7 @@ function _zip(files){
 }
 function _xlColLetter(n){let s="";n++;while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26);}return s;}
 function _xlEsc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
-const _XLSX_STYLES=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00"/></numFmts><fonts count="6"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF888888"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFDC2626"/><name val="Calibri"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F1F35"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2E8C96"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3F4F6"/></patternFill></fill></fills><borders count="3"><border><left/><right/><top/><bottom/></border><border><left style="thin"><color rgb="FFDDDDDD"/></left><right style="thin"><color rgb="FFDDDDDD"/></right><top style="thin"><color rgb="FFDDDDDD"/></top><bottom style="thin"><color rgb="FFDDDDDD"/></bottom></border><border><left style="thin"><color rgb="FFDDDDDD"/></left><right style="thin"><color rgb="FFDDDDDD"/></right><top style="double"><color rgb="FF282828"/></top><bottom style="thin"><color rgb="FFDDDDDD"/></bottom></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="11"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="164" fontId="3" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="164" fontId="5" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="3" fillId="4" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="164" fontId="3" fillId="4" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+const _XLSX_STYLES=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00"/><numFmt numFmtId="165" formatCode="yyyy-mm-dd"/></numFmts><fonts count="6"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF888888"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFDC2626"/><name val="Calibri"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F1F35"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2E8C96"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3F4F6"/></patternFill></fill></fills><borders count="3"><border><left/><right/><top/><bottom/></border><border><left style="thin"><color rgb="FFDDDDDD"/></left><right style="thin"><color rgb="FFDDDDDD"/></right><top style="thin"><color rgb="FFDDDDDD"/></top><bottom style="thin"><color rgb="FFDDDDDD"/></bottom></border><border><left style="thin"><color rgb="FFDDDDDD"/></left><right style="thin"><color rgb="FFDDDDDD"/></right><top style="double"><color rgb="FF282828"/></top><bottom style="thin"><color rgb="FFDDDDDD"/></bottom></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="12"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="164" fontId="3" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="164" fontId="5" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="3" fillId="4" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="164" fontId="3" fillId="4" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 // Style indices for callers: TITLE=1 HEADER=2 CURRENCY=3 BOLD=4 CURRENCY_BOLD=5 SUBTLE=6 CURRENCY_RED=7 BORDERED=8
 const XS={TITLE:1,HEADER:2,CUR:3,BOLD:4,CURBOLD:5,SUBTLE:6,CURRED:7,CELL:8,TOTBOLD:9,TOTCUR:10};
 function _xlSheet(rows,merges,colWidths){
@@ -46,17 +46,20 @@ function _xlSheet(rows,merges,colWidths){
   });
   const cols=(colWidths||[]).map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}"/>`).join("");
   const mergeXml=(merges&&merges.length)?`<mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join("")}</mergeCells>`:"";
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${cols?`<cols>${cols}</cols>`:""}<sheetData>${body}</sheetData>${mergeXml}</worksheet>`;
+  // opts.freeze = number of header rows to freeze; opts.autofilter = range ref
+  const views=opts&&opts.freeze?`<sheetViews><sheetView workbookViewId="0"><pane ySplit="${opts.freeze}" topLeftCell="A${Number(opts.freeze)+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`:"";
+  const af=opts&&opts.autofilter?`<autoFilter ref="${opts.autofilter}"/>`:"";
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${views}${cols?`<cols>${cols}</cols>`:""}<sheetData>${body}</sheetData>${af}${mergeXml}</worksheet>`;
 }
 // Public: build+download a styled xlsx. rows = array of arrays of cell objects.
-function downloadXLSX(filename,rows,{merges=[],colWidths=[],sheetName="Report"}={}){
+function downloadXLSX(filename,rows,{merges=[],colWidths=[],sheetName="Report",opts}={}){
   const files=[
     {name:"[Content_Types].xml",data:_u8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`)},
     {name:"_rels/.rels",data:_u8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`)},
     {name:"xl/workbook.xml",data:_u8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${_xlEsc(sheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>`)},
     {name:"xl/_rels/workbook.xml.rels",data:_u8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`)},
     {name:"xl/styles.xml",data:_u8(_XLSX_STYLES)},
-    {name:"xl/worksheets/sheet1.xml",data:_u8(_xlSheet(rows,merges,colWidths))},
+    {name:"xl/worksheets/sheet1.xml",data:_u8(_xlSheet(rows,merges,colWidths,opts))},
   ];
   const zip=_zip(files);
   const blob=new Blob([zip],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
@@ -74,7 +77,7 @@ function downloadXLSXSheets(filename,sheets){
     {name:"xl/workbook.xml",data:_u8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheetTags}</sheets></workbook>`)},
     {name:"xl/_rels/workbook.xml.rels",data:_u8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${relTags}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`)},
     {name:"xl/styles.xml",data:_u8(_XLSX_STYLES)},
-    ...sheets.map((sh,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:_u8(_xlSheet(sh.rows,sh.merges||[],sh.colWidths||[]))})),
+    ...sheets.map((sh,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:_u8(_xlSheet(sh.rows,sh.merges||[],sh.colWidths||[],sh.opts))})),
   ];
   const zip=_zip(files);
   const blob=new Blob([zip],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
@@ -103,35 +106,99 @@ function rptScaffold(ncols){
     trow(cells){rows.push(cells);},
   };
 }
-// ── Excel/CSV Export Utility ──────────────────────────────────────────────
+// ── Styled table engine ───────────────────────────────────────────────────
+// Turns (columns, rows) into a polished sheet: title banner, generated
+// stamp, styled header, frozen rows, filter arrows, auto-sized columns, and
+// real number/currency/date cells inferred from the data (never guessed on
+// mixed columns — those stay text). Used by every generic export and by
+// pageExport below, so each download looks like it was made with care.
+function _styledTable(title,columns,rows){
+  const get=(c,row)=>c.getValue?c.getValue(row):(c.get?c.get(row):(row[c.key]??""));
+  const isCur=c=>c.cur===true||/rate|gross|net amount|amount|spend|revenue|payout|cost|price|balance|cpa|cpl|cpc|rpc|\bpaid\b|billed|received|profit|potential|\$/i.test(String(c.label||""));
+  const colType=columns.map(c=>{
+    if(c.type)return c.type;
+    if(/phone|caller|tfn|\bdid\b|zip|\bid\b/i.test(String(c.label||"")))return "text";
+    let num=0,date=0,n=0,idLike=false;
+    for(const row of rows.slice(0,250)){
+      const v=get(c,row);if(v==null||v==="")continue;n++;
+      const s=String(v).trim();
+      const digits=s.replace(/[^0-9]/g,"");
+      // never coerce IDs or codes: 12+ digits lose precision in Excel, and
+      // leading zeros (ZIPs, codes) would be stripped
+      if(typeof v!=="number"&&(digits.length>=12||/^0\d/.test(s)))idLike=true;
+      if(typeof v==="number"||(/^-?\$?[\d,]+(\.\d+)?$/.test(s)))num++;
+      else if(/^\d{4}-\d{2}-\d{2}/.test(s))date++;
+    }
+    if(idLike)return "text";
+    if(n&&date===n)return "date";
+    if(n&&num===n)return isCur(c)?"cur":"num";
+    return "text";
+  });
+  const body=rows.map(row=>columns.map((c,i)=>{
+    const v=get(c,row);
+    if(v==null||v==="")return {v:"",s:XS.CELL};
+    if(colType[i]==="date")return xlDate(String(v).slice(0,10));
+    if(colType[i]==="cur"||colType[i]==="num"){
+      const n=Number(String(v).replace(/[$,]/g,""));
+      if(isFinite(n))return {v:n,t:"n",s:colType[i]==="cur"?XS.CUR:XS.CELL};
+    }
+    return {v:String(v),s:XS.CELL};
+  }));
+  const nCol=columns.length;
+  const sheetRows=[
+    [{v:title,s:XS.TITLE},...Array(Math.max(0,nCol-1)).fill({v:"",s:XS.TITLE})],
+    [{v:`Generated ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})} ET · ${rows.length.toLocaleString()} row${rows.length===1?"":"s"} · OmniSure dashboard`,s:XS.SUBTLE}],
+    columns.map(c=>({v:c.label,s:XS.HEADER})),
+    ...body,
+  ];
+  const colWidths=columns.map((c,i)=>{
+    let w=String(c.label||"").length;
+    for(const r of body.slice(0,120)){const L=String(r[i]?.v??"").length;if(L>w)w=L;}
+    return Math.max(10,Math.min(44,w+2));
+  });
+  return {rows:sheetRows,merges:[`A1:${_xlColLetter(nCol-1)}1`],colWidths,
+    opts:{freeze:3,autofilter:`A3:${_xlColLetter(nCol-1)}${sheetRows.length}`}};
+}
+// ── Generic export (same signature as the old CSV helper, so every existing
+// call site now downloads a formatted .xlsx instead of a raw CSV) ──
 function exportToCSV(filename, rows, columns) {
   try {
-  rows = rows || [];
-  columns = columns || [];
-  if (rows.length === 0) { alert("No data to export."); return; }
-  if (!columns || columns.length === 0) { alert("No columns defined."); return; }
-  const headers = columns.map(c => c.label);
-  const NL = String.fromCharCode(10);
-  const csvRows = rows.map(row =>
-    columns.map(c => {
-      let val = c.getValue ? c.getValue(row) : (row[c.key] ?? "");
-      const str = String(val).replace(/"/g, '""');
-      return (str.indexOf(",") >= 0 || str.indexOf(NL) >= 0 || str.indexOf('"') >= 0) ? ('"' + str + '"') : str;
-    }).join(",")
-  );
-  const csv = [headers.join(",")].concat(csvRows).join(NL);
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename + ".csv";
-  a.click();
-  URL.revokeObjectURL(url);
+    rows=rows||[];columns=columns||[];
+    if(rows.length===0){alert("No data to export.");return;}
+    if(!columns.length){alert("No columns defined.");return;}
+    const title=String(filename).replace(/_/g," ").replace(/\s+\d{4}-\d{2}-\d{2}.*$/,"").trim()||"Export";
+    const t=_styledTable(title,columns,rows);
+    downloadXLSX(filename+".xlsx",t.rows,{merges:t.merges,colWidths:t.colWidths,sheetName:"Data",opts:t.opts});
   } catch(e) { alert("Export error: " + e.message); }
+}
+// ── Page export: a branded Summary tab (what the dashboard showed) + the
+// data tabs behind it. kpis = [[label, value, "cur"?]]; notes = plain lines;
+// sheets = [{name, title?, cols, rows}] rendered through _styledTable.
+function pageExport(filename,title,kpis,notes,sheets){
+  try{
+    const sRows=[
+      [{v:title,s:XS.TITLE},{v:"",s:XS.TITLE},{v:"",s:XS.TITLE}],
+      [{v:`Generated ${new Date().toLocaleString("en-US",{timeZone:"America/New_York"})} ET · OmniSure dashboard`,s:XS.SUBTLE}],
+      [null],
+      ...(kpis||[]).map(([l,v,kind])=>[{v:String(l),s:XS.BOLD},
+        (typeof v==="number")?{v:v,t:"n",s:kind==="cur"?XS.CUR:XS.CELL}:{v:String(v??"—"),s:XS.CELL}]),
+      [null],
+      ...(notes||[]).map(t2=>[{v:String(t2),s:XS.SUBTLE}]),
+      [null],
+      [{v:"Data tabs follow — each is filterable and sortable in Excel.",s:XS.SUBTLE}],
+    ];
+    const out=[{name:"Summary",rows:sRows,merges:["A1:C1"],colWidths:[36,24,14]}];
+    for(const sh of (sheets||[])){
+      if(!sh||!Array.isArray(sh.rows))continue;
+      const t=_styledTable(sh.title||sh.name,sh.cols,sh.rows);
+      out.push({name:String(sh.name||"Data").slice(0,31),rows:t.rows,merges:t.merges,colWidths:t.colWidths,opts:t.opts});
+    }
+    downloadXLSXSheets(filename+".xlsx",out);
+  }catch(e){alert("Export error: "+e.message);}
 }
 function ExportBtn({onClick, style}) {
   return <button onClick={onClick} style={{background:"none",border:"1px solid "+C.border,borderRadius:6,color:C.sub,cursor:"pointer",fontSize:11,padding:"5px 10px",display:"flex",alignItems:"center",gap:4,...(style||{})}}>
-    Export CSV
+    ⬇ Excel
   </button>;
 }
 // ── Export column definitions (defined outside JSX to avoid parser issues) ──
@@ -194,8 +261,8 @@ const CALL_LOAD_MAX_DAYS=730; // safety bound against junk dates, not a window
 // auto-refresh (fired whenever any sync finishes, checked every 30s per open
 // tab) re-downloaded the full call history (~93k rows, ~75 MB) from Postgres.
 // Now each browser keeps a copy in IndexedDB. A load re-fetches only the last
-// CALL_FRESH_DAYS days (callgrid-sync rewrites the last 7 days every 15 min,
-// so this covers every row that can still change) and takes older days from
+// CALL_FRESH_DAYS days (callgrid-sync rewrites the last 2 days every 15 min; a
+// nightly job re-reads the last 35 days, picked up by the daily full rebuild) and takes older days from
 // the copy. The copy is fully rebuilt once it is older than CALL_FULL_MAX_AGE,
 // when the signed-in user changes, or on demand ("Rebuild call history").
 // Every consumer still receives the FULL history, in the same order as before.
@@ -264,7 +331,7 @@ async function sbAllCallsWindow(opts={}){
 // table's primary key to the path's order (or adds one). Nyala's keys, read
 // from Nyala's database catalog Dec 4 (Omnisure's map uses zoho_id and other
 // keys Nyala does not have); every table not listed uses "id".
-const _TABLE_PK={account_onboarding:"hubspot_company_id",call_analysis:"inbound_call_id",crm_dids:"crm_id",crm_meta:"key",
+const _TABLE_PK={account_onboarding:"hubspot_company_id",call_analysis:"inbound_call_id",call_flag_reviews:"inbound_call_id",call_flag_review_log:"id",comparison_day_marks:"day",ob_change_log:"id",crm_dids:"crm_id",crm_meta:"key",
   deal_code_values:"kind,code",deal_codes:"deal_code",destination_aliases:"destination_name",hubspot_companies:"external_id",
   hubspot_contacts:"external_id",integration_secrets:"key",io_requests:"request_id",launch_notes:"key",notification_prefs:"email,kind",
   ob_accounts:"crm_id",ob_agreement_links:"crm_id",ob_campaign_matches:"crm_id",ob_campaigns:"crm_id",ob_contracts:"crm_id",
@@ -1374,7 +1441,7 @@ function Badge({status}) {
   const s=map[status]||{bg:C.muted,text:C.sub};
   return <span style={{background:s.bg,color:s.text,borderRadius:4,padding:"2px 8px",fontSize:12,fontWeight:600,whiteSpace:"nowrap"}}>{status||"—"}</span>;
 }
-function Table({cols,rows,emptyMsg="No entries yet.",expandedRow,renderExpanded,rowStyle}) {
+function Table({cols,rows,emptyMsg="No entries yet.",expandedRow,renderExpanded,rowStyle,exportName}) {
   cols=(cols||[]).filter(Boolean);
   const [sortKey,setSortKey]=useState(null);
   const [sortDir,setSortDir]=useState("asc");
@@ -1385,12 +1452,33 @@ function Table({cols,rows,emptyMsg="No entries yet.",expandedRow,renderExpanded,
     const cmp=typeof av==="number"&&typeof bv==="number"?av-bv:String(av).localeCompare(String(bv));
     return sortDir==="asc"?cmp:-cmp;
   }) : rows;
+  // Every table in the app is downloadable: exactly the rows it is showing
+  // (after the page's filters, in the current sort order) as a formatted
+  // Excel file. Columns export their underlying value; a column can supply
+  // exportValue(row) for computed cells.
+  function doExport(){
+    const ecols=cols.map(c=>({
+      label:typeof c.label==="string"&&c.label?c.label:String(c.key||"").replace(/^_/,"").replace(/_/g," "),
+      getValue:r=>{
+        if(c.exportValue)return c.exportValue(r);
+        const v=c.getValue?c.getValue(r):r[c.key];
+        if(v==null)return "";
+        return (typeof v==="object")?"":v;
+      },
+    }));
+    exportToCSV((exportName||"Export")+"_"+new Date().toISOString().slice(0,10),sorted,ecols);
+  }
   // Sticky headers + minimal sideways scroll: the wrapper scrolls internally
   // (capped height) so the header row pins to its top while you scroll rows;
   // text columns wrap instead of widening the table (numeric/right columns
   // stay on one line so figures never break mid-value; set nowrap:true on a
   // column to force single-line, wrap:true kept for back-compat).
-  return <div style={{overflow:"auto",maxHeight:"72vh"}}><table style={{width:"100%",borderCollapse:"separate",borderSpacing:0,fontSize:13}}>
+  return <div>
+    {sorted.length>0&&<div style={{display:"flex",justifyContent:"flex-end",marginBottom:3}}>
+      <button onClick={doExport} title="Download exactly what this table is showing (current filters and sort) as a formatted Excel file"
+        style={{background:"none",border:`1px solid ${C.border}`,borderRadius:5,color:C.dim,cursor:"pointer",fontSize:10,padding:"2px 8px"}}>⬇ Excel ({sorted.length.toLocaleString()})</button>
+    </div>}
+    <div style={{overflow:"auto",maxHeight:"72vh"}}><table style={{width:"100%",borderCollapse:"separate",borderSpacing:0,fontSize:13}}>
     <thead><tr>{cols.map(c=>{
       const isSorted=sortKey===c.key;
       return <th key={c.key} onClick={c.key&&c.key!=="source"&&c.key!=="_a"?()=>toggleSort(c.key):undefined}
@@ -1400,7 +1488,8 @@ function Table({cols,rows,emptyMsg="No entries yet.",expandedRow,renderExpanded,
     })}</tr></thead>
     <tbody>{sorted.length===0?<tr><td colSpan={cols.length} style={{textAlign:"center",padding:32,color:C.sub}}>{emptyMsg}</td></tr>:sorted.map((row,i)=>[<tr className="o-row" key={(row.id??row.key??i)+"_main"} style={{background:i%2===0?"transparent":"rgba(255,255,255,0.02)",...(rowStyle?rowStyle(row):{})}}>{cols.map(c=><td key={c.key} style={{padding:"10px 12px",color:C.text,textAlign:c.right?"right":"left",borderBottom:`1px solid rgba(255,255,255,0.04)`,whiteSpace:(c.right||c.nowrap)?"nowrap":"normal",overflowWrap:"anywhere",verticalAlign:"middle"}}>{c.render?c.render(row[c.key],row):(row[c.key]??"—")}</td>)}</tr>,
       renderExpanded&&expandedRow===(row.id??row.key)?<tr key={(row.id??row.key??i)+"_exp"}><td colSpan={cols.length} style={{padding:0,borderBottom:`1px solid rgba(255,255,255,0.04)`}}>{renderExpanded(row)}</td></tr>:null])}
-    </tbody></table></div>;
+    </tbody></table></div>
+  </div>;
 }
 function Modal({title,onClose,children,wide=false}) {
   return <div style={{position:"fixed",inset:0,background:"rgba(6,8,18,0.6)",backdropFilter:"blur(10px)",WebkitBackdropFilter:"blur(10px)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:1000,padding:20}}><div style={{...card,width:"100%",maxWidth:wide?900:600,maxHeight:"90vh",overflowY:"auto"}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}}><span style={{fontWeight:700,fontSize:16,color:C.text}}>{title}</span><button onClick={onClose} style={{background:"none",border:"none",color:C.sub,cursor:"pointer",fontSize:20}}>✕</button></div>{children}</div></div>;
@@ -10288,6 +10377,49 @@ function Actuals({actuals,pubActuals,callgridCalls,clients,publishers,clientCamp
         <Btn onClick={syncCallGrid} disabled={syncing} color={C.teal}>{syncing?"Syncing…":"↻ Sync CallGrid"}</Btn>
       </div>
     </div>
+    {/* ── Period toggles (Nov 20): Day | Week | Month set the tab's date range
+         (the same Date From / Date To as the Filters panel, so every table,
+         chart and the TV view follow it). ◀ ▶ step one period; weeks run
+         Monday to Sunday; dates are Eastern time. The active toggle is read
+         from the dates themselves, so dates typed in Filters show as Custom. ── */}
+    {(()=>{
+      const tET=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+      const P=ds=>{const [y,m,d]=ds.split("-").map(Number);return new Date(Date.UTC(y,m-1,d));};
+      const S=dt=>dt.toISOString().slice(0,10);
+      const addD=(ds,n)=>{const d=P(ds);d.setUTCDate(d.getUTCDate()+n);return S(d);};
+      const monday=ds=>{const d=P(ds);const w=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-w);return S(d);};
+      const mStart=ds=>ds.slice(0,8)+"01";
+      const mEnd=ds=>{const d=P(mStart(ds));d.setUTCMonth(d.getUTCMonth()+1);d.setUTCDate(0);return S(d);};
+      const rangeOf=(kind,ds)=>kind==="day"?[ds,ds]:kind==="week"?[monday(ds),addD(monday(ds),6)]:[mStart(ds),mEnd(ds)];
+      const fs=filterStart||"",fe=filterEnd||"";
+      const kind=!fs&&!fe?"all":fs&&fe&&fs===fe?"day":fs&&fe&&fs===monday(fs)&&fe===addD(fs,6)?"week":fs&&fe&&fs===mStart(fs)&&fe===mEnd(fs)?"month":"custom";
+      // switching Day/Week/Month keeps you on the period you are looking at:
+      // if it contains today, the new period is the one containing today;
+      // otherwise the one containing the first day you were looking at
+      const setKind=k=>{
+        if(k==="all"){setFilterStart("");setFilterEnd("");return;}
+        const viewing=["day","week","month"].includes(kind)&&!(fs<=tET&&fe>=tET);
+        const [a,b]=rangeOf(k,viewing?fs:tET);setFilterStart(a);setFilterEnd(b);};
+      const step=dir=>{if(!["day","week","month"].includes(kind))return;const next=kind==="day"?addD(fs,dir):kind==="week"?addD(fs,7*dir):(()=>{const d=P(fs);d.setUTCMonth(d.getUTCMonth()+dir);return S(d);})();const [a,b]=rangeOf(kind,next);setFilterStart(a);setFilterEnd(b);};
+      const fmtD=(ds,o)=>P(ds).toLocaleDateString("en-US",{timeZone:"UTC",...o});
+      const label=kind==="day"?`${fmtD(fs,{weekday:"short",month:"short",day:"numeric",year:"numeric"})}${fs===tET?" (today)":""}`
+        :kind==="week"?`${fmtD(fs,{month:"short",day:"numeric"})} – ${fmtD(fe,{month:"short",day:"numeric",year:"numeric"})}${fs<=tET&&fe>=tET?" (this week)":""}`
+        :kind==="month"?`${fmtD(fs,{month:"long",year:"numeric"})}${fs<=tET&&fe>=tET?" (this month)":""}`
+        :kind==="custom"?`${fs?fmtD(fs,{month:"short",day:"numeric",year:"numeric"}):"start"} – ${fe?fmtD(fe,{month:"short",day:"numeric",year:"numeric"}):"today"} (custom)`:"All dates";
+      const atLatest=["day","week","month"].includes(kind)&&fe>=tET;
+      const segBtn=on=>({background:on?C.accent:"transparent",color:on?C.accentFg:C.sub,border:"none",padding:"6px 14px",fontSize:12,fontWeight:700,cursor:"pointer"});
+      const arrow=dis=>({background:"none",border:`1px solid ${C.border}`,borderRadius:6,color:dis?C.dim:C.sub,cursor:dis?"default":"pointer",padding:"4px 10px",fontSize:12,opacity:dis?0.4:1});
+      const stepable=["day","week","month"].includes(kind);
+      return <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:16}}>
+        <div style={{display:"flex",border:`1px solid ${C.border}`,borderRadius:8,overflow:"hidden"}}>
+          {[["day","Day"],["week","Week"],["month","Month"],["all","All"]].map(([k,l])=><button key={k} onClick={()=>setKind(k)} style={segBtn(kind===k)}>{l}</button>)}
+        </div>
+        <button onClick={()=>step(-1)} disabled={!stepable} title="Previous period" style={arrow(!stepable)}>◀</button>
+        <span style={{fontSize:13,fontWeight:700,color:C.text,minWidth:190,textAlign:"center"}}>{label}</span>
+        <button onClick={()=>step(1)} disabled={!stepable||atLatest} title="Next period" style={arrow(!stepable||atLatest)}>▶</button>
+        {stepable&&!atLatest&&<button onClick={()=>{const [a,b]=rangeOf(kind,tET);setFilterStart(a);setFilterEnd(b);}} style={{background:"none",border:"none",color:C.accent,cursor:"pointer",fontSize:11.5}}>back to {kind==="day"?"today":kind==="week"?"this week":"this month"}</button>}
+      </div>;
+    })()}
     {/* ── Publisher view ── */}
     {mediaMode==="publisher"&&<>
     {/* ── Filter panel ── */}
@@ -11154,71 +11286,142 @@ function Analysis({arRows,apRows,actuals,callgridCalls,clientCampaigns,publisher
   }
   // ── PERIOD vs PERIOD ──────────────────────────────────────────────────────
   function PoPView(){
+    const [popDim,setPopDim]=useState(()=>{try{return localStorage.getItem("pop_dim")||"client";}catch(_e){return "client";}});
     const callsA=filterByDates(baseCalls,dateA1,dateA2);
     const callsB=filterByDates(baseCalls,dateB1,dateB2);
     const a=agg(callsA); const b=agg(callsB);
+    // Nov 20: column groups the viewer picks (remembered per browser); the
+    // summary rows and the breakdown columns follow the same choice.
+    // Conversion = billable calls / connected calls.
+    const POP_GROUPS=[["calls","Calls"],["conv","Conversion"],["rev","Revenue"],["margin","Margin"],["profit","Profit"]];
+    const [popCols,setPopCols]=useState(()=>{try{const v=JSON.parse(localStorage.getItem("pop_cols")||"null");if(Array.isArray(v)&&v.length)return v;}catch(_e){}return ["calls","conv","rev","margin","profit"];});
+    const togglePopCol=k=>{const next=popCols.includes(k)?popCols.filter(x=>x!==k):[...popCols,k];if(!next.length)return;setPopCols(next);try{localStorage.setItem("pop_cols",JSON.stringify(next));}catch(_e){}};
+    const on=k=>popCols.includes(k);
+    const convOf=x=>x.calls>0?x.billable/x.calls*100:null;
+    const ptsDiff=(x,y)=>x!=null&&y!=null?Math.round((x-y)*10)/10:null;
+    const cA=convOf(a),cB=convOf(b);
     const rows=[
-      {label:"Calls",...diff(a.calls,b.calls),a:a.calls.toLocaleString(),b:b.calls.toLocaleString()},
-      {label:"Revenue",...diff(a.revenue,b.revenue),a:fmt$(a.revenue),b:fmt$(b.revenue),fmtDiff:true},
-      {label:"Pub Cost",...diff(a.payout,b.payout),a:fmt$(a.payout),b:fmt$(b.payout),fmtDiff:true,invertColor:true},
-      {label:"Profit",...diff(a.profit,b.profit),a:fmt$(a.profit),b:fmt$(b.profit),fmtDiff:true},
-      {label:"Margin",a:pct(a.profit,a.revenue),b:pct(b.profit,b.revenue),val:null,pct:null,pos:true},
-    ];
+      on("calls")&&{label:"Calls",...diff(a.calls,b.calls),a:a.calls.toLocaleString(),b:b.calls.toLocaleString()},
+      on("conv")&&{label:"Conversion (billable %)",a:cA==null?"—":`${cA.toFixed(1)}%`,b:cB==null?"—":`${cB.toFixed(1)}%`,val:null,pct:null,pos:true,marginPts:ptsDiff(cA,cB)},
+      on("rev")&&{label:"Revenue",...diff(a.revenue,b.revenue),a:fmt$(a.revenue),b:fmt$(b.revenue),fmtDiff:true},
+      on("margin")&&(()=>{const mA2=a.revenue>0?a.profit/a.revenue*100:null,mB2=b.revenue>0?b.profit/b.revenue*100:null;
+        return {label:"Margin",a:pct(a.profit,a.revenue),b:pct(b.profit,b.revenue),val:null,pct:null,pos:true,marginPts:ptsDiff(mA2,mB2)};})(),
+      on("profit")&&{label:"Profit",...diff(a.profit,b.profit),a:fmt$(a.profit),b:fmt$(b.profit),fmtDiff:true},
+    ].filter(Boolean);
+    // Nov 20: "Period A/B" renamed New (recent) / Old (comparison) so the
+    // change columns (New minus Old) read the right way round; a warning and
+    // a Swap button appear if the Old dates are more recent than the New ones,
+    // and "Use the period just before" fills Old with the same number of days
+    // immediately before New. A and B stay as the internal names.
+    const P2=ds=>{const [y,m,d]=ds.split("-").map(Number);return new Date(Date.UTC(y,m-1,d));};
+    const S2=dt=>dt.toISOString().slice(0,10);
+    const reversed=dateA1&&dateB1&&(dateB1>dateA1||(dateB2&&dateA2&&dateB2>dateA2));
+    const swap=()=>{const a1=dateA1,a2=dateA2;setDateA1(dateB1);setDateA2(dateB2);setDateB1(a1);setDateB2(a2);};
+    const usePrior=()=>{if(!dateA1)return;const end=dateA2||dateA1;const days=Math.round((P2(end)-P2(dateA1))/864e5)+1;
+      const bEnd=new Date(P2(dateA1));bEnd.setUTCDate(bEnd.getUTCDate()-1);const bStart=new Date(bEnd);bStart.setUTCDate(bStart.getUTCDate()-(days-1));
+      setDateB1(S2(bStart));setDateB2(S2(bEnd));};
     return <div>
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16,marginBottom:20}}>
+      <div style={{fontSize:12,color:C.sub,marginBottom:10}}>Put the <b style={{color:C.accent}}>recent</b> dates in <b>New</b> and the dates you are comparing against in <b>Old</b>. Every change shown is <b>New minus Old</b>, so growth shows as positive.</div>
+      {reversed&&<div style={{...card,padding:"10px 14px",marginBottom:12,border:`1px solid ${C.amber}`,display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}>
+        <span style={{fontSize:12.5,color:C.amber,fontWeight:700}}>The Old period is more recent than the New period, so every change below reads backwards.</span>
+        <button onClick={swap} style={{background:C.amber,color:"#000",border:"none",borderRadius:6,padding:"5px 12px",fontSize:12,fontWeight:700,cursor:"pointer"}}>⇄ Swap them</button>
+      </div>}
+      <div style={{display:"grid",gridTemplateColumns:"1fr auto 1fr",gap:12,marginBottom:20,alignItems:"center"}}>
         <div style={{...card,padding:"14px 20px"}}>
-          <div style={{fontSize:12,fontWeight:700,color:C.accent,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:10}}>Period A</div>
+          <div style={{fontSize:12,fontWeight:700,color:C.accent,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:10}}>New period <span style={{fontWeight:500,textTransform:"none",letterSpacing:0,color:C.sub}}>(the recent dates)</span></div>
           <div style={{display:"flex",gap:12}}>
             <Field label="From"><Input type="date" value={dateA1} onChange={e=>setDateA1(e.target.value)}/></Field>
             <Field label="To"><Input type="date" value={dateA2} onChange={e=>setDateA2(e.target.value)}/></Field>
           </div>
         </div>
+        <button onClick={swap} title="Swap New and Old" style={{background:"none",border:`1px solid ${C.border}`,borderRadius:8,color:C.sub,cursor:"pointer",padding:"8px 10px",fontSize:14}}>⇄</button>
         <div style={{...card,padding:"14px 20px"}}>
-          <div style={{fontSize:12,fontWeight:700,color:C.purple,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:10}}>Period B</div>
-          <div style={{display:"flex",gap:12}}>
+          <div style={{fontSize:12,fontWeight:700,color:C.purple,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:10}}>Old period <span style={{fontWeight:500,textTransform:"none",letterSpacing:0,color:C.sub}}>(what you compare against)</span></div>
+          <div style={{display:"flex",gap:12,alignItems:"flex-end",flexWrap:"wrap"}}>
             <Field label="From"><Input type="date" value={dateB1} onChange={e=>setDateB1(e.target.value)}/></Field>
             <Field label="To"><Input type="date" value={dateB2} onChange={e=>setDateB2(e.target.value)}/></Field>
+            {dateA1&&<button onClick={usePrior} style={{background:"none",border:"none",color:C.accent,cursor:"pointer",fontSize:11.5,paddingBottom:8}}>Use the period just before New</button>}
           </div>
         </div>
       </div>
-      {(!dateA1||!dateB1)?<div style={{...card,textAlign:"center",padding:40,color:C.sub}}>Select date ranges for both periods to compare.</div>:<>
+      <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginBottom:12}}>
+        <span style={{fontSize:11,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.05em"}}>Show</span>
+        {POP_GROUPS.map(([k,l])=><button key={k} onClick={()=>togglePopCol(k)} title={popCols.length===1&&on(k)?"At least one must stay on":undefined}
+          style={{background:on(k)?`${C.accent}26`:"transparent",border:`1px solid ${on(k)?C.accent:C.border}`,borderRadius:999,color:on(k)?C.accent:C.sub,padding:"4px 12px",fontSize:11.5,fontWeight:700,cursor:"pointer"}}>{on(k)?"✓ ":""}{l}</button>)}
+        <span style={{fontSize:10.5,color:C.dim}}>Conversion = billable calls ÷ connected calls</span>
+      </div>
+      {(!dateA1||!dateB1)?<div style={{...card,textAlign:"center",padding:40,color:C.sub}}>Pick the New (recent) dates and the Old dates to compare against.</div>:<>
         <div style={{...card,marginBottom:16}}>
           <Table cols={[
             {key:"label",label:"Metric"},
-            {key:"a",label:"Period A",right:true,render:v=><span style={{...mono,color:C.teal}}>{v}</span>},
-            {key:"b",label:"Period B",right:true,render:v=><span style={{...mono,color:C.purple}}>{v}</span>},
-            {key:"val",label:"Change",right:true,render:(v,r)=>v!=null?<span style={{...mono,color:r.pos?C.green:C.red}}>{r.fmtDiff?fmt$(v):v?.toLocaleString()}</span>:"—"},
+            {key:"a",label:"New",right:true,render:v=><span style={{...mono,color:C.teal}}>{v}</span>},
+            {key:"b",label:"Old",right:true,render:v=><span style={{...mono,color:C.purple}}>{v}</span>},
+            {key:"val",label:"Change (New − Old)",right:true,render:(v,r)=>r.marginPts!=null?<span style={{...mono,color:r.marginPts>=0?C.green:C.red}}>{r.marginPts>0?"+":""}{r.marginPts} pts</span>:v!=null?<span style={{...mono,color:r.pos?C.green:C.red}}>{r.fmtDiff?fmt$(v):v?.toLocaleString()}</span>:"—"},
             {key:"pct",label:"%",right:true,render:(v,r)=>v?<span style={{color:r.pos?C.green:C.red,fontSize:12,fontWeight:600}}>{r.pos?"+":""}{v}%</span>:"—"},
           ]} rows={rows}/>
         </div>
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
-          <div style={card}>
-            <div style={{fontSize:14,fontWeight:700,color:C.text,marginBottom:12}}>Clients — Period A vs B</div>
-            <Table cols={[
-              {key:"key",label:"Client"},
-              {key:"revA",label:"A Rev",right:true,render:v=><span style={{...mono,color:C.teal}}>{fmt$(v)}</span>},
-              {key:"revB",label:"B Rev",right:true,render:v=><span style={{...mono,color:C.purple}}>{fmt$(v)}</span>},
-              {key:"chg",label:"Δ",right:true,render:(v,r)=><span style={{...mono,color:r.chg>=0?C.green:C.red}}>{fmt$(r.chg)}</span>},
-            ]} rows={[...new Set([...callsA.map(c=>c.client),...callsB.map(c=>c.client)].filter(Boolean))].map(cl=>{
-              const ra=callsA.filter(c=>c.client===cl).reduce((s,c)=>s+(c.revenue||0),0);
-              const rb=callsB.filter(c=>c.client===cl).reduce((s,c)=>s+(c.revenue||0),0);
-              return{key:cl,revA:ra,revB:rb,chg:ra-rb};
-            }).sort((a,b)=>b.revA-a.revA)} emptyMsg="No data"/>
-          </div>
-          <div style={card}>
-            <div style={{fontSize:14,fontWeight:700,color:C.text,marginBottom:12}}>Publishers — Period A vs B</div>
-            <Table cols={[
-              {key:"key",label:"Publisher"},
-              {key:"costA",label:"A Cost",right:true,render:v=><span style={{...mono,color:C.teal}}>{fmt$(v)}</span>},
-              {key:"costB",label:"B Cost",right:true,render:v=><span style={{...mono,color:C.purple}}>{fmt$(v)}</span>},
-              {key:"chg",label:"Δ",right:true,render:(v,r)=><span style={{...mono,color:r.chg<=0?C.green:C.red}}>{fmt$(r.chg)}</span>},
-            ]} rows={[...new Set([...callsA.map(c=>c.publisher),...callsB.map(c=>c.publisher)].filter(Boolean))].map(pub=>{
-              const pa=callsA.filter(c=>c.publisher===pub).reduce((s,c)=>s+(c.payout||0),0);
-              const pb=callsB.filter(c=>c.publisher===pub).reduce((s,c)=>s+(c.payout||0),0);
-              return{key:pub,costA:pa,costB:pb,chg:pa-pb};
-            }).sort((a,b)=>b.costA-a.costA)} emptyMsg="No data"/>
-          </div>
-        </div>
+        {(()=>{
+          // breakdown by any dimension, not just client/pub; Δ is A minus B
+          const vertOfCall=c=>{const cc=clientCampaigns.find(x=>x.id===c.client_campaign_id);return (cc&&cc.vertical)||"(no vertical)";};
+          const DIMS=[
+            ["client","Client",c=>c.client||"(none)"],
+            ["publisher","Publisher",c=>c.publisher||"(none)"],
+            ["campaign","Campaign",c=>c.campaign||"(none)"],
+            ["vertical","Vertical",vertOfCall],
+            ["client_campaign","Client · Campaign",c=>`${c.client||"?"} · ${c.campaign||"?"}`],
+            ["pub_campaign","Publisher · Campaign",c=>`${c.publisher||"?"} · ${c.campaign||"?"}`],
+          ];
+          const d=DIMS.find(x=>x[0]===popDim)||DIMS[0];
+          const mA=new Map(aggByKey(callsA,d[2]).map(r=>[r.key,r]));
+          const mB=new Map(aggByKey(callsB,d[2]).map(r=>[r.key,r]));
+          const Z={calls:0,billable:0,revenue:0,payout:0,profit:0};
+          const rows2=[...new Set([...mA.keys(),...mB.keys()])].map(k=>{
+            const A2=mA.get(k)||Z,B2=mB.get(k)||Z;
+            const mgA=A2.revenue>0?A2.profit/A2.revenue*100:null,mgB=B2.revenue>0?B2.profit/B2.revenue*100:null;
+            const cvA=convOf(A2),cvB=convOf(B2);
+            return {key:k,callsA:A2.calls,callsB:B2.calls,dCalls:A2.calls-B2.calls,
+              cvA:cvA==null?null:Math.round(cvA*10)/10,cvB:cvB==null?null:Math.round(cvB*10)/10,dCv:ptsDiff(cvA,cvB),
+              mgA:mgA==null?null:Math.round(mgA*10)/10,mgB:mgB==null?null:Math.round(mgB*10)/10,
+              dMg:mgA!=null&&mgB!=null?Math.round((mgA-mgB)*10)/10:null,
+              revA:A2.revenue,revB:B2.revenue,
+              dRev:A2.revenue-B2.revenue,dRevPct:B2.revenue>0?Math.round((A2.revenue-B2.revenue)/B2.revenue*1000)/10:null,
+              costA:A2.payout,costB:B2.payout,profA:A2.profit,profB:B2.profit,dProf:A2.profit-B2.profit};
+          }).sort((x,y)=>y.revA-x.revA);
+          const mc=(v,col)=><span style={{...mono,color:col}}>{fmt$(v)}</span>;
+          return <div style={card}>
+            <div style={{display:"flex",gap:10,alignItems:"center",marginBottom:12,flexWrap:"wrap"}}>
+              <span style={{fontSize:14,fontWeight:700,color:C.text}}>Breakdown — New vs Old</span>
+              <div style={{display:"flex",border:`1px solid ${C.border}`,borderRadius:8,overflow:"hidden"}}>
+                {DIMS.map(([id,l])=><button key={id} onClick={()=>{setPopDim(id);try{localStorage.setItem("pop_dim",id);}catch(_e){}}}
+                  style={{background:popDim===id?C.accent:"transparent",color:popDim===id?C.accentFg:C.sub,border:"none",padding:"5px 12px",fontSize:11,fontWeight:700,cursor:"pointer"}}>{l}</button>)}
+              </div>
+              <span style={{fontSize:11,color:C.dim}}>Δ = New minus Old</span>
+            </div>
+            <Table exportName={`Period_vs_Period_by_${d[1].replace(/[^A-Za-z]+/g,"_")}`} cols={[
+              {key:"key",label:d[1]},
+              ...(on("calls")?[
+              {key:"callsA",label:"Calls New",right:true,render:v=><span style={{...mono,color:C.teal}}>{(v||0).toLocaleString()}</span>},
+              {key:"callsB",label:"Calls Old",right:true,render:v=><span style={{...mono,color:C.purple}}>{(v||0).toLocaleString()}</span>},
+              {key:"dCalls",label:"Δ Calls",right:true,render:v=><span style={{...mono,color:v>=0?C.green:C.red}}>{v>0?"+":""}{(v||0).toLocaleString()}</span>}]:[]),
+              ...(on("conv")?[
+              {key:"cvA",label:"Conv New",right:true,render:v=>v==null?<span style={{color:C.dim}}>—</span>:<span style={{...mono,color:C.teal}}>{v}%</span>},
+              {key:"cvB",label:"Conv Old",right:true,render:v=>v==null?<span style={{color:C.dim}}>—</span>:<span style={{...mono,color:C.purple}}>{v}%</span>},
+              {key:"dCv",label:"Δ Conv",right:true,render:v=>v==null?<span style={{color:C.dim}}>—</span>:<span style={{fontSize:12,fontWeight:600,color:v>=0?C.green:C.red}}>{v>0?"+":""}{v} pts</span>}]:[]),
+              ...(on("rev")?[
+              {key:"revA",label:"Rev New",right:true,render:v=>mc(v,C.teal)},
+              {key:"revB",label:"Rev Old",right:true,render:v=>mc(v,C.purple)},
+              {key:"dRev",label:"Δ Rev",right:true,render:v=>mc(v,v>=0?C.green:C.red)},
+              {key:"dRevPct",label:"Δ Rev %",right:true,render:v=>v==null?<span style={{color:C.dim}}>new</span>:<span style={{fontSize:12,fontWeight:600,color:v>=0?C.green:C.red}}>{v>0?"+":""}{v}%</span>}]:[]),
+              ...(on("margin")?[
+              {key:"mgA",label:"Margin New",right:true,render:v=>v==null?<span style={{color:C.dim}}>—</span>:<span style={{...mono,color:v>=20?C.green:v>=15?C.amber:C.red}}>{v}%</span>},
+              {key:"mgB",label:"Margin Old",right:true,render:v=>v==null?<span style={{color:C.dim}}>—</span>:<span style={{...mono,color:v>=20?C.green:v>=15?C.amber:C.red}}>{v}%</span>},
+              {key:"dMg",label:"Δ Margin",right:true,render:v=>v==null?<span style={{color:C.dim}}>—</span>:<span style={{fontSize:12,fontWeight:600,color:v>=0?C.green:C.red}}>{v>0?"+":""}{v} pts</span>}]:[]),
+              ...(on("profit")?[
+              {key:"profA",label:"Profit New",right:true,render:v=>mc(v,v>=0?C.green:C.red)},
+              {key:"profB",label:"Profit Old",right:true,render:v=>mc(v,v>=0?C.green:C.red)},
+              {key:"dProf",label:"Δ Profit",right:true,render:v=>mc(v,v>=0?C.green:C.red)}]:[]),
+            ]} rows={rows2} emptyMsg="No data in either period."/>
+          </div>;})()}
       </>}
     </div>;
   }
@@ -11370,6 +11573,104 @@ function ciHiSpans(tx,hits,C){
   }
   return segs;
 }
+const CI_REV_STATUSES=["Open","In Progress","Resolved","Dismissed"];
+const ciRevColor=s=>s==="Resolved"?C.green:s==="In Progress"?C.amber:s==="Dismissed"?C.dim:C.red;
+// Shared call-detail pane (summary, flag chips, highlighted transcript,
+// recording link) used by both the Call browser and the caller-ID search.
+// cur is {c: call row, a: analysis row or null}; d is the fetched detail
+// ({summary,transcript,recording_url} | {loading} | {error}).
+// review/revLog/onReview (optional) wire in the flag-review tracker.
+function CiDetailPane({cur,d,review,revLog,onReview}){
+  const a=(cur&&cur.a)||{};
+  const [revNote,setRevNote]=useState("");
+  const [revRes,setRevRes]=useState(null); // local resolution draft; null = not editing
+  useEffect(()=>{setRevNote("");setRevRes(null);},[cur&&cur.id]);
+  const hasFlags=!!(a&&((a.ad_source&&(CI_RED.ad_source||[]).includes(a.ad_source))||(a.ad_promise&&(CI_RED.ad_promise||[]).includes(a.ad_promise))||(a.transfer_signs&&a.transfer_signs!=="None")||(a.who_spoke&&(CI_RED.who_spoke||[]).includes(a.who_spoke))));
+  const etTime=dt=>{try{return new Date(dt).toLocaleString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});}catch{return "";}};
+  const mmss=sec=>{const n=Math.max(0,Math.round(Number(sec)||0));return `${Math.floor(n/60)}:${String(n%60).padStart(2,"0")}`;};
+  const spkColor=sp=>/0/.test(sp)?C.amber:C.accent;
+  const tline=l=>{const m=String(l).match(/^(\d\d:\d\d:\d\d)\s+([^:]+):\s?(.*)$/);
+    return m?{at:m[1],sp:m[2],tx:m[3]}:{at:"",sp:"",tx:l};};
+  const dchip=(t,c,k)=><span key={k||t} style={{fontSize:10,fontWeight:700,color:C.text,background:`${c}22`,border:`1px solid ${c}55`,borderRadius:5,padding:"2px 8px",whiteSpace:"nowrap"}}>{t}</span>;
+  return <div style={{flex:"1.2 1 420px",minWidth:360}}>
+    {!cur&&<div style={{border:`1px dashed ${C.border}`,borderRadius:10,padding:40,textAlign:"center",color:C.dim,fontSize:13}}>Click a call to see its summary, tags, transcript and recording.</div>}
+    {cur&&<div>
+      <div style={{fontSize:16,fontWeight:700,color:C.text}}>{cur.c.publisher_name||"?"} → {cur.c.target_name||"(no buyer)"}</div>
+      <div style={{fontSize:12,color:C.sub,margin:"3px 0 10px"}}>{etTime(cur.c.call_datetime)} ET · {mmss(cur.c.call_length_seconds)} · {cur.c.campaign_name||"—"}</div>
+      {d.loading&&<div style={{fontSize:12,color:C.sub}}>Loading transcript…</div>}
+      {d.error&&<div style={{fontSize:12,color:C.red}}>{d.error}</div>}
+      {!d.loading&&!d.error&&<div>
+        {d.recording_url
+          ?<a href={d.recording_url} target="_blank" rel="noreferrer" style={{display:"inline-flex",alignItems:"center",gap:7,background:C.accent,color:C.accentFg,borderRadius:8,padding:"8px 16px",fontSize:12.5,fontWeight:700,textDecoration:"none",marginBottom:10}}>▶ Play recording</a>
+          :<div style={{fontSize:11,color:C.dim,marginBottom:10}}>No recording link stored for this call.</div>}
+        <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:10}}>
+          {a.ad_source&&dchip("Ad source: "+a.ad_source,CI_RED.ad_source.includes(a.ad_source)?C.red:C.sub,"as")}
+          {a.ad_promise&&a.ad_promise!=="None"&&dchip("Promise: "+a.ad_promise,CI_RED.ad_promise.includes(a.ad_promise)?C.red:C.sub,"ap")}
+          {a.transfer_signs&&a.transfer_signs!=="None"&&dchip("Transfer: "+a.transfer_signs,C.amber,"ts")}
+          {a.who_spoke&&dchip("Dead air: "+a.who_spoke,CI_RED.who_spoke.includes(a.who_spoke)?C.amber:C.sub,"ws")}
+          {a.disposition&&dchip("Ended as: "+a.disposition,C.sub,"dp")}
+          {a.source==="kaliper"&&dchip("Analyzed by Kaliper",C.dim,"src")}
+          {a.coverage_discussed&&dchip("Coverage discussed: "+a.coverage_discussed,C.sub,"cd")}
+        </div>
+        {onReview&&(hasFlags||review)&&(()=>{const st=review?.status||"Open";const col=ciRevColor(st);
+          return <div style={{border:`1px solid ${col}55`,borderRadius:8,padding:"8px 10px",marginBottom:10,background:`${col}0d`}}>
+            <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
+              <span style={{fontSize:10.5,fontWeight:800,color:col,textTransform:"uppercase",letterSpacing:"0.05em"}}>Flag review</span>
+              <select value={st} onChange={e=>{const v=e.target.value;onReview(cur.id,{status:v},`status → ${v}`);if((v==="Resolved"||v==="Dismissed")&&!(review?.resolution))setRevRes(review?.resolution||"");}}
+                style={{background:C.bg,border:`1px solid ${C.border}`,borderRadius:5,color:C.text,padding:"3px 7px",fontSize:11}}>
+                {CI_REV_STATUSES.map(s2=><option key={s2}>{s2}</option>)}
+              </select>
+              {review?.updated_by&&<span style={{fontSize:9.5,color:C.dim}}>last update {String(review.updated_at||"").slice(0,16).replace("T"," ")} by {review.updated_by}</span>}
+            </div>
+            <div style={{marginTop:6}}>
+              <div style={{fontSize:9.5,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.04em",marginBottom:2}}>Resolution (what was done, or why dismissed — kept for the record)</div>
+              {revRes==null
+                ?<div onClick={()=>setRevRes(review?.resolution||"")} style={{fontSize:11.5,color:review?.resolution?C.text:C.dim,cursor:"pointer",borderBottom:`1px dashed ${C.border}`,display:"inline-block"}}>{review?.resolution||"add the resolution…"}</div>
+                :<div style={{display:"flex",gap:6}}>
+                  <textarea autoFocus value={revRes} onChange={e=>setRevRes(e.target.value)} rows={2} style={{flex:1,background:C.bg,border:`1px solid ${C.border}`,borderRadius:5,color:C.text,padding:"4px 7px",fontSize:11.5,resize:"vertical"}}/>
+                  <button onClick={()=>{onReview(cur.id,{resolution:revRes},"resolution updated");setRevRes(null);}} style={{background:C.green,border:"none",borderRadius:5,color:"#fff",fontSize:11,fontWeight:700,padding:"3px 10px",cursor:"pointer"}}>✓</button>
+                  <button onClick={()=>setRevRes(null)} style={{background:"none",border:`1px solid ${C.border}`,borderRadius:5,color:C.sub,fontSize:11,padding:"3px 8px",cursor:"pointer"}}>✕</button>
+                </div>}
+            </div>
+            <div style={{display:"flex",gap:6,marginTop:6}}>
+              <input value={revNote} onChange={e=>setRevNote(e.target.value)} placeholder="Add a progress update…" onKeyDown={e=>{if(e.key==="Enter"&&revNote.trim()){onReview(cur.id,{},revNote.trim());setRevNote("");}}} style={{flex:1,background:C.bg,border:`1px solid ${C.border}`,borderRadius:5,color:C.text,padding:"4px 7px",fontSize:11.5}}/>
+              <button disabled={!revNote.trim()} onClick={()=>{onReview(cur.id,{},revNote.trim());setRevNote("");}} style={{background:C.accent,border:"none",borderRadius:5,color:C.accentFg,fontSize:11,fontWeight:700,padding:"3px 10px",cursor:"pointer"}}>Log update</button>
+            </div>
+            {(revLog||[]).length>0&&<div style={{marginTop:7,borderTop:`1px solid ${C.border}`,paddingTop:5,maxHeight:120,overflowY:"auto"}}>
+              {(revLog||[]).map(l2=><div key={l2.id} style={{fontSize:10.5,color:C.sub,marginBottom:2}}>
+                {String(l2.at||"").slice(0,16).replace("T"," ")} · {l2.status?<b style={{color:ciRevColor(l2.status)}}>{l2.status}</b>:null}{l2.note?` — ${l2.note}`:""}{l2.actor?` (${l2.actor})`:""}
+              </div>)}
+            </div>}
+          </div>;})()}
+        {d.summary&&<div style={{fontSize:13,color:C.text,lineHeight:1.6,marginBottom:12}}>{d.summary}</div>}
+        {d.transcript
+          ?(()=>{
+            const ev=ciEvFor(a);
+            const lines=String(d.transcript).split("\n").filter(l=>l.trim()).map(l=>tline(l));
+            const lineHits=lines.map(t=>ev.filter(e=>e.pats.some(p=>p.test(t.tx))));
+            const found=new Set();lineHits.forEach(hs=>hs.forEach(e=>found.add(e.col)));
+            const unsupported=ev.filter(e=>!found.has(e.col));
+            const nHi=lineHits.filter(h=>h.length).length;
+            return <div>
+              {ev.length>0&&<div style={{fontSize:11,marginBottom:8,lineHeight:1.5}}>
+                {nHi>0&&<span style={{color:C.sub}}>⚑ {nHi} line{nHi===1?"":"s"} highlighted — the wording behind the flag{ev.length>1?"s":""}. </span>}
+                {unsupported.length>0&&<span style={{color:C.amber,fontWeight:600}}>No supporting wording found for {unsupported.map(e=>e.label).join(" or ")} — likely a soft AI guess, treat with suspicion.</span>}
+              </div>}
+              <div style={{maxHeight:380,overflowY:"auto",borderTop:`1px solid ${C.border}`,paddingTop:10}}>
+                {lines.map((t,i)=>{const hits=lineHits[i];
+                  return <div key={i} style={{display:"flex",gap:10,marginBottom:5,fontSize:12.5,lineHeight:1.5,...(hits.length?{background:hits[0].color+"12",borderLeft:`3px solid ${hits[0].color}`,borderRadius:6,padding:"3px 6px",marginLeft:-6}:{})}}>
+                    <span style={{...mono,fontSize:11,color:C.dim,whiteSpace:"nowrap",paddingTop:1}}>{t.at}</span>
+                    {t.sp&&<span style={{fontWeight:700,color:spkColor(t.sp),whiteSpace:"nowrap"}}>{t.sp}</span>}
+                    <span style={{color:C.text}}>{ciHiSpans(t.tx,hits,C)}</span>
+                  </div>;})}
+              </div>
+            </div>;})()
+          :<div style={{fontSize:12,color:C.dim}}>No transcript stored for this call.</div>}
+      </div>}
+    </div>}
+  </div>;
+}
+
 function CallIntel({data}){
   const calls=data.callgridCalls||[];
   const etD=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"});
@@ -11384,6 +11685,43 @@ function CallIntel({data}){
   const [camp,setCamp]=useState("");
   const [flagFilter,setFlagFilter]=useState(null); // nontv | promise | transfer | dead
   const [selCall,setSelCall]=useState(null);
+  // caller-ID search: finds every call from one phone number across the FULL
+  // loaded call history (not just the date range), analyzed or not
+  const [callerQ,setCallerQ]=useState("");
+  const [caller,setCaller]=useState(null);     // {phone, rows:[{id,c,a|null}]}
+  const [callerSel,setCallerSel]=useState(null);
+  const [callerBusy,setCallerBusy]=useState(false);
+  // flag reviews: progress + resolution tracking per flagged call, with an
+  // append-only log kept for archival insight
+  const [reviews,setReviews]=useState(new Map());
+  const [revLogs,setRevLogs]=useState({});     // call id → log rows
+  const [revFilter,setRevFilter]=useState("All");
+  const me=(()=>{try{const s2=JSON.parse(sessionStorage.getItem("nyala_session")||"null");const p2=s2?JSON.parse(atob(s2.access_token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))):null;return p2?.email||"";}catch(_e){return "";}})();
+  useEffect(()=>{(async()=>{try{
+    const rv=await sbAll("call_flag_reviews?select=*");
+    setReviews(new Map((rv||[]).map(r=>[String(r.inbound_call_id),r])));
+  }catch(_e){/* pre-migration */}})();},[]);
+  async function loadRevLog(id){
+    try{const rows=await sb("GET",`call_flag_review_log?inbound_call_id=eq.${encodeURIComponent(id)}&select=*&order=at.desc&limit=50`);
+      setRevLogs(l=>({...l,[id]:rows||[]}));}catch(_e){setRevLogs(l=>({...l,[id]:[]}));}
+  }
+  async function saveReview(id,patch,logNote){
+    const now=new Date().toISOString();
+    const ex=reviews.get(id);
+    const row={
+      status:patch.status!==undefined?patch.status:(ex?.status||"Open"),
+      resolution:patch.resolution!==undefined?(patch.resolution||null):(ex?.resolution??null),
+      updated_by:me||null,updated_at:now,
+    };
+    try{
+      if(ex)await sb("PATCH",`call_flag_reviews?inbound_call_id=eq.${encodeURIComponent(id)}`,row);
+      else await sb("POST","call_flag_reviews",{inbound_call_id:id,...row,created_by:me||null,created_at:now});
+      const logRow={inbound_call_id:id,status:row.status,note:logNote||null,actor:me||null};
+      await sb("POST","call_flag_review_log",logRow);
+      setReviews(m=>{const n=new Map(m);n.set(id,{...(ex||{inbound_call_id:id,created_by:me,created_at:now}),...row});return n;});
+      setRevLogs(l=>({...l,[id]:[{...logRow,at:now,id:`local${Date.now()}`},...(l[id]||[])]}));
+    }catch(e){alert(`Could not save the review: ${e?.message||e}\n\nIf this persists, the call_flag_reviews migration may not have run yet.`);}
+  }
   // deep link from the Alerts page: focus the entity an alert fired on
   useEffect(()=>{try{
     const j=JSON.parse(localStorage.getItem("ci_jump")||"null");
@@ -11453,6 +11791,11 @@ function CallIntel({data}){
       if(flagFilter==="promise"&&!red("ad_promise",a.ad_promise))continue;
       if(flagFilter==="transfer"&&!red("transfer_signs",a.transfer_signs))continue;
       if(flagFilter==="dead"&&!red("who_spoke",a.who_spoke))continue;
+      if(revFilter!=="All"){
+        const rv=reviews.get(id);
+        if(revFilter==="Unreviewed"){if(rv)continue;if(!flags.length)continue;}
+        else if(!rv||rv.status!==revFilter)continue;
+      }
       out.push({id,c,a,flags});
     }
     out.sort((x,y)=>String(y.c.call_datetime||"").localeCompare(String(x.c.call_datetime||"")));
@@ -11460,6 +11803,7 @@ function CallIntel({data}){
   })();
   async function selectCall(id){
     setSelCall(id);
+    if(revLogs[id]===undefined)loadRevLog(id);
     if(detail[id])return;
     setDetail(d=>({...d,[id]:{loading:true}}));
     try{
@@ -11467,7 +11811,96 @@ function CallIntel({data}){
       setDetail(d=>({...d,[id]:got?.[0]||{}}));
     }catch(e){setDetail(d=>({...d,[id]:{error:String(e.message||e)}}));}
   }
+  const fmtPh=x=>{const t=String(x||"").replace(/\D/g,"").slice(-10);return t.length===10?`(${t.slice(0,3)}) ${t.slice(3,6)}-${t.slice(6)}`:String(x||"");};
+  async function lookupCaller(){
+    const ph=String(callerQ||"").replace(/\D/g,"").slice(-10);
+    if(ph.length<10){alert("Enter a full 10-digit phone number (any format).");return;}
+    setCallerBusy(true);setCallerSel(null);
+    const hits=calls.filter(c=>String(c.caller_id||"").replace(/\D/g,"").slice(-10)===ph)
+      .sort((a,b)=>String(b.call_datetime||"").localeCompare(String(a.call_datetime||"")));
+    // fetch analysis for these calls regardless of range or status, so
+    // pending/unanalyzed calls still appear (marked "not analyzed")
+    const am=new Map();
+    const ids=hits.map(c=>String(c.inbound_call_id));
+    for(let i=0;i<ids.length;i+=150){
+      const chunk=ids.slice(i,i+150).map(x=>`"${x}"`).join(",");
+      try{
+        const got=await sb("GET",`call_analysis?inbound_call_id=in.(${chunk})&select=inbound_call_id,source,status,disposition,conversion,coverage_discussed,ad_source,ad_promise,transfer_signs,who_spoke`);
+        for(const g of (got||[]))am.set(String(g.inbound_call_id),g);
+      }catch(_e){/* pre-migration or RLS */}
+    }
+    setCaller({phone:ph,rows:hits.map(c=>({id:String(c.inbound_call_id),c,a:am.get(String(c.inbound_call_id))||null}))});
+    setCallerBusy(false);
+  }
   const etTime=dt=>{try{return new Date(dt).toLocaleString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});}catch{return "";}};
+  function exportCi(){
+    if(!ai){alert("Still loading the analysis — try again in a moment.");return;}
+    const rows=[];
+    for(const [id,a] of ai){
+      const c=callById.get(id);if(!c)continue;
+      if(sel&&keyOf(c)!==sel)continue;
+      if(camp&&String(c.campaign_name||"(no campaign)")!==camp)continue;
+      const flags=flagsFor(a);
+      if(redOnly&&!flags.length)continue;
+      if(flagFilter==="nontv"&&!red("ad_source",a.ad_source))continue;
+      if(flagFilter==="promise"&&!red("ad_promise",a.ad_promise))continue;
+      if(flagFilter==="transfer"&&!red("transfer_signs",a.transfer_signs))continue;
+      if(flagFilter==="dead"&&!red("who_spoke",a.who_spoke))continue;
+      if(revFilter!=="All"){const rv=reviews.get(id);
+        if(revFilter==="Unreviewed"){if(rv||!flags.length)continue;}
+        else if(!rv||rv.status!==revFilter)continue;}
+      rows.push({id,c,a,flags,rv:reviews.get(id)||null});
+    }
+    rows.sort((x,y)=>String(y.c.call_datetime||"").localeCompare(String(x.c.call_datetime||"")));
+    const entCols=[
+      {label:side==="publisher"?"Publisher":"Buyer",key:"key"},
+      {label:"Analyzed",key:"n"},
+      {label:"Non-TV (of TV camps)",get:e=>e.srcTagged?`${e.nontv} of ${e.srcTagged}`:""},
+      {label:"Ad promises",key:"promise"},
+      {label:"Transfers (inbound)",get:e=>e.trChecked?`${e.transfer} of ${e.trChecked}`:""},
+      {label:"Dead air (>30s)",get:e=>e.spokeChecked?`${e.dead} of ${e.spokeChecked}`:""},
+      {label:"Enrolled",key:"enrolled"},{label:"Not interested",key:"notInt"},{label:"Dropped / dead",key:"dropped"},
+      {label:"Coverage discussed",get:e=>e.covN?`${Math.round(e.covYes/e.covN*100)}%`:""},
+    ];
+    const callCols=[
+      {label:"Time (ET)",get:r=>etTime(r.c.call_datetime)},
+      {label:"Caller ID",get:r=>r.c.caller_id||"",type:"text"},
+      {label:"Campaign",get:r=>r.c.campaign_name||""},
+      {label:"Publisher",get:r=>r.c.publisher_name||""},
+      {label:"Buyer",get:r=>r.c.target_name||""},
+      {label:"Length (sec)",get:r=>r.c.call_length_seconds||0},
+      {label:"Revenue",get:r=>Number(r.c.revenue||0),cur:true},
+      {label:"Flags",get:r=>r.flags.map(f=>f[0]).join("; ")},
+      {label:"Disposition",get:r=>r.a.disposition||""},
+      {label:"Ad source",get:r=>r.a.ad_source||""},{label:"Ad promise",get:r=>r.a.ad_promise||""},
+      {label:"Transfer signs",get:r=>r.a.transfer_signs||""},{label:"Who spoke",get:r=>r.a.who_spoke||""},
+      {label:"Coverage discussed",get:r=>r.a.coverage_discussed||""},
+      {label:"Analyzed by",get:r=>r.a.source||""},
+      {label:"Review status",get:r=>r.rv?.status||""},
+      {label:"Review resolution",get:r=>r.rv?.resolution||""},
+    ];
+    pageExport(`Call_Intelligence_${start}_to_${end}`,"Call Intelligence",
+      [
+        ["Date range",`${start} to ${end} (ET)`],
+        ["Connected calls in range",inRange.length],
+        ["AI-analyzed calls",ai.size],
+        ["Ad promise flags",totals.promise],
+        ["Non-TV on TV campaigns",totals.nontv],
+        ["Transfer signs",totals.transfer],
+        ["Dead air",totals.dead],
+        ["Enrolled",totals.enrolled],
+        ["Calls in this export (current filters)",rows.length],
+      ],
+      ["Flags are AI review signals, not proof — the dashboard highlights the transcript wording behind each flag.",
+       (sel||redOnly||flagFilter||camp||revFilter!=="All")
+        ?"Filters active when exported: "+[sel?`entity ${sel}`:null,camp?`campaign ${camp}`:null,redOnly?"flagged only":null,flagFilter?`flag type ${flagFilter}`:null,revFilter!=="All"?`review status ${revFilter}`:null].filter(Boolean).join(", ")
+        :"No filters were active — this is every analyzed call in the range."],
+      [
+        {name:side==="publisher"?"Publishers":"Buyers",cols:entCols,rows:ents},
+        {name:"Analyzed Calls",cols:callCols,rows},
+        {name:"Flag Reviews",cols:[{label:"Call ID",key:"inbound_call_id",type:"text"},{label:"Status",key:"status"},{label:"Resolution",key:"resolution"},{label:"Updated by",key:"updated_by"},{label:"Updated",get:r=>String(r.updated_at||"").slice(0,16).replace("T"," ")}],rows:[...reviews.values()]},
+      ].filter(sh=>sh.rows.length||sh.name==="Analyzed Calls"));
+  }
   const chip=(t,c,k)=><span key={k||t} style={{fontSize:9,fontWeight:700,color:c,border:`1px solid ${c}`,borderRadius:4,padding:"1px 5px",marginRight:4,whiteSpace:"nowrap"}}>{t}</span>;
   const pcCell=(n,d,hi,warn)=>{const v=d?n/d:0;return <span style={{...mono,color:!d?C.dim:v>=hi?C.red:v>=warn?C.amber:C.text}}>{d?`${n} (${Math.round(v*100)}%)`:"—"}</span>;};
   const totals=ents.reduce((t,e)=>{t.n+=e.n;t.promise+=e.promise;t.nontv+=e.nontv;t.dead+=e.dead;t.transfer+=e.transfer;t.enrolled+=e.enrolled;return t;},{n:0,promise:0,nontv:0,dead:0,transfer:0,enrolled:0});
@@ -11481,8 +11914,52 @@ function CallIntel({data}){
         {[["publisher","Publishers"],["buyer","Buyers"]].map(([id,l])=>
           <button key={id} onClick={()=>{setSide(id);setSel(null);}} style={{background:side===id?C.accent:"transparent",color:side===id?C.accentFg:C.sub,border:"none",padding:"8px 18px",fontSize:12,fontWeight:700,cursor:"pointer"}}>{l}</button>)}
       </div>
-      <div style={{marginBottom:14}}><Btn outline onClick={load} disabled={loading} style={{padding:"7px 12px",fontSize:12}}>{loading?"Loading…":"↻ Refresh"}</Btn></div>
+      <div style={{marginBottom:14,display:"flex",gap:6}}>
+        <Btn outline onClick={load} disabled={loading} style={{padding:"7px 12px",fontSize:12}}>{loading?"Loading…":"↻ Refresh"}</Btn>
+        <Btn outline onClick={exportCi} style={{padding:"7px 12px",fontSize:12}}>⬇ Excel</Btn>
+      </div>
+      <Field label="Caller ID search (all history)"><div style={{display:"flex",gap:6}}>
+        <div style={{width:160}}><Input value={callerQ} onChange={e=>setCallerQ(e.target.value)} placeholder="(555) 123-4567" onKeyDown={e=>{if(e.key==="Enter")lookupCaller();}}/></div>
+        <Btn onClick={lookupCaller} disabled={callerBusy} style={{padding:"8px 14px",fontSize:12}}>{callerBusy?"Searching…":"Search"}</Btn>
+      </div></Field>
     </div>
+    {caller&&(()=>{
+      const rows=caller.rows;
+      const cur=rows.find(r=>r.id===callerSel)||null;
+      const d=cur?(detail[cur.id]||{}):{};
+      const mmss=sec=>{const n=Math.max(0,Math.round(Number(sec)||0));return `${Math.floor(n/60)}:${String(n%60).padStart(2,"0")}`;};
+      const td={padding:"7px 10px",color:C.text,borderBottom:`1px solid ${C.border}`};
+      return <div style={{...card,marginBottom:16}}>
+        <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:10}}>
+          <div style={{fontSize:14,fontWeight:700,color:C.text}}>Caller {fmtPh(caller.phone)} — {rows.length} call{rows.length===1?"":"s"}{rows.length?` · first ${etTime(rows[rows.length-1].c.call_datetime)} · last ${etTime(rows[0].c.call_datetime)} ET`:""}</div>
+          <Btn outline style={{padding:"3px 10px",fontSize:11,marginLeft:"auto"}} onClick={()=>{setCaller(null);setCallerSel(null);setCallerQ("");}}>✕ Clear</Btn>
+        </div>
+        {!rows.length&&<div style={{fontSize:12,color:C.sub}}>No calls from this number anywhere in the loaded call history. Caller IDs come from CallGrid; blocked or withheld numbers have none recorded.</div>}
+        {rows.length>0&&<div style={{display:"flex",gap:16,alignItems:"flex-start",flexWrap:"wrap"}}>
+          <div style={{flex:"1 1 420px",minWidth:360,maxHeight:480,overflowY:"auto",border:`1px solid ${C.border}`,borderRadius:10}}>
+            <table style={{width:"100%",borderCollapse:"separate",borderSpacing:0,fontSize:12}}>
+              <thead><tr>
+                {["Time (ET)","Campaign","Pub","Buyer","Length","Rev","Analysis"].map((h,i)=><th key={i} style={{position:"sticky",top:0,zIndex:2,background:C.surface,textAlign:i===4||i===5?"right":"left",padding:"8px 10px",fontSize:11,color:C.sub,fontWeight:700,borderBottom:`1px solid ${C.border}`}}>{h}</th>)}
+              </tr></thead>
+              <tbody>
+                {rows.map(r=><tr key={r.id} onClick={()=>{setCallerSel(r.id);selectCall(r.id);}} style={{cursor:"pointer",background:callerSel===r.id?`${C.accent}1e`:"transparent"}}>
+                  <td style={{...td,whiteSpace:"nowrap",...mono}}>{etTime(r.c.call_datetime)}</td>
+                  <td style={td}>{r.c.campaign_name||"—"}</td>
+                  <td style={td}>{r.c.publisher_name||"—"}</td>
+                  <td style={td}>{r.c.target_name||"—"}</td>
+                  <td style={{...td,textAlign:"right",...mono}}>{mmss(r.c.call_length_seconds)}</td>
+                  <td style={{...td,textAlign:"right",...mono,color:(r.c.revenue||0)>0?C.green:C.dim}}>{fmt$(r.c.revenue||0)}</td>
+                  <td style={{...td,whiteSpace:"nowrap"}}>{r.a
+                    ?(flagsFor(r.a).length?flagsFor(r.a).map((f,j)=>chip(f[0],f[1],"f"+j)):chip(r.a.disposition||(r.a.status==="ANALYSED"?"analyzed":String(r.a.status||"").toLowerCase()||"analyzed"),C.sub,"d"))
+                    :chip("not analyzed",C.dim,"na")}</td>
+                </tr>)}
+              </tbody>
+            </table>
+          </div>
+          <CiDetailPane cur={cur} d={d} review={cur?reviews.get(cur.id):null} revLog={cur?revLogs[cur.id]:null} onReview={saveReview}/>
+        </div>}
+        {rows.length>0&&<div style={{fontSize:11,color:C.dim,marginTop:10}}>This search covers the full loaded call history, not just the date range above. Click a call to see its summary, transcript, recording and flag review.</div>}
+      </div>;})()}
     <div style={{display:"flex",gap:12,flexWrap:"wrap",marginBottom:6}}>
       {[[null,"Analyzed calls",`${(ai?ai.size:0).toLocaleString()} of ${inRange.length.toLocaleString()}`,C.accent,"connected calls in range"],
         ["promise","Ad promise flags",String(totals.promise),totals.promise?C.red:C.green,null],
@@ -11535,6 +12012,9 @@ function CallIntel({data}){
           <label style={{display:"flex",gap:6,alignItems:"center",fontSize:12,color:C.sub,cursor:"pointer",marginLeft:"auto"}}>
             <input type="checkbox" checked={redOnly} onChange={e=>setRedOnly(e.target.checked)}/>Flagged calls only
           </label>
+          <select value={revFilter} onChange={e=>setRevFilter(e.target.value)} title="Filter by flag-review status" style={{background:C.bg,border:`1px solid ${C.border}`,borderRadius:6,color:C.sub,padding:"4px 8px",fontSize:11}}>
+            <option value="All">Review: All</option><option>Unreviewed</option>{CI_REV_STATUSES.map(s2=><option key={s2}>{s2}</option>)}
+          </select>
         </div>
         <Field label="Campaign"><Select value={camp} onChange={e=>setCamp(e.target.value)}>
           <option value="">All campaigns ({browser.length})</option>
@@ -11553,61 +12033,15 @@ function CallIntel({data}){
                   <td style={{padding:"7px 10px",color:C.text,borderBottom:`1px solid ${C.border}`}}>{r.c.target_name||"—"}</td>
                   <td style={{padding:"7px 10px",textAlign:"right",...mono,color:C.text,borderBottom:`1px solid ${C.border}`}}>{mmss(r.c.call_length_seconds)}</td>
                   <td style={{padding:"7px 10px",textAlign:"right",...mono,color:(r.c.revenue||0)>0?C.green:C.dim,borderBottom:`1px solid ${C.border}`}}>{fmt$(r.c.revenue||0)}</td>
-                  <td style={{padding:"7px 6px",borderBottom:`1px solid ${C.border}`}}>{r.flags.length?<span title={r.flags.map(f=>f[0]).join(", ")}>🚩</span>:null}</td>
+                  <td style={{padding:"7px 6px",borderBottom:`1px solid ${C.border}`,whiteSpace:"nowrap"}}>{r.flags.length?<span title={r.flags.map(f=>f[0]).join(", ")}>🚩</span>:null}{(()=>{const rv=reviews.get(r.id);return rv?<span title={`Review: ${rv.status}${rv.resolution?" — "+rv.resolution:""}`} style={{color:ciRevColor(rv.status),fontSize:12,marginLeft:2}}>●</span>:null;})()}</td>
                 </tr>)}
                 {!list.length&&<tr><td colSpan={6} style={{padding:16,color:C.dim,textAlign:"center"}}>No analyzed calls match.</td></tr>}
               </tbody>
             </table>
           </div>
-          <div style={{flex:"1.2 1 420px",minWidth:360}}>
-            {!cur&&<div style={{border:`1px dashed ${C.border}`,borderRadius:10,padding:40,textAlign:"center",color:C.dim,fontSize:13}}>Click a call to see its summary, tags, transcript and recording.</div>}
-            {cur&&<div>
-              <div style={{fontSize:16,fontWeight:700,color:C.text}}>{cur.c.publisher_name||"?"} → {cur.c.target_name||"(no buyer)"}</div>
-              <div style={{fontSize:12,color:C.sub,margin:"3px 0 10px"}}>{etTime(cur.c.call_datetime)} ET · {mmss(cur.c.call_length_seconds)} · {cur.c.campaign_name||"—"}</div>
-              {d.loading&&<div style={{fontSize:12,color:C.sub}}>Loading transcript…</div>}
-              {d.error&&<div style={{fontSize:12,color:C.red}}>{d.error}</div>}
-              {!d.loading&&!d.error&&<div>
-                {d.recording_url
-                  ?<a href={d.recording_url} target="_blank" rel="noreferrer" style={{display:"inline-flex",alignItems:"center",gap:7,background:C.accent,color:C.accentFg,borderRadius:8,padding:"8px 16px",fontSize:12.5,fontWeight:700,textDecoration:"none",marginBottom:10}}>▶ Play recording</a>
-                  :<div style={{fontSize:11,color:C.dim,marginBottom:10}}>No recording link stored for this call.</div>}
-                <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:10}}>
-                  {cur.a.ad_source&&dchip("Ad source: "+cur.a.ad_source,CI_RED.ad_source.includes(cur.a.ad_source)?C.red:C.sub,"as")}
-                  {cur.a.ad_promise&&cur.a.ad_promise!=="None"&&dchip("Promise: "+cur.a.ad_promise,CI_RED.ad_promise.includes(cur.a.ad_promise)?C.red:C.sub,"ap")}
-                  {cur.a.transfer_signs&&cur.a.transfer_signs!=="None"&&dchip("Transfer: "+cur.a.transfer_signs,C.amber,"ts")}
-                  {cur.a.who_spoke&&dchip("Dead air: "+cur.a.who_spoke,CI_RED.who_spoke.includes(cur.a.who_spoke)?C.amber:C.sub,"ws")}
-                  {cur.a.disposition&&dchip("Ended as: "+cur.a.disposition,C.sub,"dp")}
-                  {cur.a.source==="kaliper"&&dchip("Analyzed by Kaliper",C.dim,"src")}
-                  {cur.a.coverage_discussed&&dchip("Coverage discussed: "+cur.a.coverage_discussed,C.sub,"cd")}
-                </div>
-                {d.summary&&<div style={{fontSize:13,color:C.text,lineHeight:1.6,marginBottom:12}}>{d.summary}</div>}
-                {d.transcript
-                  ?(()=>{
-                    const ev=ciEvFor(cur.a);
-                    const lines=String(d.transcript).split("\n").filter(l=>l.trim()).map(l=>tline(l));
-                    const lineHits=lines.map(t=>ev.filter(e=>e.pats.some(p=>p.test(t.tx))));
-                    const found=new Set();lineHits.forEach(hs=>hs.forEach(e=>found.add(e.col)));
-                    const unsupported=ev.filter(e=>!found.has(e.col));
-                    const nHi=lineHits.filter(h=>h.length).length;
-                    return <div>
-                      {ev.length>0&&<div style={{fontSize:11,marginBottom:8,lineHeight:1.5}}>
-                        {nHi>0&&<span style={{color:C.sub}}>⚑ {nHi} line{nHi===1?"":"s"} highlighted — the wording behind the flag{ev.length>1?"s":""}. </span>}
-                        {unsupported.length>0&&<span style={{color:C.amber,fontWeight:600}}>No supporting wording found for {unsupported.map(e=>e.label).join(" or ")} — likely a soft AI guess, treat with suspicion.</span>}
-                      </div>}
-                      <div style={{maxHeight:380,overflowY:"auto",borderTop:`1px solid ${C.border}`,paddingTop:10}}>
-                        {lines.map((t,i)=>{const hits=lineHits[i];
-                          return <div key={i} style={{display:"flex",gap:10,marginBottom:5,fontSize:12.5,lineHeight:1.5,...(hits.length?{background:hits[0].color+"12",borderLeft:`3px solid ${hits[0].color}`,borderRadius:6,padding:"3px 6px",marginLeft:-6}:{})}}>
-                            <span style={{...mono,fontSize:11,color:C.dim,whiteSpace:"nowrap",paddingTop:1}}>{t.at}</span>
-                            {t.sp&&<span style={{fontWeight:700,color:spkColor(t.sp),whiteSpace:"nowrap"}}>{t.sp}</span>}
-                            <span style={{color:C.text}}>{ciHiSpans(t.tx,hits,C)}</span>
-                          </div>;})}
-                      </div>
-                    </div>;})()
-                  :<div style={{fontSize:12,color:C.dim}}>No transcript stored for this call.</div>}
-              </div>}
-            </div>}
-          </div>
+          <CiDetailPane cur={cur} d={d} review={cur?reviews.get(cur.id):null} revLog={cur?revLogs[cur.id]:null} onReview={saveReview}/>
         </div>
-        <div style={{fontSize:11,color:C.dim,marginTop:10}}>{list.length} calls (newest first, max 300). Recordings open in CallGrid and need a CallGrid sign-in.</div>
+        <div style={{fontSize:11,color:C.dim,marginTop:10}}>{list.length} calls (newest first, max 300). Recordings open in CallGrid and need a CallGrid sign-in. ● marks a flag review: red = open, amber = in progress, green = resolved, gray = dismissed.</div>
       </div>;})()}
   </div>;
 }
@@ -12734,6 +13168,10 @@ function StateOfUnion({data,user}){
   const [view,setView]=usePersistentState("sotu_view","week"); // day | week
   const [showSteady,setShowSteady]=useState(false);
   const [open,setOpen]=useState(null);
+  const [kpiDim,setKpiDim]=usePersistentState("sotu_kpi_dim","vertical"); // vertical | buyer | publisher | campaign
+  const [kpiOpen,setKpiOpen]=useState(null);
+  const [kpiAll,setKpiAll]=useState(false);
+  const [cmpMarkRows]=useComparisonMarks();
   const [pbToday,setPbToday]=useState(null); // today's hourly ping rows, for the buyer shut-off board
   const [launchSide,setLaunchSide]=usePersistentState("sotu_launch_side","all"); // all | Buyer | Publisher
   const [launchSort,setLaunchSort]=usePersistentState("sotu_launch_sort","status"); // status | launch | created
@@ -12772,13 +13210,22 @@ function StateOfUnion({data,user}){
   const dowOf=ds=>parseLocalDate(ds).getDay();
   const monOf=ds=>shift(ds,-((dowOf(ds)+6)%7));
   const thisMon=monOf(today);
-  let A,B,label;
+  // comparison days: skip holidays, pauses and outages (see makeDayClassifier)
+  const cmpCls=makeDayClassifier(calls,cmpMarkRows,today);
+  // the comparison week: normally last week, but if any weekday in its range
+  // was a left-out day, step back a week at a time to the latest clean one
+  const cleanBack=(lo,hi)=>{for(let k=1;k<=4;k++){const a=shift(lo,-7*k),b=shift(hi,-7*k);
+      if(cmpCls.status(a)==="nodata")break;let ok=true;
+      for(let d=a;d<=b;d=shift(d,1)){const w=dowOf(d);if(w>=1&&w<=5&&cmpCls.status(d)!=="ok"){ok=false;break;}}
+      if(ok)return k;}
+    return 1;};
+  let A,B,label,weeksBack=1;
   if(mode==="wtd"){
-    A=[thisMon,today]; B=[shift(thisMon,-7),shift(today,-7)];
-    label=`Week to date (${fmtShort(A[0])} – ${fmtShort(A[1])}) vs same days last week (${fmtShort(B[0])} – ${fmtShort(B[1])}), with last ${new Date().toLocaleDateString("en-US",{weekday:"long",timeZone:"America/New_York"})} cut at the current time of day`;
+    A=[thisMon,today]; weeksBack=cleanBack(A[0],A[1]); B=[shift(thisMon,-7*weeksBack),shift(today,-7*weeksBack)];
+    label=`Week to date (${fmtShort(A[0])} – ${fmtShort(A[1])}) vs same days ${weeksBack===1?"last week":`${weeksBack} weeks ago, because last week had a holiday or paused day`} (${fmtShort(B[0])} – ${fmtShort(B[1])}), with last ${new Date().toLocaleDateString("en-US",{weekday:"long",timeZone:"America/New_York"})} cut at the current time of day`;
   }else{
-    A=[shift(thisMon,-7),shift(thisMon,-1)]; B=[shift(thisMon,-14),shift(thisMon,-8)];
-    label=`Last full week (${fmtShort(A[0])} – ${fmtShort(A[1])}) vs prior (${fmtShort(B[0])} – ${fmtShort(B[1])})`;
+    A=[shift(thisMon,-7),shift(thisMon,-1)]; weeksBack=cleanBack(A[0],A[1]); B=[shift(A[0],-7*weeksBack),shift(A[1],-7*weeksBack)];
+    label=`Last full week (${fmtShort(A[0])} – ${fmtShort(A[1])}) vs ${weeksBack===1?"prior":"the latest week without a holiday or paused day"} (${fmtShort(B[0])} – ${fmtShort(B[1])})`;
   }
   // ET clock-time helpers (used for like-for-like time cuts below)
   const minFmt=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour12:false,hour:"2-digit",minute:"2-digit"});
@@ -12824,9 +13271,8 @@ function StateOfUnion({data,user}){
   // ── intraday: today vs the average of the previous 10 same-type days
   // (weekday vs weekdays, weekend vs weekend days), through this time ──
   const isWkend=ds=>{const w=dowOf(ds);return w===0||w===6;};
-  const baseDays=(()=>{const out=[];let d=shift(today,-1),guard=0;
-    while(out.length<10&&guard<60){if(isWkend(d)===isWkend(today))out.push(d);d=shift(d,-1);guard++;}
-    return out;})();
+  const basePick=cmpCls.pickDays(10);
+  const baseDays=basePick.days;
   const baseSet=new Set(baseDays);
   const assignDay=(c,d)=>{const w=d===today?"a":baseSet.has(d)?"b":null;
     return w&&callMin(c)<=nowMin?w:null;};
@@ -12885,10 +13331,60 @@ function StateOfUnion({data,user}){
   const bb=view==="day"?classify(dayBuyers,buyerTarget,dayFrac,"vs avg"):classify(buyers,buyerTarget,elapsedBD,"WoW");
   const pp=view==="day"?classify(daySources,pubTarget,dayFrac,"vs avg"):classify(sources,pubTarget,elapsedBD,"WoW");
   const activeBuyers=view==="day"?dayBuyers:buyers;
-  if(view==="day")label=`Today through ${new Date().toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"})} ET vs the average of the last ${baseDays.length} ${isWkend(today)?"weekend days":"weekdays"} through the same time of day`;
+  if(view==="day")label=`Today through ${new Date().toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"})} ET vs the average of the last ${baseDays.length} ${isWkend(today)?"weekend days":"weekdays"} through the same time of day.${cmpSkippedNote(basePick.skipped)}`;
   const sum=(l,w,f)=>l.reduce((s,e)=>s+e[w][f],0);
   const tA={rev:sum(activeBuyers,"a","rev"),bill:sum(activeBuyers,"a","bill"),pay:sum(activeBuyers,"a","pay")};
   const tB={rev:sum(activeBuyers,"b","rev"),bill:Math.round(sum(activeBuyers,"b","bill")),pay:sum(activeBuyers,"b","pay")};
+
+  // ── insights: one pass over the same two windows the page compares.
+  // Every call is counted here (the headline tiles count calls that reached a
+  // buyer), so connect rate and call length can be read. In Day view the
+  // prior side is the per-day average, like everything else on the page. ──
+  const INS_FLOOR=0.15; // margin floor used across the dashboard
+  const ins=React.useMemo(()=>{
+    const ccById=new Map(ccs.map(x=>[x.id,x])),pcById=new Map(pcs.map(x=>[x.id,x]));
+    const vertOfCall=c=>{const cc=ccById.get(c.client_campaign_id);if(cc&&cc.vertical)return cc.vertical;
+      const pc=pcById.get(c.publisher_campaign_id);if(pc&&pc.vertical)return pc.vertical;
+      const g=cfVertOf(c.campaign_name);return g==="Other"?"(no vertical)":g;};
+    const win=(c,d)=>{
+      if(view==="day")return assignDay(c,d);
+      let w=(d>=A[0]&&d<=A[1])?"a":(d>=B[0]&&d<=B[1])?"b":null;
+      if(w==="b"&&mode==="wtd"&&d===B[1]&&callMin(c)>nowMin)w=null;
+      return w;};
+    const zero=()=>({n:0,conn:0,bill:0,rev:0,pay:0,dur:0});
+    const add=(t,c)=>{t.n++;if(c.connected){t.conn++;t.dur+=Number(c.call_length_seconds)||0;}
+      if(isBillCall(c))t.bill++;t.rev+=c.revenue||0;t.pay+=c.payout||0;};
+    const dims={vertical:vertOfCall,buyer:c=>c.target_name||null,publisher:c=>c.publisher_name||null,campaign:c=>c.campaign_name||null};
+    const tot={a:zero(),b:zero()};
+    const maps={vertical:new Map(),buyer:new Map(),publisher:new Map(),campaign:new Map()};
+    const lanes=new Map();
+    for(const c of calls){
+      const d=dOf(c);const w=win(c,d);if(!w)continue;
+      add(tot[w],c);
+      const keys={};for(const k in dims)keys[k]=dims[k](c);
+      for(const k in dims){const name=keys[k];if(!name)continue;
+        let o=maps[k].get(name);if(!o){o={key:name,name,a:zero(),b:zero(),subs:{}};maps[k].set(name,o);}
+        add(o[w],c);
+        for(const k2 of ["vertical","buyer","publisher"]){if(k2===k||!keys[k2])continue;
+          const sm=o.subs[k2]||(o.subs[k2]=new Map());let x=sm.get(keys[k2]);
+          if(!x){x={a:{rev:0,bill:0},b:{rev:0,bill:0}};sm.set(keys[k2],x);}
+          x[w].rev+=c.revenue||0;if(isBillCall(c))x[w].bill++;}
+      }
+      if(keys.publisher&&keys.buyer){const lk=keys.publisher+" → "+keys.buyer;let l=lanes.get(lk);
+        if(!l){l={key:lk,pub:keys.publisher,buyer:keys.buyer,vertical:keys.vertical,a:zero(),b:zero()};lanes.set(lk,l);}
+        add(l[w],c);}
+    }
+    if(view==="day"){const nb=Math.max(1,baseDays.length);const sc=t=>{for(const f in t)t[f]/=nb;};
+      sc(tot.b);
+      for(const k in maps)for(const o of maps[k].values()){sc(o.b);
+        for(const sm of Object.values(o.subs))for(const x of sm.values()){x.b.rev/=nb;x.b.bill/=nb;}}
+      for(const l of lanes.values())sc(l.b);}
+    return {tot,maps,lanes:[...lanes.values()]};
+  // the windows are fully described by these values; the clock is bucketed to
+  // 5 minutes so typing elsewhere on the page does not recompute 100k calls
+  },[calls,ccs,pcs,view,mode,A[0],A[1],B[0],B[1],baseDays.join(","),today,Math.floor(nowMin/5)]);
+  const insR=t=>({cr:t.n?t.conn/t.n:null,br:t.conn?t.bill/t.conn:null,rpb:t.bill?t.rev/t.bill:null,ppb:t.bill?t.pay/t.bill:null,
+    mar:t.rev-t.pay,mp:t.rev>0?(t.rev-t.pay)/t.rev:null,len:t.conn?t.dur/t.conn:null});
 
   const Chip=({t,c})=><span style={{fontSize:10,fontWeight:700,color:c,border:`1px solid ${c}`,borderRadius:4,padding:"1px 6px",marginLeft:6,whiteSpace:"nowrap"}}>{t}</span>;
   function DrillTable({map,label}){
@@ -13087,6 +13583,228 @@ function StateOfUnion({data,user}){
           sub={pfRev?`${pc100((proj-pfRev)/pfRev)} vs last full week (${fmt$(pfRev)})`:"projected from weekdays elapsed"}/>;
       })()}
     </div>
+    {(()=>{
+      // ── insights: quality tiles, KPIs by vertical / buyer / publisher /
+      // campaign, what drove the change, concentration and margin-floor risk ──
+      const ta=insR(ins.tot.a),tb=insR(ins.tot.b);
+      const hasPrior=ins.tot.b.n>0;
+      const pct1=x=>x==null?"-":`${(x*100).toFixed(1)}%`;
+      const pts=(x,y)=>x==null||y==null?null:(x-y)*100;
+      const ptsTxt=d=>d==null?"":`${d>=0?"+":""}${d.toFixed(1)} pts`;
+      const usd2=x=>x==null?"-":`$${x.toFixed(2)}`;
+      const sgn$=x=>`${x>=0?"+":"-"}${fmt$(Math.abs(x))}`;
+      const mmss=x=>x==null?"-":`${Math.floor(x/60)}:${String(Math.round(x%60)).padStart(2,"0")}`;
+      const tone=(d,min)=>d==null||Math.abs(d)<min?C.accent:d>0?C.green:C.red;
+      const secHead={fontSize:12,fontWeight:700,color:C.accent,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:6};
+      const priorWord=view==="day"?"avg day":"prior";
+      // colour rules, used the same way everywhere in this block:
+      // green = better than prior, red = worse than prior or under the margin
+      // floor, amber = between the floor and the 20% target, grey = no real change
+      const INS_TARGET=0.20;
+      const loud=c=>c===C.green||c===C.red||c===C.amber;
+      const arrow=c=>c===C.green?"▲ ":c===C.red?"▼ ":"";
+      const Pill=({t,c})=>loud(c)
+        ?<span style={{...mono,display:"inline-block",fontSize:10.5,fontWeight:700,color:c,background:`${c}26`,borderRadius:4,padding:"0 5px",marginTop:2}}>{t}</span>
+        :<span style={{...mono,fontSize:10.5,color:c||C.dim}}>{t}</span>;
+      const Two=({main,sub,color,subColor,dir})=><div style={{lineHeight:1.3}}>
+        <div style={{...mono,color:color||C.text}}>{main}</div>
+        {sub?<div><Pill t={(dir?arrow(subColor):"")+sub} c={subColor}/></div>:null}</div>;
+      const bandOf=mp=>mp==null?null:mp<INS_FLOOR-0.0005?C.red:mp<INS_TARGET-0.0005?C.amber:C.green;
+      const rowMin=view==="day"?100:300;
+      const flagOf=r=>{
+        if(Math.max(r.rev,r.revPrior)<rowMin)return {c:C.border,why:"Too small to judge"};
+        if(r.revPrior>0&&r.rev<=0)return {c:C.red,why:"No revenue this period"};
+        if(r.mp!=null&&r.mp<INS_FLOOR-0.0005)return {c:C.red,why:`Margin under the ${Math.round(INS_FLOOR*100)}% floor`};
+        if(r.revD!=null&&r.revD<=-0.2)return {c:C.red,why:"Revenue down 20% or more"};
+        if(r.revPrior<=0&&r.rev>0)return {c:C.green,why:"New this period"};
+        if(r.revD!=null&&r.revD>=0.2)return {c:C.green,why:"Revenue up 20% or more"};
+        if(r.mp!=null&&r.mp<INS_TARGET-0.0005)return {c:C.amber,why:`Margin between the floor and the ${Math.round(INS_TARGET*100)}% target`};
+        return {c:C.border,why:"Steady"};};
+      const chg=(x,y)=>y>0?(x-y)/y:null;
+      const chgTxt=d=>d==null?"":pc100(d);
+      const chgCol=d=>d==null?C.dim:d>=0.05?C.green:d<=-0.05?C.red:C.dim;
+
+      // KPI table rows for the chosen slice
+      const dimLabel={vertical:"Vertical",buyer:"Buyer",publisher:"Publisher",campaign:"Campaign"};
+      const totRev=ins.tot.a.rev;
+      const allRows=[...ins.maps[kpiDim].values()].filter(o=>o.a.rev+o.b.rev>0||o.a.bill+o.b.bill>=1||o.a.n>=5).map(o=>{
+        const ra=insR(o.a),rb=insR(o.b);
+        return {key:o.key,name:o.name,_o:o,
+          calls:Math.round(o.a.n),callsPrior:Math.round(o.b.n),
+          bill:o.a.bill,billPrior:Math.round(o.b.bill*10)/10,billD:chg(o.a.bill,o.b.bill),
+          br:ra.br,brPrior:rb.br,brD:pts(ra.br,rb.br),
+          rev:o.a.rev,revPrior:o.b.rev,revD:chg(o.a.rev,o.b.rev),
+          rpb:ra.rpb,rpbPrior:rb.rpb,
+          pay:o.a.pay,mar:ra.mar,marPrior:rb.mar,marD:ra.mar-rb.mar,
+          mp:ra.mp,mpPrior:rb.mp,mpD:pts(ra.mp,rb.mp),
+          share:totRev>0?o.a.rev/totRev:null};
+      }).sort((x,y)=>Math.max(y.rev,y.revPrior)-Math.max(x.rev,x.revPrior));
+      const KPI_CAP=15;
+      const rows=kpiAll?allRows:allRows.slice(0,KPI_CAP);
+      const r1=x=>x==null?"":Math.round(x*1000)/10;
+      const r2=x=>x==null?"":Math.round(x*100)/100;
+      const kpiCols=[
+        {key:"name",label:dimLabel[kpiDim],render:(v,r)=>{const f=flagOf(r);return <span onClick={()=>setKpiOpen(kpiOpen===r.key?null:r.key)} style={{cursor:"pointer",fontWeight:700,display:"inline-flex",alignItems:"center"}} title={`${f.why}. Click to show what is underneath`}>
+          <span style={{display:"inline-block",width:4,height:30,borderRadius:2,background:f.c,marginRight:8,flexShrink:0}}/>
+          <span style={{color:C.dim,fontSize:11,marginRight:6}}>{kpiOpen===r.key?"▾":"▸"}</span>{v}</span>;}},
+        {key:"calls",label:"Calls",right:true,render:(v,r)=><Two main={v.toLocaleString()} sub={hasPrior?`${priorWord} ${r.callsPrior.toLocaleString()}`:""}/>},
+        {key:"bill",label:"Billable",right:true,render:(v,r)=><Two dir main={v.toLocaleString()} sub={chgTxt(r.billD)} subColor={chgCol(r.billD)}/>},
+        {key:"billD",label:"Billable change %",hidden:true,exportValue:r=>r1(r.billD)},
+        {key:"br",label:"Billable rate",right:true,render:(v,r)=><Two dir main={pct1(v)} sub={ptsTxt(r.brD)} subColor={r.brD==null?C.dim:r.brD>=1?C.green:r.brD<=-1?C.red:C.dim}/>,exportValue:r=>r1(r.br)},
+        {key:"rev",label:"Revenue",right:true,render:(v,r)=><Two dir main={fmt$(v)} sub={chgTxt(r.revD)} subColor={chgCol(r.revD)}/>,exportValue:r=>r2(r.rev)},
+        {key:"revPrior",label:view==="day"?"Revenue, avg day":"Revenue, prior",hidden:true,exportValue:r=>r2(r.revPrior)},
+        {key:"rpb",label:"Rev / billable",right:true,render:(v,r)=><Two main={usd2(v)} sub={r.rpbPrior!=null?`${priorWord} ${usd2(r.rpbPrior)}`:""}/>,exportValue:r=>r2(r.rpb)},
+        {key:"pay",label:"Payout",right:true,render:v=><span style={mono}>{fmt$(v)}</span>,exportValue:r=>r2(r.pay)},
+        {key:"mar",label:"Margin $",right:true,render:(v,r)=>{const big=Math.abs(r.marD)>=Math.max(25,Math.abs(r.marPrior)*0.05);
+          return <Two dir main={fmt$(v)} color={v<0?C.red:C.text} sub={hasPrior?sgn$(r.marD):""} subColor={!big?C.dim:r.marD>0?C.green:C.red}/>;},exportValue:r=>r2(r.mar)},
+        {key:"marPrior",label:view==="day"?"Margin $, avg day":"Margin $, prior",hidden:true,exportValue:r=>r2(r.marPrior)},
+        {key:"mp",label:"Margin %",right:true,render:(v,r)=>{const b=r.rev>0?bandOf(v):null;return <div style={{lineHeight:1.3}}>
+          <span style={{...mono,display:"inline-block",fontWeight:700,color:b||C.text,background:b?`${b}26`:"transparent",borderRadius:4,padding:"1px 6px"}}>{pct1(v)}</span>
+          {r.mpD!=null?<div><span style={{...mono,fontSize:10.5,color:C.dim}}>{ptsTxt(r.mpD)}</span></div>:null}</div>;},exportValue:r=>r1(r.mp)},
+        {key:"share",label:"Share of revenue",right:true,render:v=><div style={{minWidth:70}}>
+          <span style={mono}>{pct1(v)}</span>
+          <div style={{height:4,background:"rgba(255,255,255,0.06)",borderRadius:2,marginTop:3}}><div style={{height:4,width:`${Math.min(100,Math.max(0,(v||0)*100))}%`,background:C.accent,borderRadius:2,marginLeft:"auto"}}/></div></div>,exportValue:r=>r1(r.share)},
+      ];
+      const shownCols=kpiCols.filter(c=>!c.hidden);
+      const subLabel={vertical:"By vertical",buyer:"By buyer",publisher:"By publisher"};
+      const exportKpi=()=>exportToCSV(`State_of_the_Union_KPIs_by_${dimLabel[kpiDim]}_${today}`,allRows,
+        kpiCols.map(c=>({label:c.label,getValue:r=>c.exportValue?c.exportValue(r):(r[c.key]??"")})));
+
+      // what drove the change: biggest movers in revenue, with their margin move
+      const dRev=ins.tot.a.rev-ins.tot.b.rev,dMar=ta.mar-tb.mar;
+      const movers=dim=>[...ins.maps[dim].values()].map(o=>({name:o.name,d:o.a.rev-o.b.rev,dm:(o.a.rev-o.a.pay)-(o.b.rev-o.b.pay),a:o.a.rev,b:o.b.rev}))
+        .filter(x=>Math.abs(x.d)>=1).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d)).slice(0,5);
+      const moverSets=[["Verticals",movers("vertical")],["Buyers",movers("buyer")],["Publishers",movers("publisher")]];
+
+      // concentration: how much of the revenue sits with the largest few
+      const conc=dim=>{
+        const side=w=>{const l=[...ins.maps[dim].values()].map(o=>({name:o.name,rev:o[w].rev})).filter(x=>x.rev>0).sort((x,y)=>y.rev-x.rev);
+          const t=l.reduce((s2,x)=>s2+x.rev,0);const top=n=>t>0?l.slice(0,n).reduce((s2,x)=>s2+x.rev,0)/t:null;
+          return {first:l[0]||null,n:l.length,t1:top(1),t3:top(3),t5:top(5)};};
+        return {a:side("a"),b:side("b")};};
+      const concSets=[["Buyers",conc("buyer")],["Publishers",conc("publisher")]];
+
+      // margin-floor risk: publisher → buyer lanes carrying real revenue under the floor
+      const laneMin=view==="day"?150:500;
+      const under=ins.lanes.map(l=>{const mar=l.a.rev-l.a.pay;const mp=l.a.rev>0?mar/l.a.rev:null;
+          return {key:l.key,lane:l.key,vertical:l.vertical||"",rev:l.a.rev,pay:l.a.pay,bill:l.a.bill,mar,mp,gap:INS_FLOOR*l.a.rev-mar};})
+        .filter(x=>x.rev>=laneMin&&x.mp!=null&&x.mp<INS_FLOOR-0.0005) // 14.96% reads as 15.0%, so it is not listed.sort((x,y)=>y.gap-x.gap);
+      const underRev=under.reduce((s2,x)=>s2+x.rev,0);
+
+      const tile=(label,value,d,min,sub)=>{const c=tone(d,min);return <KPI label={label} value={(c===C.green?"▲ ":c===C.red?"▼ ":"")+value} color={c} sub={sub}/>;};
+      const dCr=pts(ta.cr,tb.cr),dBr=pts(ta.br,tb.br),dMp=pts(ta.mp,tb.mp);
+      const dLen=ta.len!=null&&tb.len!=null?ta.len-tb.len:null;
+      // key points: the few things worth reading first, worst news on top
+      const points=[];
+      const vsWord=view==="day"?"an average day through this time":"the prior period";
+      const topMove=moverSets[1][1][0]||moverSets[0][1][0];
+      if(hasPrior&&Math.abs(dRev)>=1)points.push({c:dRev>=0?C.green:C.red,sev:dRev>=0?3:1,
+        t:<>Revenue is <b style={mono}>{sgn$(dRev)}</b> against {vsWord}{topMove?<>, led by <b>{topMove.name}</b> (<span style={mono}>{sgn$(topMove.d)}</span>)</>:null}.</>});
+      const vertRows=[...ins.maps.vertical.values()].map(o=>({name:o.name,rev:o.a.rev,mp:insR(o.a).mp})).filter(x=>x.rev>=rowMin&&x.mp!=null);
+      const vUnder=vertRows.filter(x=>x.mp<INS_FLOOR-0.0005).sort((x,y)=>y.rev-x.rev);
+      if(vUnder.length)points.push({c:C.red,sev:0,t:<>Under the {Math.round(INS_FLOOR*100)}% margin floor: {vUnder.map((x,i2)=><span key={x.name}>{i2?", ":""}<b>{x.name}</b> at <span style={mono}>{pct1(x.mp)}</span> on <span style={mono}>{fmt$(x.rev)}</span></span>)}.</>});
+      if(under.length)points.push({c:C.red,sev:1,t:<><b>{under.length}</b> publisher → buyer lane{under.length===1?"":"s"} under the floor, carrying <span style={mono}>{fmt$(underRev)}</span>{totRev>0?<> (<span style={mono}>{pct1(underRev/totRev)}</span> of revenue)</>:null}. Largest gap: <b>{under[0].lane}</b> at <span style={mono}>{pct1(under[0].mp)}</span>.</>});
+      const dark=hasPrior?[...ins.maps.buyer.values()].filter(o=>o.b.rev>=rowMin&&o.a.rev<=0).sort((x,y)=>y.b.rev-x.b.rev):[];
+      if(dark.length)points.push({c:C.red,sev:1,t:<>No revenue this period from <b>{dark.slice(0,3).map(o=>o.name).join(", ")}</b>{dark.length>3?` and ${dark.length-3} more`:""} ({view==="day"?"normally":"prior"} <span style={mono}>{fmt$(dark.reduce((s2,o)=>s2+o.b.rev,0))}</span>).</>});
+      const dCrK=pts(ta.cr,tb.cr),dBrK=pts(ta.br,tb.br);
+      if(dCrK!=null&&Math.abs(dCrK)>=5)points.push({c:dCrK>0?C.green:C.red,sev:dCrK>0?3:1,t:<>Connect rate is <b style={mono}>{pct1(ta.cr)}</b>, {dCrK>0?"up":"down"} <span style={mono}>{Math.abs(dCrK).toFixed(1)} pts</span>. {dCrK<0?"More calls are being blocked or not answered before reaching a buyer.":""}</>});
+      if(dBrK!=null&&Math.abs(dBrK)>=3)points.push({c:dBrK>0?C.green:C.red,sev:dBrK>0?3:2,t:<>Billable rate is <b style={mono}>{pct1(ta.br)}</b> of connected calls, {dBrK>0?"up":"down"} <span style={mono}>{Math.abs(dBrK).toFixed(1)} pts</span>.</>});
+      const cb=concSets[0][1].a;
+      if(cb.first&&cb.t1>=0.4)points.push({c:C.amber,sev:2,t:<><b>{cb.first.name}</b> is <span style={mono}>{pct1(cb.t1)}</span> of revenue{concSets[0][1].b.t1!=null?<> ({priorWord} <span style={mono}>{pct1(concSets[0][1].b.t1)}</span>)</>:null}.</>});
+      const riser=moverSets[1][1].find(x=>x.d>0&&x!==topMove);
+      if(hasPrior&&riser&&riser.d>=rowMin)points.push({c:C.green,sev:3,t:<>Biggest gain: <b>{riser.name}</b> <span style={mono}>{sgn$(riser.d)}</span> ({fmt$(riser.a)} vs {fmt$(riser.b)}).</>});
+      points.sort((x,y)=>x.sev-y.sev);
+      const Dot=({c})=><span style={{display:"inline-block",width:9,height:9,borderRadius:"50%",background:c,marginRight:6,verticalAlign:"baseline"}}/>;
+      return <div style={{marginBottom:18}}>
+        {points.length>0&&<div style={{...card,marginBottom:14,borderLeft:`4px solid ${points[0].c}`}}>
+          <div style={{...secHead,marginBottom:8}}>Key points</div>
+          {points.slice(0,7).map((pt,i2)=><div key={i2} style={{display:"flex",alignItems:"baseline",gap:4,fontSize:13,color:C.text,padding:"3px 0",lineHeight:1.45}}>
+            <span style={{flexShrink:0}}><Dot c={pt.c}/></span><span>{pt.t}</span></div>)}
+          <div style={{fontSize:11,color:C.dim,marginTop:8,display:"flex",gap:14,flexWrap:"wrap"}}>
+            <span><Dot c={C.green}/>better than {view==="day"?"an average day":"prior"}</span>
+            <span><Dot c={C.red}/>worse, or margin under the {Math.round(INS_FLOOR*100)}% floor</span>
+            <span><Dot c={C.amber}/>watch: margin between {Math.round(INS_FLOOR*100)}% and the {Math.round(INS_TARGET*100)}% target, or heavy reliance on one buyer</span>
+            <span>The bar beside each name in the table uses the same colours.</span>
+          </div>
+        </div>}
+        <div style={{display:"flex",gap:12,flexWrap:"wrap",marginBottom:18}}>
+          {tile("Connect rate",pct1(ta.cr),dCr,1,hasPrior?`${priorWord} ${pct1(tb.cr)} (${ptsTxt(dCr)}) · connected of all calls`:"connected of all calls")}
+          {tile("Billable rate",pct1(ta.br),dBr,1,hasPrior?`${priorWord} ${pct1(tb.br)} (${ptsTxt(dBr)}) · billable of connected`:"billable of connected")}
+          {tile("Margin %",pct1(ta.mp),dMp,1,hasPrior?`${priorWord} ${pct1(tb.mp)} (${ptsTxt(dMp)}) · floor ${Math.round(INS_FLOOR*100)}%`:`floor ${Math.round(INS_FLOOR*100)}%`)}
+          <KPI label="Payout per billable" value={usd2(ta.ppb)} color={C.accent} sub={hasPrior?`${priorWord} ${usd2(tb.ppb)}`:""}/>
+          {tile("Avg call length",mmss(ta.len),dLen,15,hasPrior?`${priorWord} ${mmss(tb.len)} · connected calls`:"connected calls")}
+        </div>
+
+        <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:6}}>
+          <div style={{...secHead,marginBottom:0}}>KPIs by</div>
+          <div style={{display:"flex",border:`1px solid ${C.border}`,borderRadius:8,overflow:"hidden"}}>
+            {Object.entries(dimLabel).map(([id,l])=>
+              <button key={id} onClick={()=>{setKpiDim(id);setKpiOpen(null);setKpiAll(false);}} style={{background:kpiDim===id?C.accent:"transparent",color:kpiDim===id?C.accentFg:C.sub,border:"none",padding:"5px 14px",fontSize:12,fontWeight:700,cursor:"pointer"}}>{l}</button>)}
+          </div>
+          <span style={{fontSize:11,color:C.dim}}>{view==="day"?"Today so far against an average day through the same time.":"This period against the prior one."} Small figures are the change. Click a name to open it.</span>
+          {allRows.length>0&&<button onClick={exportKpi} title="Download every row of this view with the prior-period figures" style={{marginLeft:"auto",background:"none",border:`1px solid ${C.border}`,borderRadius:5,color:C.dim,cursor:"pointer",fontSize:10,padding:"2px 8px"}}>⬇ Excel, all {allRows.length} with prior</button>}
+        </div>
+        <div style={{...card,marginBottom:18}}>
+          <Table cols={shownCols} rows={rows} emptyMsg="No calls in this period." exportName={`State_of_the_Union_KPIs_by_${dimLabel[kpiDim]}`}
+            expandedRow={kpiOpen} renderExpanded={r=><div style={{display:"flex",gap:16,flexWrap:"wrap",padding:"4px 12px 12px 30px"}}>
+              {["vertical","buyer","publisher"].filter(k=>k!==kpiDim&&r._o.subs[k]).map(k=><DrillTable key={k} map={r._o.subs[k]} label={subLabel[k]}/>)}
+            </div>}/>
+          {allRows.length>KPI_CAP&&<div style={{textAlign:"center",marginTop:8}}>
+            <button onClick={()=>setKpiAll(!kpiAll)} style={{background:"none",border:"none",color:C.accent,cursor:"pointer",fontSize:12,fontWeight:700}}>{kpiAll?`Show the top ${KPI_CAP} only`:`Show all ${allRows.length}`}</button></div>}
+        </div>
+
+        {hasPrior&&<div style={{marginBottom:18}}>
+          <div style={secHead}>What drove the change</div>
+          <div style={{fontSize:12,color:C.sub,marginBottom:8}}>Revenue is <span style={{...mono,color:dRev>=0?C.green:C.red,fontWeight:700}}>{sgn$(dRev)}</span> and margin is <span style={{...mono,color:dMar>=0?C.green:C.red,fontWeight:700}}>{sgn$(dMar)}</span> against {view==="day"?"an average day through this time":"the prior period"}. The five largest moves in each group:</div>
+          <div style={{display:"flex",gap:16,flexWrap:"wrap",alignItems:"flex-start"}}>
+            {moverSets.map(([title,list])=>{const mx=list.reduce((m2,x)=>Math.max(m2,Math.abs(x.d)),1);
+              return <div key={title} style={{...card,flex:1,minWidth:300}}>
+                <div style={{fontSize:11,fontWeight:700,color:C.sub,textTransform:"uppercase",marginBottom:6}}>{title}</div>
+                {list.length?list.map(x=><div key={x.name} style={{padding:"5px 0",borderBottom:`1px solid ${C.border}`}}>
+                  <div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"baseline"}}>
+                    <span style={{fontSize:12.5,fontWeight:700,color:C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}} title={x.name}>{x.name}</span>
+                    <span style={{...mono,fontSize:12.5,fontWeight:700,color:x.d>=0?C.green:C.red,whiteSpace:"nowrap"}}>{sgn$(x.d)}</span>
+                  </div>
+                  <div style={{height:4,background:"rgba(255,255,255,0.06)",borderRadius:2,margin:"3px 0"}}><div style={{height:4,width:`${Math.max(3,Math.abs(x.d)/mx*100)}%`,background:x.d>=0?C.green:C.red,borderRadius:2}}/></div>
+                  <div style={{fontSize:10.5,color:C.dim,...mono}}>{fmt$(x.a)} vs {fmt$(x.b)} · margin {sgn$(x.dm)}</div>
+                </div>):<div style={{color:C.dim,fontSize:12,padding:6}}>No change</div>}
+              </div>;})}
+          </div>
+        </div>}
+
+        <div style={secHead}>Concentration and margin risk</div>
+        <div style={{display:"flex",gap:16,flexWrap:"wrap",alignItems:"flex-start",marginBottom:12}}>
+          {concSets.map(([title,cz])=><div key={title} style={{...card,flex:1,minWidth:300}}>
+            <div style={{fontSize:11,fontWeight:700,color:C.sub,textTransform:"uppercase",marginBottom:6}}>{title} · share of revenue</div>
+            {cz.a.first?<>
+              <div style={{fontSize:12.5,color:C.text,marginBottom:6}}>Largest: <b>{cz.a.first.name}</b> with <span style={mono}>{pct1(cz.a.t1)}</span> ({fmt$(cz.a.first.rev)}) of {cz.a.n} active</div>
+              <div style={{display:"flex",gap:18,flexWrap:"wrap"}}>
+                {[["Top 1",cz.a.t1,cz.b.t1],["Top 3",cz.a.t3,cz.b.t3],["Top 5",cz.a.t5,cz.b.t5]].map(([l,x,y])=><div key={l}>
+                  <div style={{fontSize:10.5,color:C.sub,textTransform:"uppercase"}}>{l}</div>
+                  <div style={{...mono,fontSize:18,fontWeight:700,color:l==="Top 1"&&x!=null?(x>=0.5?C.red:x>=0.4?C.amber:C.text):C.text}}>{pct1(x)}</div>
+                  <div style={{...mono,fontSize:10.5,color:C.dim}}>{y!=null?`${priorWord} ${pct1(y)}`:""}</div>
+                </div>)}
+              </div></>:<div style={{color:C.dim,fontSize:12,padding:6}}>No revenue in this period</div>}
+          </div>)}
+        </div>
+        <div style={{...card}}>
+          <div style={{fontSize:11,fontWeight:700,color:C.sub,textTransform:"uppercase",marginBottom:4}}>Publisher → buyer lanes under the {Math.round(INS_FLOOR*100)}% margin floor</div>
+          <div style={{fontSize:12,color:under.length?C.text:C.dim,marginBottom:under.length?6:0}}>{under.length
+            ?<>{under.length} lane{under.length===1?"":"s"} with at least {fmt$(laneMin)} of revenue, carrying <span style={mono}>{fmt$(underRev)}</span>{totRev>0?<> (<span style={mono}>{pct1(underRev/totRev)}</span> of revenue)</>:null}. Sorted by the dollars needed to reach the floor.</>
+            :`No lane with at least ${fmt$(laneMin)} of revenue is under the floor.`}</div>
+          {under.length>0&&<Table exportName="State_of_the_Union_lanes_under_margin_floor" rows={under} cols={[
+            {key:"lane",label:"Publisher → buyer"},
+            {key:"vertical",label:"Vertical"},
+            {key:"bill",label:"Billable",right:true,render:v=><span style={mono}>{v}</span>},
+            {key:"rev",label:"Revenue",right:true,render:v=><span style={mono}>{fmt$(v)}</span>,exportValue:r=>r2(r.rev)},
+            {key:"pay",label:"Payout",right:true,render:v=><span style={mono}>{fmt$(v)}</span>,exportValue:r=>r2(r.pay)},
+            {key:"mar",label:"Margin $",right:true,render:v=><span style={{...mono,color:v<0?C.red:C.text}}>{fmt$(v)}</span>,exportValue:r=>r2(r.mar)},
+            {key:"mp",label:"Margin %",right:true,render:v=><span style={{...mono,display:"inline-block",fontWeight:700,color:C.red,background:`${C.red}${v<=0?"40":"1F"}`,borderRadius:4,padding:"1px 6px"}}>{pct1(v)}</span>,exportValue:r=>r1(r.mp)},
+            {key:"gap",label:"To reach floor",right:true,render:v=><span style={mono}>{fmt$(v)}</span>,exportValue:r=>r2(r.gap)},
+          ]}/>}
+        </div>
+      </div>;
+    })()}
     {view==="day"&&(()=>{
       // ── intraday pace: today's revenue by hour against the same hour's
       // average over the last 10 same-type days; future hours show the
@@ -13307,6 +14025,150 @@ function DeltaPill({pct,inverse}){
   const col=good?C.green:C.red;
   return <span style={{fontSize:11,fontWeight:700,color:col,background:col+"22",borderRadius:6,padding:"3px 8px",whiteSpace:"nowrap"}}>{pct>=0?"+":""}{(pct*100).toFixed(1)}% {pct>=0?"↗":"↘"}</span>;
 }
+// ── Comparison days (Nov 30): keep holidays, pauses and outages out of the
+// "vs average" baselines ──
+// A past day is left out of a comparison when (a) someone marked it, or
+// (b) its full-day call count is under half the usual for its kind of day
+// (weekdays are judged against weekdays, weekend days against weekend days;
+// "usual" is the median, so a couple of dead days cannot drag it down). A
+// skipped day is replaced by the next normal day further back, so the
+// average still covers the same number of days. Only LOW days are skipped:
+// a big day is real business and stays in (Adam, Nov 30). A mark can also
+// force a day back IN. Marks live in the table comparison_day_marks; if that
+// table is missing the automatic rule still works on its own.
+const CMP_LOW_SHARE=0.5;
+const CMP_MIN_USUAL=100;
+const _cmpMarks={rows:null,loading:null,subs:new Set()};
+async function _cmpLoadMarks(){
+  try{_cmpMarks.rows=await sbAll("comparison_day_marks?select=*&order=day.desc");}
+  catch(_e){if(_cmpMarks.rows==null)_cmpMarks.rows=[];}
+  for(const f of _cmpMarks.subs)f(_cmpMarks.rows);
+  return _cmpMarks.rows;
+}
+function useComparisonMarks(){
+  const [rows,setRows]=useState(_cmpMarks.rows||[]);
+  useEffect(()=>{_cmpMarks.subs.add(setRows);
+    if(_cmpMarks.rows==null&&!_cmpMarks.loading)_cmpMarks.loading=_cmpLoadMarks();
+    return ()=>{_cmpMarks.subs.delete(setRows);};},[]);
+  return [rows,_cmpLoadMarks];
+}
+// calls: the loaded call history; marks: rows of comparison_day_marks.
+// Returns status(ds) → "ok" | "low" | "marked" | "nodata", plus helpers.
+function makeDayClassifier(calls,marks,today){
+  const cnt=new Map();
+  for(const c of calls){const d=String(c.date||"").slice(0,10);if(d)cnt.set(d,(cnt.get(d)||0)+1);}
+  const mk=new Map((marks||[]).map(r=>[String(r.day).slice(0,10),r]));
+  const isWk=ds=>{const w=parseLocalDate(ds).getDay();return w===0||w===6;};
+  let minD=null;for(const d of cnt.keys())if(minD==null||d<minD)minD=d;
+  const med=xs=>{if(!xs.length)return 0;const a=[...xs].sort((x,y)=>x-y);const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2;};
+  const shift=(ds,n)=>{const d=parseLocalDate(ds);d.setDate(d.getDate()+n);return toDateStr(d);};
+  const callsOn=ds=>cnt.get(ds)||0;
+  // "Usual" is LOCAL in time: the median of the 10 days of the same kind just
+  // before the day being judged. Volume grows and shrinks over the months, so
+  // one yardstick for the whole history would wrongly flag every day from a
+  // quieter period and miss a light day in a busy one. The median shrugs off
+  // a few dead days inside the window. Near the start of the history, where
+  // fewer than 5 earlier days exist, the days just after are used instead.
+  const seq={true:[],false:[]},idx=new Map();
+  if(minD!=null)for(let d=minD;d<today;d=shift(d,1)){const k=isWk(d);idx.set(d,seq[k].length);seq[k].push(d);}
+  const usualMemo=new Map();
+  const usualFor=ds=>{
+    if(usualMemo.has(ds))return usualMemo.get(ds);
+    const k=isWk(ds);const list=seq[k];
+    let i=idx.has(ds)?idx.get(ds):list.length; // today or later: judge against the latest days
+    const ok=d=>mk.get(d)?.mode!=="exclude";
+    let win=list.slice(Math.max(0,i-10),i).filter(ok);
+    if(win.length<5)win=[...win,...list.slice(i+1,i+1+(10-win.length)).filter(ok)];
+    const u=med(win.map(callsOn));usualMemo.set(ds,u);return u;};
+  const status=ds=>{
+    const m=mk.get(ds);
+    if(m?.mode==="exclude")return "marked";
+    if(minD==null||ds<minD)return "nodata";
+    if(m?.mode==="include")return "ok";
+    const u=usualFor(ds);
+    // below CMP_MIN_USUAL calls a day there is too little volume to judge
+    // (e.g. the near-empty weekends before weekend traffic existed)
+    return u>=CMP_MIN_USUAL&&callsOn(ds)<CMP_LOW_SHARE*u?"low":"ok";
+  };
+  // the most recent `want` normal days of today's kind, newest first
+  const pickDays=want=>{const days=[],skipped=[];const tw=isWk(today);
+    for(let k=1;k<=90&&days.length<want;k++){const d=shift(today,-k);
+      if(isWk(d)!==tw)continue;const st=status(d);
+      if(st==="nodata")break;
+      if(st==="ok")days.push(d);else skipped.push({d,why:st,calls:callsOn(d)});}
+    return {days,skipped};};
+  // every day in the loaded history that is currently left out
+  // days currently left out, within the last 60 days (what comparisons can reach)
+  const leftOut=()=>{const out=[];if(minD==null)return out;
+    const lo=shift(today,-60)>minD?shift(today,-60):minD;
+    for(let d=shift(today,-1);d>=lo;d=shift(d,-1)){const st=status(d);if(st==="low"||st==="marked")out.push({d,why:st,calls:callsOn(d),usual:Math.round(usualFor(d))});}
+    for(const [d,r] of mk)if(r.mode==="exclude"&&d>=today)out.push({d,why:"marked",calls:callsOn(d),usual:0});
+    return out.sort((a,b)=>b.d.localeCompare(a.d));};
+  return {status,pickDays,leftOut,callsOn,usualFor,marks:mk,minD,isWk,shift};
+}
+const cmpDayLabel=ds=>parseLocalDate(ds).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+// one line for under a comparison: which days were skipped and why
+function cmpSkippedNote(skipped){
+  if(!skipped||!skipped.length)return "";
+  return ` Left out: ${skipped.slice().reverse().map(x=>`${cmpDayLabel(x.d)} (${x.why==="marked"?"marked":"low volume"})`).join(", ")}`;
+}
+// The control: lists the days left out and lets a person mark or unmark one
+function ComparisonDaysPanel({cls,me,onClose}){
+  const [rows,reload]=useComparisonMarks();
+  const [day,setDay]=useState("");const [reason,setReason]=useState("");const [busy,setBusy]=useState(false);
+  const out=cls.leftOut();
+  const forced=rows.filter(r=>r.mode==="include");
+  async function setMark(d,mode,why){
+    setBusy(true);
+    try{
+      await sb("DELETE",`comparison_day_marks?day=eq.${d}`);
+      if(mode!=null)await sb("POST","comparison_day_marks",{day:d,mode,reason:why||null,set_by:me||null,set_at:new Date().toISOString()});
+      await reload();
+    }catch(e){alert(`Could not save: ${e?.message||e}\n\nIf this is the first use, the one-time setup SQL for marked days may not have been run yet. Automatic skipping still works without it.`);}
+    setBusy(false);
+  }
+  const th={padding:"5px 8px",borderBottom:`2px solid ${C.border}`,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.05em",color:C.sub,textAlign:"left"};
+  const td={padding:"6px 8px",borderBottom:`1px solid ${C.border}`,fontSize:11.5};
+  const btn={background:"none",border:`1px solid ${C.border}`,borderRadius:4,color:C.sub,cursor:"pointer",fontSize:10.5,padding:"2px 9px"};
+  return <div style={{background:C.card||C.bg,border:`1px solid ${C.border}`,borderRadius:10,padding:"14px 16px",marginBottom:14}}>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:10}}>
+      <div style={{fontSize:13,fontWeight:800,color:C.text}}>Days left out of comparisons</div>
+      <button onClick={onClose} style={{background:"none",border:"none",color:C.sub,cursor:"pointer",fontSize:14}}>✕</button>
+    </div>
+    <div style={{fontSize:11,color:C.sub,margin:"4px 0 10px",lineHeight:1.5}}>A past day is skipped when it had under half the usual calls for that kind of day (weekday or weekend), or when someone marks it. A skipped day is replaced by the next normal day further back. Busy days are never skipped. This changes comparison averages only; no call data is hidden or altered anywhere.</div>
+    <table style={{borderCollapse:"collapse",width:"100%"}}>
+      <thead><tr>{["Day","Why","Calls that day","Usual","Marked by",""].map(h=><th key={h} style={th}>{h}</th>)}</tr></thead>
+      <tbody>
+      {out.length===0&&<tr><td style={{...td,color:C.dim}} colSpan={6}>No days are being left out right now.</td></tr>}
+      {out.map(x=>{const m=cls.marks.get(x.d);return <tr key={x.d}>
+        <td style={{...td,fontWeight:700}}>{cmpDayLabel(x.d)}</td>
+        <td style={{...td,color:x.why==="marked"?C.accent:C.amber}}>{x.why==="marked"?`Marked${m?.reason?`: ${m.reason}`:""}`:"Low volume (automatic)"}</td>
+        <td style={td}>{x.calls.toLocaleString()}</td>
+        <td style={{...td,color:C.sub}}>{x.usual?x.usual.toLocaleString():"—"}</td>
+        <td style={{...td,color:C.sub}}>{m?.set_by||"—"}</td>
+        <td style={{...td,whiteSpace:"nowrap"}}>{x.why==="marked"
+          ?<button disabled={busy} onClick={()=>setMark(x.d,null)} style={btn}>Remove mark</button>
+          :<button disabled={busy} title="Count this day in comparisons even though it was light" onClick={()=>setMark(x.d,"include","kept in by hand")} style={btn}>Keep it in</button>}</td>
+      </tr>;})}
+      {forced.map(r=>{const d=String(r.day).slice(0,10);return <tr key={"f"+d}>
+        <td style={{...td,fontWeight:700}}>{cmpDayLabel(d)}</td>
+        <td style={{...td,color:C.green}}>Kept in by hand</td>
+        <td style={td}>{cls.callsOn(d).toLocaleString()}</td><td style={{...td,color:C.sub}}>—</td>
+        <td style={{...td,color:C.sub}}>{r.set_by||"—"}</td>
+        <td style={td}><button disabled={busy} onClick={()=>setMark(d,null)} style={btn}>Remove mark</button></td>
+      </tr>;})}
+      </tbody>
+    </table>
+    <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",marginTop:12}}>
+      <span style={{fontSize:11,color:C.sub,fontWeight:700}}>Mark a day to leave out:</span>
+      <input type="date" value={day} onChange={e=>setDay(e.target.value)} style={{background:C.bg,border:`1px solid ${C.border}`,borderRadius:6,color:C.text,padding:"5px 8px",fontSize:12}}/>
+      <input value={reason} onChange={e=>setReason(e.target.value)} placeholder="Reason, e.g. Thanksgiving" style={{background:C.bg,border:`1px solid ${C.border}`,borderRadius:6,color:C.text,padding:"5px 8px",fontSize:12,width:220}}/>
+      <button disabled={busy||!day} onClick={async()=>{await setMark(day,"exclude",reason.trim());setDay("");setReason("");}} style={{background:C.accent,border:"none",borderRadius:6,color:C.accentFg,cursor:"pointer",fontSize:11.5,fontWeight:700,padding:"5px 12px",opacity:busy||!day?0.6:1}}>Leave it out</button>
+      <span style={{fontSize:10.5,color:C.dim}}>Future dates are fine (mark a holiday ahead of time).</span>
+    </div>
+  </div>;
+}
+
 function StatCard({icon,label,value,pct,inverse}){
   return <div style={{...card,flex:"1 1 200px",minWidth:190,padding:"16px 20px"}}>
     <div style={{display:"flex",alignItems:"center",gap:8,color:C.sub,fontSize:13,marginBottom:12}}><span style={{fontSize:15}}>{icon}</span>{label}</div>
@@ -13356,6 +14218,11 @@ function Dashboard({data}) {
   const dAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return etD.format(d);};
   const shiftD=(ds,n)=>{const d=parseLocalDate(ds);d.setDate(d.getDate()+n);return toDateStr(d);};
   const sameDayLastWk=dAgo(7);
+  // comparison days: holidays, pauses and outages stay out of the baselines
+  const [cmpMarkRows]=useComparisonMarks();
+  const [cmpOpen,setCmpOpen]=useState(false);
+  const cmpCls=makeDayClassifier(allCalls,cmpMarkRows,today);
+  let cmpMe="";try{cmpMe=JSON.parse(atob(String(JSON.parse(sessionStorage.getItem("nyala_session")||"{}").access_token||"").split(".")[1]||"")).email||"";}catch(_e){}
   const hourOf=dt=>{try{const h=Number(etH.format(new Date(dt)));return isFinite(h)?h:null;}catch{return null;}};
   const dOf=c=>String(c.date||"").slice(0,10);
   const dayName=ds=>{try{return parseLocalDate(ds).toLocaleDateString("en-US",{weekday:"short"});}catch{return "";}};
@@ -13457,9 +14324,10 @@ function Dashboard({data}) {
   // same-weekday comparison, last 7 days vs the 7 before
   const dayRows=[];
   for(let i=1;i<=7;i++){
-    const d=dAgo(i),p=dAgo(i+7);
+    const d=dAgo(i);let p=dAgo(i+7);
+    for(let w=1;w<=4;w++){const q=dAgo(i+7*w);const st=cmpCls.status(q);if(st==="nodata")break;if(st==="ok"){p=q;break;}}
     const cur=sum(allCalls.filter(c=>dOf(c)===d)),prev=sum(allCalls.filter(c=>dOf(c)===p));
-    dayRows.push({key:d,date:`${dayName(d)} ${fmtShort(d)}`,rev:cur.rev,revD:dPct(cur.rev,prev.rev),bill:cur.bill,billD:dPct(cur.bill,prev.bill),prevLabel:fmtShort(p)});
+    dayRows.push({key:d,date:`${dayName(d)} ${fmtShort(d)}`,rev:cur.rev,revD:dPct(cur.rev,prev.rev),bill:cur.bill,billD:dPct(cur.bill,prev.bill),prevLabel:fmtShort(p),prevShift:p!==dAgo(i+7)});
   }
 
   // ── CallGrid-style hero: the CURRENT period's numbers, charts broken out
@@ -13511,18 +14379,27 @@ function Dashboard({data}) {
     // weekend days against the previous 7 weekend days
     const wkndD=ds=>{const w=parseLocalDate(ds).getDay();return w===0||w===6;};
     const tw=wkndD(today);
-    const prevs=[];for(let k=1;k<=35&&prevs.length<7;k++){const d=dAgo(k);if(wkndD(d)===tw)prevs.push(periodToDate(d,0,nowHour));}
+    // holidays, pauses and outages are skipped and replaced by the next
+    // normal day back (see makeDayClassifier)
+    const pk=cmpCls.pickDays(7);
+    const prevs=pk.days.map(d=>periodToDate(d,0,nowHour));
     ovPrev=avgOf(prevs);
     ovB=bucketsFromHours();
-    ovNote=`Today so far, broken out by hour, vs the average of the previous ${prevs.length} ${tw?"weekend days":"weekdays"} through ${hourLab(nowHour)}`;
+    ovNote=`Today so far, broken out by hour, vs the average of the previous ${prevs.length} normal ${tw?"weekend days":"weekdays"} through ${hourLab(nowHour)}.${cmpSkippedNote(pk.skipped)}`;
   }else if(ovPeriod==="weekly"){
     const elapsed=(dowT+6)%7;
     ovCur=periodToDate(mon0,elapsed,nowHour);
-    const prevs=[];for(let k=1;k<=4;k++)prevs.push(periodToDate(shiftD(mon0,-7*k),elapsed,nowHour));
-    ovPrev=avgOf(prevs);
+    // a prior week is skipped when any of its days up to the same point was
+    // a left-out day; the next clean week back takes its place
+    const prevs=[];let skippedWk=0;
+    for(let k=1;k<=8&&prevs.length<4;k++){const ws=shiftD(mon0,-7*k);
+      if(cmpCls.status(ws)==="nodata")break;
+      let clean=true;for(let i=0;i<=elapsed;i++)if(cmpCls.status(shiftD(ws,i))!=="ok"){clean=false;break;}
+      if(clean)prevs.push(periodToDate(ws,elapsed,nowHour));else skippedWk++;}
+    ovPrev=prevs.length?avgOf(prevs):zero();
     for(let i=0;i<=elapsed;i++){const d=shiftD(mon0,i);const o=dayHour(d,0,23);
       ovB.push({label:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][i]+" "+fmtShort(d).split(" ")[1],rev:Math.round(o.rev),margin:Math.round(o.rev-o.pay),calls:o.calls});}
-    ovNote="This week so far, broken out by day, vs the average of the previous 4 weeks through the same point in the week";
+    ovNote=`This week so far, broken out by day, vs the average of the previous ${prevs.length} normal week${prevs.length===1?"":"s"} through the same point in the week.${skippedWk?` Left out: ${skippedWk} week${skippedWk===1?"":"s"} with a holiday or paused day`:""}`;
   }else{
     const m0=today.slice(0,8)+"01";
     const domIdx=Number(today.slice(8,10))-1;
@@ -13577,7 +14454,8 @@ function Dashboard({data}) {
           <button key={id} onClick={()=>setOvPeriod(id)} style={{background:ovPeriod===id?C.accent:"transparent",color:ovPeriod===id?C.accentFg:C.sub,border:"none",padding:"6px 16px",fontSize:12,fontWeight:700,cursor:"pointer"}}>{l}</button>)}
       </div>
     </div>
-    <div style={{fontSize:12,color:C.sub,marginBottom:14}}>{ovNote}.</div>
+    <div style={{fontSize:12,color:C.sub,marginBottom:14}}>{ovNote.replace(/\.$/,"")}. <button onClick={()=>setCmpOpen(!cmpOpen)} style={{background:"none",border:"none",color:C.accent,cursor:"pointer",fontSize:12,padding:0,textDecoration:"underline"}}>{cmpOpen?"Hide comparison days":`Comparison days (${cmpCls.leftOut().length} left out)`}</button></div>
+    {cmpOpen&&<ComparisonDaysPanel cls={cmpCls} me={cmpMe} onClose={()=>setCmpOpen(false)}/>}
     <div style={{display:"flex",gap:12,flexWrap:"wrap",marginBottom:12}}>
       <StatCard icon="☎" label="Total Calls" value={ovCur.calls.toLocaleString()} pct={pDelta(ovCur.calls,ovPrev.calls)}/>
       <StatCard icon="✓" label="Billable Calls" value={ovCur.bill.toLocaleString()} pct={pDelta(ovCur.bill,ovPrev.bill)}/>
@@ -13667,7 +14545,7 @@ function Dashboard({data}) {
           <Table cols={[
             {key:"date",label:"Day"},
             {key:"rev",label:"Revenue",right:true,render:v=><span style={mono}>{fmt$(v)}</span>},
-            {key:"revD",label:"vs prior wk",right:true,render:(v,r)=>v==null?<span style={{color:C.dim}}>—</span>:<span style={{...mono,color:v>=0?C.green:C.red}}>{v>=0?"+":""}{v}%</span>},
+            {key:"revD",label:"vs prior wk",right:true,render:(v,r)=>v==null?<span style={{color:C.dim}}>—</span>:<span title={r.prevShift?`Compared with ${r.prevLabel}: the same weekday one week earlier was a holiday, paused or very light day`:`Compared with ${r.prevLabel}`}><span style={{...mono,color:v>=0?C.green:C.red}}>{v>=0?"+":""}{v}%</span>{r.prevShift&&<span style={{fontSize:10,color:C.dim}}> vs {r.prevLabel}</span>}</span>},
             {key:"bill",label:"Billable",right:true,render:v=><span style={mono}>{v.toLocaleString()}</span>},
             {key:"billD",label:"vs prior wk",right:true,render:v=>v==null?<span style={{color:C.dim}}>—</span>:<span style={{...mono,color:v>=0?C.green:C.red}}>{v>=0?"+":""}{v}%</span>},
           ]} rows={dayRows} emptyMsg="No call history yet."/>
@@ -13979,13 +14857,36 @@ function SupplyDemand({camps,matches,me,reload}){
 // Click a company to see its campaigns, click a campaign to see who it is
 // connected to and that connection's margin. Target 20%+, floor 15%.
 // READ-ONLY: what-if inputs are scratch and never touch a real rate.
-function PricingView({clients,publishers,clientCampaigns,publisherCampaigns,campaignLinks,callgridCalls}){
-  const TARGET=0.20,FLOOR=0.15;
+// Nov 19: By Campaign view (default): vertical → CallGrid campaign → buyers in
+// it (click for publisher connections) + publishers sending to it. By Company
+// is the earlier view. RTB pricing: RTB campaigns (CallGrid campaign name
+// contains "RTB") show the 30-day ACTUAL average per billable call from
+// CallGrid with its low-high range, and margins use those averages; a ⚠ marks
+// a configured rate more than 15% away from the actual. Fixed-price campaigns
+// keep the configured rate. Nothing is estimated: no billable calls in 30 days
+// means the configured rate is shown and labelled as such.
+function PricingView({clients,publishers,clientCampaigns,publisherCampaigns,campaignLinks,callgridCalls,callsLoading}){
+  const TARGET=0.20,FLOOR=0.15,GAP=0.15;
   const [vert,setVert]=usePersistentState("pr_vert2","");
+  const [mode,setMode]=usePersistentState("pr_mode","board");
+  // Buyers and prices board
+  const [brdDur,setBrdDur]=usePersistentState("pr_brd_dur","all");      // "all" or seconds as text
+  const [brdShorter,setBrdShorter]=usePersistentState("pr_brd_shorter",false);
+  const [brdMedia,setBrdMedia]=usePersistentState("pr_brd_media","all"); // media source: CTV, Linear TV, Transfers...
+  const [brdKind,setBrdKind]=usePersistentState("pr_brd_kind","all");   // all | rtb | fixed
+  const [brdMargin,setBrdMargin]=usePersistentState("pr_brd_margin","20"); // percent we must keep
+  const [brdPrice,setBrdPrice]=useState("");                            // what we pay the publisher
+  const [brdPub,setBrdPub]=useState("");                                // publisher campaign id, optional
+  const [brdLive,setBrdLive]=usePersistentState("pr_brd_live",true);    // only buyers with calls in the last 30 days
+  const [brdWin,setBrdWin]=usePersistentState("pr_brd_win","7");        // days averaged for daily billables: "7" | "14"
+  const [openCg,setOpenCg]=useState(null);
+  const [showIdle,setShowIdle]=useState(false);
   const [openCo,setOpenCo]=useState(null);   // "b<clientId>" | "p<pubId>"
   const [openCamp,setOpenCamp]=useState(null);
   const [whatIf,setWhatIf]=useState({});
-  const [calc,setCalc]=useState({rate:"",pay:"",m:"20"});
+  const [calc,setCalc]=useState({rate:"",pay:""});
+  const [dcCustom,setDcCustom]=usePersistentState("pr_dc_custom","13");
+  const [dcOpen,setDcOpen]=usePersistentState("pr_dc_open",true);
   const vertOf=c=>{
     if(c.vertical)return c.vertical;
     const n=String(c.name||"").toLowerCase();
@@ -14002,22 +14903,45 @@ function PricingView({clients,publishers,clientCampaigns,publisherCampaigns,camp
   const dAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10);};
   const cut=dAgo(30),cut7=dAgo(7);
   const act=React.useMemo(()=>{
-    const pair=new Map(),cc=new Map(),pc=new Map();
+    const pair=new Map(),cc=new Map(),pc=new Map(),cg=new Map();
     for(const r of (callgridCalls||[])){
       const ds=String(r.date||"").slice(0,10);
       if(ds<cut)continue;
-      const add=(mp,k)=>{if(k==null)return null;let o=mp.get(k);if(!o){o={rev:0,pay:0,bill:0,bill7:0};mp.set(k,o);}return o;};
+      const add=(mp,k)=>{if(k==null)return null;let o=mp.get(k);if(!o){o={rev:0,pay:0,bill:0,bill7:0,calls:0,bRev:0,bPay:0,rLo:null,rHi:null,pLo:null,pHi:null};mp.set(k,o);}return o;};
       const pk=r.client_campaign_id!=null&&r.publisher_campaign_id!=null?`${r.client_campaign_id}|${r.publisher_campaign_id}`:null;
       const bill=isBillCall(r);
-      for(const o of [pk&&add(pair,pk),add(cc,r.client_campaign_id),add(pc,r.publisher_campaign_id)]){
+      const rv=Number(r.revenue||0),py=Number(r.payout||0);
+      for(const o of [pk&&add(pair,pk),add(cc,r.client_campaign_id),add(pc,r.publisher_campaign_id),add(cg,r.campaign_name||null)]){
         if(!o)continue;
-        o.rev+=Number(r.revenue||0);o.pay+=Number(r.payout||0);
-        if(bill){o.bill++;if(ds>=cut7)o.bill7++;}
+        o.calls++;o.rev+=rv;o.pay+=py;
+        if(bill){o.bill++;if(ds>=cut7)o.bill7++;
+          // per billable call: the basis for RTB averages and ranges
+          o.bRev+=rv;o.bPay+=py;
+          o.rLo=o.rLo==null?rv:Math.min(o.rLo,rv);o.rHi=o.rHi==null?rv:Math.max(o.rHi,rv);
+          o.pLo=o.pLo==null?py:Math.min(o.pLo,py);o.pHi=o.pHi==null?py:Math.max(o.pHi,py);}
       }
     }
-    return {pair,cc,pc};
+    return {pair,cc,pc,cg};
   },[callgridCalls,cut,cut7]);
   const perDay=a=>a?Math.round(a.bill7/7*10)/10:0;
+  // Billable calls over the last 7 and 14 COMPLETE Eastern days (today is left
+  // out because it is still filling), by buyer campaign and then by publisher
+  // campaign, so the board can average and total them from either side.
+  const recent=React.useMemo(()=>{
+    const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York"}).format(new Date());
+    const back=n=>{const d=new Date(today+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-n);return d.toISOString().slice(0,10);};
+    const c14=back(14),c7b=back(7);
+    const byCc=new Map();
+    for(const r of (callgridCalls||[])){
+      const ds=String(r.date||"").slice(0,10);
+      if(ds<c14||ds>=today||r.client_campaign_id==null||!isBillCall(r))continue;
+      let m2=byCc.get(r.client_campaign_id);if(!m2){m2=new Map();byCc.set(r.client_campaign_id,m2);}
+      const k=r.publisher_campaign_id==null?"none":String(r.publisher_campaign_id);
+      let o=m2.get(k);if(!o){o={b7:0,b14:0};m2.set(k,o);}
+      o.b14++;if(ds>=c7b)o.b7++;
+    }
+    return {byCc,from7:c7b,from14:c14,to:back(1)};
+  },[callgridCalls]);
   const ccs=clientCampaigns.filter(c=>c.active!==false);
   const pcs=publisherCampaigns.filter(p=>p.active!==false);
   const verts=React.useMemo(()=>{
@@ -14039,17 +14963,92 @@ function PricingView({clients,publishers,clientCampaigns,publisherCampaigns,camp
   const mChip=m=><span style={{fontSize:11,fontWeight:800,color:mCol(m),border:`1.5px solid ${mCol(m)}`,borderRadius:5,padding:"1px 8px",whiteSpace:"nowrap"}}>{fmtM(m)}</span>;
   const f2=n=>n==null||!isFinite(n)||n===0?"—":`$${n.toFixed(2)}`;
   const inS={background:C.bg,border:`1px solid ${C.border}`,borderRadius:6,color:C.text,padding:"5px 8px",fontSize:12};
-  const cN=k=>{const v=Number(calc[k]);return isFinite(v)&&calc[k]!==""?v:null;};
-  const cr=cN("rate"),cp=cN("pay"),cm=cN("m")!=null?cN("m")/100:null;
-  const solved=cr!=null&&cp!=null?{label:"Margin",val:fmtM(mPct(cr,cp)),m:mPct(cr,cp)}
-    :cr!=null&&cm!=null?{label:"Max CPC",val:f2(cr*(1-cm)),m:cm}
-    :cp!=null&&cm!=null?{label:"Needed RPC",val:f2(cp/(1-cm)),m:cm}:null;
+  // effective price: RTB = 30-day actual average per billable call (with
+  // range); everything else = configured rate. isBuyer → RPC, else CPC.
+  const isRTB=c=>/\brtb\b/i.test(`${c?.callgrid_campaign_name||""} ${c?.name||""}`);
+  const priceOf=(c,isBuyer)=>{
+    const cfg=Number(isBuyer?c?.price_per_call:c?.cost_per_call)||0;
+    if(!c||!isRTB(c))return {v:cfg,cfg,avg:false,rtb:false};
+    const a=(isBuyer?act.cc:act.pc).get(c.id);
+    if(!a||!a.bill)return {v:cfg,cfg,avg:false,rtb:true,noData:true};
+    const avg=(isBuyer?a.bRev:a.bPay)/a.bill;
+    const lo=isBuyer?a.rLo:a.pLo,hi=isBuyer?a.rHi:a.pHi;
+    return {v:avg,cfg,avg:true,rtb:true,lo,hi,n:a.bill,gap:cfg>0&&avg>0&&Math.abs(cfg-avg)/avg>GAP};
+  };
+  const fR=n=>n==null||!isFinite(n)?"—":`$${Number(n).toFixed(2)}`; // range ends: $0.00 is a real value
+  const priceTag=(pi,small)=><React.Fragment>
+    {pi.avg&&<span style={{fontSize:small?9.5:10,color:C.sub,fontWeight:600,marginLeft:4}} title={`RTB: average per billable call over the last 30 days (${pi.n} calls), low ${fR(pi.lo)} to high ${fR(pi.hi)}. Configured rate: ${f2(pi.cfg)}.`}>avg 30d · {fR(pi.lo)}–{fR(pi.hi)}</span>}
+    {pi.rtb&&pi.noData&&<span style={{fontSize:small?9.5:10,color:C.dim,marginLeft:4}} title="RTB campaign with no billable calls in the last 30 days, so this is the configured rate">configured (no calls 30d)</span>}
+    {pi.gap&&<span style={{fontSize:small?9.5:10,color:C.amber,marginLeft:4}} title="The configured rate is more than 15% away from what CallGrid actually billed in the last 30 days. Check the rate in Configuration.">⚠ configured {f2(pi.cfg)}</span>}
+  </React.Fragment>;
+  const cN=k=>{const v=Number(calc[k]);return isFinite(v)&&calc[k]!==""&&v>0?v:null;};
+  // ── Deal Checker (Nov 19, from the team's "Deal Checker" sheet) ──
+  // Enter what a publisher wants (CPC) and/or what a buyer pays (RPC):
+  //   publisher amount → the RPC a buyer must pay at each margin: CPC/(1-m)
+  //   buyer amount     → the most we can pay a publisher:        RPC×(1-m)
+  //   both             → the deal's gross margin (GPM): (RPC-CPC)/RPC
+  // Margin columns 40/35/30/25/20/15/10 plus one custom %, colored by the
+  // dashboard's own target (20%+) and floor (15%). Amounts can be typed or
+  // filled from a real campaign in this vertical (RTB = 30-day average).
+  // Scratch only: nothing here is saved or written anywhere.
+  const dealChecker=()=>{
+    const cp=cN("pay"),cr=cN("rate");
+    const BASE=[0.40,0.35,0.30,0.25,0.20,0.15,0.10];
+    const cu=Number(dcCustom);const custom=isFinite(cu)&&dcCustom!==""&&cu>0&&cu<100?cu/100:null;
+    const isCustom=m=>custom!=null&&Math.abs(m-custom)<1e-9;
+    const tiers=[...BASE,...(custom!=null&&!BASE.some(isCustom)?[custom]:[])].sort((a,b)=>b-a);
+    const gpm=cp!=null&&cr!=null?mPct(cr,cp):null;
+    const tierBg=m=>m>=TARGET?"rgba(34,197,94,0.14)":m>=FLOOR?"rgba(245,158,11,0.16)":"rgba(239,68,68,0.14)";
+    const cName=id=>clients.find(x=>x.id===id)?.name||"?";
+    const pName=id=>publishers.find(x=>x.id===id)?.name||"?";
+    const optB=[...vCcs].sort((a,b)=>cName(a.client_id).localeCompare(cName(b.client_id)));
+    const optP=[...vPcs].sort((a,b)=>pName(a.publisher_id).localeCompare(pName(b.publisher_id)));
+    const fill=(k,v)=>setCalc(f=>({...f,[k]:v?String(Math.round(v*100)/100):""}));
+    const cell={padding:"6px 8px",fontSize:12,textAlign:"right",borderBottom:`1px solid ${C.border}`,whiteSpace:"nowrap",...mono};
+    const lab={padding:"6px 8px",fontSize:11.5,color:C.sub,borderBottom:`1px solid ${C.border}`,whiteSpace:"nowrap"};
+    const pct=m=>`${Math.round(m*1000)/10}%`;
+    return <div style={{...card,padding:"10px 14px",margin:"8px 0 14px"}}>
+      <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+        <button onClick={()=>setDcOpen(!dcOpen)} style={{background:"none",border:"none",color:C.text,fontSize:12,fontWeight:800,letterSpacing:"0.04em",cursor:"pointer",padding:0}}>
+          <span style={{color:C.accent,fontSize:11}}>{dcOpen?"▾":"▸"}</span> DEAL CHECKER</button>
+        <label style={{fontSize:11,color:C.sub}}>Publisher (CPC) $ <input value={calc.pay} onChange={e=>setCalc(f=>({...f,pay:e.target.value}))} placeholder="e.g. 30" style={{...inS,width:76}}/></label>
+        <label style={{fontSize:11,color:C.sub}}>Buyer (RPC) $ <input value={calc.rate} onChange={e=>setCalc(f=>({...f,rate:e.target.value}))} placeholder="e.g. 50" style={{...inS,width:76}}/></label>
+        {gpm!=null&&<span style={{fontSize:13}}>GPM <b style={{color:mCol(gpm)}}>{fmtM(gpm)}</b> <span style={{fontSize:11,color:C.sub}}>· {f2(cr-cp)} per call</span>{gpm<FLOOR?<span style={{fontSize:11,color:C.red}}> below the 15% floor</span>:gpm<TARGET?<span style={{fontSize:11,color:C.amber}}> below the 20% target</span>:null}</span>}
+        {(calc.pay||calc.rate)&&<button onClick={()=>setCalc({rate:"",pay:""})} style={{background:"none",border:"none",color:C.dim,cursor:"pointer",fontSize:10.5}}>clear</button>}
+      </div>
+      {dcOpen&&<React.Fragment>
+        <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",marginTop:8}}>
+          <span style={{fontSize:10.5,color:C.dim}}>or fill from a {sel} campaign:</span>
+          <select value="" onChange={e=>{const c=pcs.find(x=>String(x.id)===e.target.value);if(c)fill("pay",priceOf(c,false).v);}} style={{...inS,fontSize:11,maxWidth:300}}>
+            <option value="">publisher campaign…</option>
+            {optP.map(p=>{const pi=priceOf(p,false);return <option key={p.id} value={p.id}>{pName(p.publisher_id)} · {p.callgrid_campaign_name||p.name} · {f2(pi.v)}{pi.avg?" avg 30d":""}</option>;})}
+          </select>
+          <select value="" onChange={e=>{const c=ccs.find(x=>String(x.id)===e.target.value);if(c)fill("rate",priceOf(c,true).v);}} style={{...inS,fontSize:11,maxWidth:300}}>
+            <option value="">buyer campaign…</option>
+            {optB.map(c=>{const pi=priceOf(c,true);return <option key={c.id} value={c.id}>{cName(c.client_id)} · {c.callgrid_campaign_name||c.name} · {f2(pi.v)}{pi.avg?" avg 30d":""}</option>;})}
+          </select>
+          <label style={{fontSize:10.5,color:C.dim,marginLeft:"auto"}}>custom margin <input value={dcCustom} onChange={e=>setDcCustom(e.target.value)} style={{...inS,width:46,fontSize:11}}/> %</label>
+        </div>
+        {(cp!=null||cr!=null)?<div style={{overflowX:"auto",marginTop:8}}>
+          <table style={{borderCollapse:"collapse",width:"100%",minWidth:640}}>
+            <thead><tr><th style={{...lab,textAlign:"left",fontWeight:700}}>Margin</th>{tiers.map(m=><th key={m} style={{...cell,fontWeight:800,color:mCol(m),background:isCustom(m)?"rgba(99,102,241,0.12)":"transparent"}} title={isCustom(m)?"Custom margin":undefined}>{pct(m)}{isCustom(m)?" ✎":""}</th>)}</tr></thead>
+            <tbody>
+              {cp!=null&&<tr><td style={lab}>Publisher at {f2(cp)}: buyer must pay</td>{tiers.map(m=><td key={m} style={{...cell,background:tierBg(m),fontWeight:cr!=null&&cr>=cp/(1-m)?800:500}} title={`${f2(cp)} / (1 - ${pct(m)})`}>{f2(cp/(1-m))}</td>)}</tr>}
+              {cr!=null&&<tr><td style={lab}>Buyer at {f2(cr)}: we can pay up to</td>{tiers.map(m=><td key={m} style={{...cell,background:tierBg(m),fontWeight:cp!=null&&cp<=cr*(1-m)?800:500}} title={`${f2(cr)} x (1 - ${pct(m)})`}>{f2(cr*(1-m))}</td>)}</tr>}
+            </tbody>
+          </table>
+          <div style={{fontSize:10,color:C.dim,marginTop:5}}>Green meets the 20% target, amber is between the 15% floor and the target, red is below the floor.{cp!=null&&cr!=null?" Bold cells are margins this deal already reaches.":""} Scratch only; nothing is saved.</div>
+        </div>:<div style={{fontSize:10.5,color:C.dim,marginTop:6}}>Enter a publisher amount, a buyer amount, or both to see the margin ladder.</div>}
+      </React.Fragment>}
+    </div>;
+  };
 
   // one connection line inside an expanded campaign
   const connRow=(myCamp,otherCamp,isBuyerSide)=>{
     const cc2=isBuyerSide?myCamp:otherCamp,pc2=isBuyerSide?otherCamp:myCamp;
     if(!cc2||!pc2)return null;
-    const rpc=Number(cc2.price_per_call)||0,cpc=Number(pc2.cost_per_call)||0;
+    const rP=priceOf(cc2,true),pP=priceOf(pc2,false);
+    const rpc=rP.v,cpc=pP.v;
     const rm=mPct(rpc,cpc);
     const key=`${cc2.id}|${pc2.id}`;
     const a2=act.pair.get(key);
@@ -14062,6 +15061,7 @@ function PricingView({clients,publishers,clientCampaigns,publisherCampaigns,camp
       <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
         <span style={{fontSize:12,fontWeight:700}}>{isBuyerSide?"◂ pub":"▸ buyer"} {otherName}</span>
         <span style={{...mono,fontSize:11.5,color:C.sub}}>{isBuyerSide?`CPC ${f2(cpc)}${fmtDur(pc2.duration_seconds)}`:`RPC ${f2(rpc)}${fmtDur(cc2.duration_seconds)}`}</span>
+        {priceTag(isBuyerSide?pP:rP,true)}
         {d7>0&&<span style={{fontSize:10,color:C.dim}}>{d7}/day</span>}
         {em!=null&&<span style={{fontSize:10,color:mCol(em)}} title="Actual margin, last 30 days">actual {fmtM(em)}</span>}
         <span style={{marginLeft:"auto"}}>{mChip(rm)}</span>
@@ -14069,8 +15069,8 @@ function PricingView({clients,publishers,clientCampaigns,publisherCampaigns,camp
       {rm!=null&&rm<TARGET&&<div style={{fontSize:11,color:C.amber,marginTop:4}}>To hit 20%: CPC ≤ <b>{f2(rpc*(1-TARGET))}</b> or RPC ≥ <b>{f2(cpc/(1-TARGET))}</b>{rm<FLOOR?<span style={{color:C.red}}> (below the 15% floor)</span>:null}</div>}
       <div style={{display:"flex",gap:7,alignItems:"center",marginTop:5,flexWrap:"wrap"}}>
         <span style={{fontSize:10,color:C.dim}}>what-if</span>
-        <input placeholder={`RPC ${rpc||""}`} value={w.r??""} onChange={e=>setWhatIf(m2=>({...m2,[key]:{...m2[key],r:e.target.value}}))} style={{...inS,width:70,fontSize:11}}/>
-        <input placeholder={`CPC ${cpc||""}`} value={w.p??""} onChange={e=>setWhatIf(m2=>({...m2,[key]:{...m2[key],p:e.target.value}}))} style={{...inS,width:70,fontSize:11}}/>
+        <input placeholder={`RPC ${rpc?Math.round(rpc*100)/100:""}`} value={w.r??""} onChange={e=>setWhatIf(m2=>({...m2,[key]:{...m2[key],r:e.target.value}}))} style={{...inS,width:70,fontSize:11}}/>
+        <input placeholder={`CPC ${cpc?Math.round(cpc*100)/100:""}`} value={w.p??""} onChange={e=>setWhatIf(m2=>({...m2,[key]:{...m2[key],p:e.target.value}}))} style={{...inS,width:70,fontSize:11}}/>
         <span style={{fontSize:11}}>→ {mChip(mPct(wr,wp))}</span>
         {(w.r!==undefined||w.p!==undefined)&&<button onClick={()=>setWhatIf(m2=>{const n2={...m2};delete n2[key];return n2;})} style={{background:"none",border:"none",color:C.dim,cursor:"pointer",fontSize:10}}>reset</button>}
       </div>
@@ -14094,7 +15094,7 @@ function PricingView({clients,publishers,clientCampaigns,publisherCampaigns,camp
         const ck=(isBuyer?"b":"p")+id;
         const open=openCo===ck;
         const d7=gc.reduce((s,c)=>s+perDay((isBuyer?act.cc:act.pc).get(c.id)),0);
-        const prices=gc.map(c=>Number(isBuyer?c.price_per_call:c.cost_per_call)||0).filter(Boolean);
+        const prices=gc.map(c=>priceOf(c,isBuyer).v).filter(Boolean);
         const range=prices.length?(Math.min(...prices)===Math.max(...prices)?f2(prices[0]):`${f2(Math.min(...prices))}–${f2(Math.max(...prices))}`):"—";
         return <div key={id}>
           <div onClick={()=>{setOpenCo(open?null:ck);setOpenCamp(null);}}
@@ -14105,7 +15105,7 @@ function PricingView({clients,publishers,clientCampaigns,publisherCampaigns,camp
             <span style={{...mono,fontSize:12.5,fontWeight:700,whiteSpace:"nowrap"}}>{range}</span>
           </div>
           {open&&gc.sort((a,b)=>String(a.lead_type||a.name).localeCompare(String(b.lead_type||b.name))).map(c=>{
-            const price=Number(isBuyer?c.price_per_call:c.cost_per_call)||0;
+            const pi=priceOf(c,isBuyer);const price=pi.v;
             const links=(isBuyer?linksByCc:linksByPc).get(c.id)||[];
             const cOpen=openCamp===c.id;
             const d7c=perDay((isBuyer?act.cc:act.pc).get(c.id));
@@ -14119,6 +15119,7 @@ function PricingView({clients,publishers,clientCampaigns,publisherCampaigns,camp
                 {!t&&d7c>0&&<span style={{fontSize:10,color:C.dim}}>{d7c}/day</span>}
                 {links.length===0&&price>0&&<span style={{fontSize:10,color:C.amber,whiteSpace:"nowrap"}}>{isBuyer?`not connected · can pay to ${f2(price*(1-TARGET))}`:`not connected · needs RPC ${f2(price/(1-TARGET))}+`}</span>}
                 {links.length>0&&<span style={{fontSize:10,color:C.dim}}>{links.length} conn</span>}
+                {priceTag(pi,true)}
                 <span style={{...mono,fontSize:12.5,fontWeight:800,whiteSpace:"nowrap"}}>{f2(price)}<span style={{fontSize:10.5,color:C.sub,fontWeight:600}}>{fmtDur(c.duration_seconds)}</span></span>
               </div>
               {cOpen&&<div style={{padding:"0 12px 6px 38px"}}>
@@ -14132,35 +15133,456 @@ function PricingView({clients,publishers,clientCampaigns,publisherCampaigns,camp
     </div>;
   };
 
+  // ── By Campaign: one row per CallGrid campaign in the selected vertical ──
+  const NOCG="(not mapped to a CallGrid campaign)";
+  const cgGroups=React.useMemo(()=>{
+    const m=new Map();
+    const g=k=>{let o=m.get(k);if(!o){o={name:k,b:[],p:[]};m.set(k,o);}return o;};
+    for(const c of vCcs)g(c.callgrid_campaign_name||NOCG).b.push(c);
+    for(const p of vPcs)g(p.callgrid_campaign_name||NOCG).p.push(p);
+    const rows=[...m.values()].map(o=>{
+      const a=o.name===NOCG?null:act.cg.get(o.name);
+      return {...o,calls:a?.calls||0,d7:perDay(a),rtb:/\brtb\b/i.test(o.name)};
+    });
+    // busiest first; campaigns with no calls in 30 days go to the idle group
+    rows.sort((x,y)=>y.d7-x.d7||y.calls-x.calls||x.name.localeCompare(y.name));
+    // while call history is still loading, nothing can be called idle yet
+    if(callsLoading)return {live:rows,idle:[]};
+    return {live:rows.filter(r=>r.calls>0),idle:rows.filter(r=>!r.calls)};
+  },[vCcs,vPcs,act,callsLoading]);
+  // ── Buyers and prices: for one vertical and one duration qualifier, who
+  // pays what, and what we could pay a publisher to be on each of them.
+  // Built to answer "what price at :30 gets him on a few more buyers?" ──
+  const boardView=()=>{
+    const cName=id=>clients.find(x=>x.id===id)?.name||"?";
+    const pName=id=>publishers.find(x=>x.id===id)?.name||"?";
+    // Duration qualifier: CallGrid's own billable duration when the hourly
+    // settings sync has it (it is what actually decides a billable call),
+    // else the dashboard setup value, else a "30s" style number in the name.
+    const dnum=v=>{const d=String(v??"").replace(/[^0-9]/g,"");return d===""?null:Number(d);};
+    const qualOf=c=>{
+      const cg=dnum(c?.cg_billable_duration),cfg=dnum(c?.duration_seconds);
+      if(cg!=null)return {d:cg,src:"CallGrid",mismatch:cfg!=null&&cfg!==cg?cfg:null};
+      if(cfg!=null)return {d:cfg,src:"dashboard setup",mismatch:null};
+      const mm=/(?:^|[^0-9])(\d{1,3})\s*s(?:ec)?\b/i.exec(`${c?.name||""} ${c?.callgrid_campaign_name||""}`);
+      return mm?{d:Number(mm[1]),src:"the campaign name",mismatch:null}:{d:null,src:null,mismatch:null};};
+    const durOf=c=>qualOf(c).d;
+    const durLbl=d=>d==null?"not set":d===0?":0 (on connect)":`:${d}`;
+    const stList=v=>String(v||"").split(/[,\s]+/).map(x=>x.trim()).filter(Boolean);
+    // What the buyer pays: for fixed-price campaigns CallGrid's destination
+    // rate is what is actually billed (checked Dec 2: where the dashboard
+    // setup rate differed, real revenue per call matched CallGrid), so it
+    // wins here and the difference is flagged. RTB keeps the 30-day average.
+    const buyerPrice=c=>{const pi=priceOf(c,true);const cg=Number(c?.cg_dest_rate);
+      if(!pi.rtb&&isFinite(cg)&&cg>0&&Math.abs(cg-pi.cfg)>0.01)return {...pi,v:cg,cgOver:true};
+      return pi;};
+    // Media source. Nothing in the setup records it (lead type is blank on
+    // every campaign), so it is read from the CallGrid campaign name, which is
+    // where the team already writes it ("Medicare - CTV - RTB").
+    // Inbounds is a lead type, not a media source, so it is not a bucket here.
+    // Transfers is also a lead type but is kept in this row on purpose (Adam,
+    // Dec 2). A campaign whose name states no media lands in NO_MEDIA.
+    const NO_MEDIA="No media named";
+    const mediaOf=c=>{const t=`${c?.callgrid_campaign_name||""} ${c?.name||""} ${c?.lead_type||""}`.toLowerCase();
+      if(/linear/.test(t))return "Linear TV";
+      if(/\bctv\b|streaming|\bott\b/.test(t))return "CTV";
+      if(/transfer|\bxfer/.test(t))return "Transfers";
+      if(/long\s*form/.test(t))return "AI Long Form";
+      if(/social|facebook|\bfb\b/.test(t))return "Social";
+      if(/radio|audio|podcast/.test(t))return "Audio";
+      return NO_MEDIA;};
+    const MEDIA_ORDER=["CTV","Linear TV","Transfers","AI Long Form","Social","Audio",NO_MEDIA];
+    const mediaCol={"CTV":C.teal||C.accent,"Linear TV":C.purple||C.accent,"Transfers":C.amber,"AI Long Form":C.orange||C.accent,"Social":C.accent,"Audio":C.accent,[NO_MEDIA]:C.dim};
+    const win=brdWin==="14"?14:7;
+    const winKey=win===14?"b14":"b7";
+    const r1=x=>Math.round(x*10)/10;
+    const winBill=ccId=>{let n=0;const m2=recent.byCc.get(ccId);if(m2)for(const o of m2.values())n+=o[winKey];return n;};
+    const allRaw=vCcs.map(c=>{const pi=buyerPrice(c);const a2=act.cc.get(c.id);const q=qualOf(c);const wb=winBill(c.id);
+      return {key:String(c.id),c,client:cName(c.client_id),clientId:c.client_id,label:c.lead_type||c.name||"",media:mediaOf(c),kind:pi.rtb?"rtb":"fixed",
+        dur:q.d,q,pi,rpc:pi.v>0?pi.v:null,perDay:r1(wb/win),winBill:wb,bill30:a2?.bill||0,
+        cap:dnum(c.cg_daily_cap),states:stList(c.cg_states),statesN:stList(c.cg_states).length,paused:String(c.cg_status||"").toLowerCase()==="paused"};});
+    const idleN=allRaw.filter(r=>!r.bill30).length;
+    const live=brdLive?allRaw.filter(r=>r.bill30>0):allRaw;
+    const mediaCounts=new Map();for(const r of live)mediaCounts.set(r.media,(mediaCounts.get(r.media)||0)+1);
+    const medias=MEDIA_ORDER.filter(x=>mediaCounts.has(x));
+    const selMedia=brdMedia==="all"||mediaCounts.has(brdMedia)?brdMedia:"all";
+    const byMedia=selMedia==="all"?live:live.filter(r=>r.media===selMedia);
+    const kindCounts={rtb:byMedia.filter(r=>r.kind==="rtb").length,fixed:byMedia.filter(r=>r.kind==="fixed").length};
+    const selKind=brdKind==="rtb"||brdKind==="fixed"?brdKind:"all";
+    const all=selKind==="all"?byMedia:byMedia.filter(r=>r.kind===selKind);
+    const durCounts=new Map();for(const r of all){const k=r.dur==null?"none":String(r.dur);durCounts.set(k,(durCounts.get(k)||0)+1);}
+    const durKeys=[...durCounts.keys()].sort((x,y)=>(x==="none"?1e9:+x)-(y==="none"?1e9:+y));
+    const selDur=brdDur==="all"||durCounts.has(brdDur)?brdDur:"all";
+    const mNum=Number(brdMargin);const m=isFinite(mNum)&&brdMargin!==""&&mNum>=0&&mNum<95?mNum/100:TARGET;
+    const pNum=Number(brdPrice);const price=brdPrice!==""&&isFinite(pNum)&&pNum>0?pNum:null;
+    const pcSel=vPcs.find(x=>String(x.id)===String(brdPub))||null;
+    const onNow=new Set((pcSel?linksByPc.get(pcSel.id)||[]:[]).map(String));
+    const pubDur=durOf(pcSel);
+    const rows=all.filter(r=>{
+      if(selDur==="all")return true;
+      if(selDur==="none")return r.dur==null;
+      return r.dur===+selDur||(brdShorter&&r.dur!=null&&r.dur<+selDur);
+    }).map(r=>{
+      const maxPay=r.rpc!=null?Math.floor(r.rpc*(1-m)*100+1e-6)/100:null;
+      const marginAt=price!=null&&r.rpc!=null?(r.rpc-price)/r.rpc:null;
+      const fits=price!=null&&maxPay!=null&&price<=maxPay+1e-9;
+      return {...r,maxPay,marginAt,fits,cut:price!=null&&maxPay!=null&&!fits?price-maxPay:null,on:onNow.has(r.key),
+        late:pubDur!=null&&r.dur!=null&&r.dur>pubDur};
+    }).sort((x,y)=>(y.rpc||0)-(x.rpc||0)||y.perDay-x.perDay);
+    const priced=rows.filter(r=>r.maxPay!=null);
+    const buyersOf=list=>new Set(list.map(r=>r.clientId));
+    const totalBuyers=buyersOf(priced).size;
+    // price ladder: each price at which at least one more buyer clears the margin
+    const ladder=[];{
+      const seen=new Set();const sorted=priced.slice().sort((x,y)=>y.maxPay-x.maxPay);
+      let i=0;while(i<sorted.length){const at=sorted[i].maxPay;const added=[];
+        while(i<sorted.length&&Math.abs(sorted[i].maxPay-at)<0.005){const r=sorted[i];if(!seen.has(r.clientId)){seen.add(r.clientId);added.push(r.client);}i++;}
+        if(added.length)ladder.push({price:at,added,total:seen.size});}
+    }
+    const fitNow=price!=null?buyersOf(priced.filter(r=>r.fits)).size:null;
+    const nextSteps=price!=null?ladder.filter(st=>st.price<price-1e-9).slice(0,5):ladder.slice(0,6);
+    // daily billable volume for the rows shown, from the buyer side and from the publisher side
+    const md=x=>{const [,mo,dd]=x.split("-");return `${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+mo-1]} ${+dd}`;};
+    const volRange=`${md(win===14?recent.from14:recent.from7)} to ${md(recent.to)}`;
+    const volTotal=rows.reduce((t,r)=>t+r.winBill,0);
+    const volBuyers=(()=>{const g=new Map();for(const r of rows){let o=g.get(r.clientId);if(!o){o={name:r.client,n:0,k:0};g.set(r.clientId,o);}o.n+=r.winBill;o.k++;}
+      return [...g.values()].map(o=>({name:o.name,n:o.n,sub:o.k>1?`${o.k} campaigns`:""})).sort((x,y)=>y.n-x.n||x.name.localeCompare(y.name));})();
+    const volPubs=(()=>{const g=new Map();
+      for(const r of rows){const m2=recent.byCc.get(r.c.id);if(!m2)continue;
+        for(const [pk,o] of m2){if(!o[winKey])continue;
+          const pc2=pk==="none"?null:publisherCampaigns.find(x=>String(x.id)===pk);
+          const nm=pk==="none"?"(no publisher on the call)":pc2?pName(pc2.publisher_id):"(publisher campaign removed)";
+          let e=g.get(nm);if(!e){e={name:nm,n:0,set:new Set()};g.set(nm,e);}e.n+=o[winKey];e.set.add(pk);}}
+      return [...g.values()].map(e=>({name:e.name,n:e.n,sub:e.set.size>1?`${e.set.size} campaigns`:""})).sort((x,y)=>y.n-x.n||x.name.localeCompare(y.name));})();
+    const volMax=Math.max(1,...volBuyers.map(x=>x.n),...volPubs.map(x=>x.n));
+    const pctTxt=`${Math.round(m*1000)/10}%`;
+    const chip=(on,label,onClick,title)=><button key={label} onClick={onClick} title={title||""} style={{background:on?C.accent:"transparent",color:on?C.accentFg:C.sub,border:`1px solid ${on?C.accent:C.border}`,borderRadius:16,padding:"4px 12px",fontSize:12,fontWeight:700,cursor:"pointer",whiteSpace:"nowrap"}}>{label}</button>;
+    const usd=n=>n==null?"-":`$${n.toFixed(2)}`;
+    const pickPub=id=>{
+      setBrdPub(id);
+      const pc2=vPcs.find(x=>String(x.id)===String(id));
+      if(!pc2)return;
+      const v=priceOf(pc2,false).v;if(v>0)setBrdPrice(String(Math.round(v*100)/100));
+      const d=durOf(pc2);if(d!=null&&durCounts.has(String(d)))setBrdDur(String(d));
+      const md2=mediaOf(pc2);if(md2!==NO_MEDIA&&mediaCounts.has(md2))setBrdMedia(md2);
+    };
+    const cols=[
+      {key:"client",label:"Buyer",render:(v,r)=><span style={{display:"inline-flex",alignItems:"center"}} title={price==null?"":r.fits?`Clears ${pctTxt} at ${usd(price)}`:r.maxPay==null?"No rate set":`Needs ${usd(r.maxPay)} or less to clear ${pctTxt}`}>
+        <span style={{display:"inline-block",width:4,height:30,borderRadius:2,background:price==null||r.maxPay==null?C.border:r.fits?C.green:r.marginAt!=null&&r.marginAt>=FLOOR?C.amber:C.red,marginRight:8,flexShrink:0}}/>
+        <span><span style={{fontWeight:700}}>{v}</span>{r.paused&&<span style={{marginLeft:6,fontSize:9.5,fontWeight:800,color:C.amber,border:`1px solid ${C.amber}`,borderRadius:4,padding:"0 5px"}} title="Paused in CallGrid">PAUSED</span>}{r.on&&<span style={{marginLeft:6,fontSize:9.5,fontWeight:800,color:C.accent,border:`1px solid ${C.accent}`,borderRadius:4,padding:"0 5px"}}>ON NOW</span>}
+          <div style={{fontSize:10.5,color:C.sub}}>{r.label}</div></span></span>,exportValue:r=>r.label&&r.label!==r.client?`${r.client} | ${r.label}`:r.client},
+      {key:"media",label:"Media",render:(v,r)=><span style={{fontSize:10.5,fontWeight:700,color:mediaCol[v]||C.sub,border:`1px solid ${mediaCol[v]||C.border}`,borderRadius:4,padding:"1px 6px",whiteSpace:"nowrap"}}>{v}{r.kind==="rtb"?" · RTB":""}</span>,exportValue:r=>r.media+(r.kind==="rtb"?" RTB":" fixed")},
+      {key:"dur",label:"Qualifier",right:true,render:(v,r)=>{
+        const why=[r.q.src?`From ${r.q.src}.`:"No qualifier on file.",
+          r.q.mismatch!=null?`Dashboard setup says :${r.q.mismatch} but CallGrid bills at :${v}. CallGrid is what counts.`:"",
+          r.late?`This buyer pays at ${durLbl(v)} but the publisher is paid at ${durLbl(pubDur)}: calls ending in between cost us with no revenue.`:"",
+          v!=null&&v>600?"Unusually long. Check this setting in CallGrid.":""].filter(Boolean).join(" ");
+        const warn=r.late||r.q.mismatch!=null||(v!=null&&v>600);
+        return <span style={{...mono,color:warn?C.amber:v==null?C.dim:C.text,whiteSpace:"nowrap"}} title={why}>{durLbl(v)}{warn?" ⚠":""}</span>;},exportValue:r=>r.dur??""},
+      {key:"rpc",label:"Pays us",right:true,render:(v,r)=><span style={{whiteSpace:"nowrap"}}><span style={{...mono,fontWeight:800,fontSize:13}}>{usd(v)}</span>{r.pi.cgOver
+          ?<span style={{fontSize:9.5,color:C.amber,marginLeft:4}} title={`CallGrid bills this buyer ${usd(v)} a call. The dashboard setup rate is ${r.pi.cfg>0?usd(r.pi.cfg):"blank"} and should be updated in Configuration.`}>⚠ setup says {r.pi.cfg>0?usd(r.pi.cfg):"none"}</span>
+          :priceTag(r.pi,true)}</span>,exportValue:r=>r.rpc==null?"":Math.round(r.rpc*100)/100},
+      {key:"maxPay",label:`Most we can pay at ${pctTxt}`,right:true,render:v=><span style={{...mono,color:C.sub}}>{usd(v)}</span>,exportValue:r=>r.maxPay??""},
+      ...(price!=null?[
+        {key:"marginAt",label:`Margin at ${usd(price)}`,right:true,render:v=>v==null?<span style={{color:C.dim}}>-</span>:mChip(v),exportValue:r=>r.marginAt==null?"":Math.round(r.marginAt*1000)/10},
+        {key:"cut",label:"To get on",right:true,render:(v,r)=>r.maxPay==null?<span style={{color:C.dim}}>-</span>:r.fits?<span style={{color:C.green,fontWeight:700,fontSize:11.5}}>✓ fits</span>
+          :<span style={{...mono,fontSize:11.5,color:C.amber,whiteSpace:"nowrap"}}>{usd(r.maxPay)} <span style={{color:C.dim}}>(-{usd(v)})</span></span>,exportValue:r=>r.fits?"fits":(r.maxPay??"")},
+      ]:[]),
+      {key:"perDay",label:`Billable / day (${win}d)`,right:true,render:(v,r)=><span style={{...mono,color:r.bill30?C.text:C.dim}} title={`${r.winBill} billable calls over the last ${win} complete days; ${r.bill30} in the last 30 days`}>{r.bill30?v.toFixed(1):"idle"}</span>,exportValue:r=>r.perDay},
+      {key:"cap",label:"Daily cap",right:true,render:(v,r)=>v==null?<span style={{color:C.dim}}>-</span>
+        :<span style={{...mono,color:r.perDay>=v*0.9?C.amber:C.text}} title={r.perDay>=v*0.9?"Running at or near its CallGrid daily cap on an average day, so there may be little room for more":"CallGrid daily cap"}>{v}</span>,exportValue:r=>r.cap??""},
+      {key:"statesN",label:"States",right:true,render:(v,r)=>r.states.length?<span style={{...mono,cursor:"help"}} title={r.states.join(", ")}>{r.states.length}</span>:<span style={{color:C.dim}} title="No state list in CallGrid for this buyer">-</span>,exportValue:r=>r.states.join(", ")},
+    ];
+    const lbl={fontSize:10.5,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.06em",marginRight:4};
+    return <div>
+      <div style={{...card,marginBottom:12,padding:"12px 14px"}}>
+        <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap",marginBottom:8}}>
+          <span style={lbl}>Media</span>
+          {chip(selMedia==="all",`All (${live.length})`,()=>setBrdMedia("all"))}
+          {medias.map(x=>chip(selMedia===x,`${x} (${mediaCounts.get(x)})`,()=>setBrdMedia(x),"Read from the CallGrid campaign name"))}
+          <span style={{...lbl,marginLeft:14}}>Pricing</span>
+          {chip(selKind==="all","All",()=>setBrdKind("all"))}
+          {chip(selKind==="rtb",`RTB (${kindCounts.rtb})`,()=>setBrdKind("rtb"),"Buyers who bid per call; price shown is their 30-day average")}
+          {chip(selKind==="fixed",`Fixed price (${kindCounts.fixed})`,()=>setBrdKind("fixed"),"Buyers on a set rate")}
+        </div>
+        <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap",marginBottom:8}}>
+          <span style={lbl}>Buyer pays at</span>
+          {chip(selDur==="all",`All (${all.length})`,()=>setBrdDur("all"))}
+          {durKeys.map(k=>chip(selDur===k,`${k==="none"?"not set":":"+k} (${durCounts.get(k)})`,()=>setBrdDur(k)))}
+          {selDur!=="all"&&selDur!=="none"&&<label style={{fontSize:11,color:C.sub,marginLeft:6,cursor:"pointer",display:"inline-flex",alignItems:"center",gap:4}} title="Buyers who pay sooner than this are also safe for a publisher paid at this qualifier">
+            <input type="checkbox" checked={!!brdShorter} onChange={e=>setBrdShorter(e.target.checked)}/> include shorter</label>}
+          <span style={{marginLeft:"auto",display:"inline-flex",alignItems:"center",gap:6}} title="How many complete days the daily billable averages cover. Today is left out because it is still filling.">
+            <span style={lbl}>Daily average over</span>
+            {chip(win===7,"7 days",()=>setBrdWin("7"))}{chip(win===14,"14 days",()=>setBrdWin("14"))}
+          </span>
+          <label style={{fontSize:11,color:C.sub,cursor:"pointer",display:"inline-flex",alignItems:"center",gap:4}} title="Hide buyer campaigns with no billable calls in the last 30 days">
+            <input type="checkbox" checked={!!brdLive} onChange={e=>setBrdLive(e.target.checked)}/> only buyers taking calls{brdLive&&idleN?` (${idleN} idle hidden)`:""}</label>
+        </div>
+        <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+          <span style={lbl}>Publisher</span>
+          <select value={pcSel?String(pcSel.id):""} onChange={e=>pickPub(e.target.value)} style={{...inS,fontSize:11.5,maxWidth:330}} title="Optional. Fills his current price and qualifier and marks the buyers he is already on">
+            <option value="">Pick a publisher campaign (optional)</option>
+            {vPcs.slice().sort((x,y)=>pName(x.publisher_id).localeCompare(pName(y.publisher_id))).map(x=>{const pi=priceOf(x,false);
+              return <option key={x.id} value={String(x.id)}>{pName(x.publisher_id)} · {x.lead_type||x.name} · {pi.v>0?`$${pi.v.toFixed(2)}`:"no rate"}{fmtDur(x.duration_seconds)}</option>;})}
+          </select>
+          <label style={{fontSize:11.5,color:C.sub}}>We pay $ <input value={brdPrice} onChange={e=>setBrdPrice(e.target.value)} placeholder="e.g. 22" style={{...inS,width:70}}/></label>
+          <label style={{fontSize:11.5,color:C.sub}}>Keep at least <input value={brdMargin} onChange={e=>setBrdMargin(e.target.value)} style={{...inS,width:46}}/> %</label>
+          {[["20",TARGET],["15",FLOOR]].map(([t])=><button key={t} onClick={()=>setBrdMargin(t)} style={{background:"none",border:"none",color:brdMargin===t?C.accent:C.dim,cursor:"pointer",fontSize:11,fontWeight:700,padding:0}}>{t}%</button>)}
+          {(brdPrice||brdPub)&&<button onClick={()=>{setBrdPrice("");setBrdPub("");}} style={{background:"none",border:"none",color:C.dim,cursor:"pointer",fontSize:10.5}}>clear</button>}
+        </div>
+      </div>
+
+      {priced.length>0&&<div style={{...card,marginBottom:12,padding:"12px 14px",borderLeft:`4px solid ${C.accent}`}}>
+        {price!=null
+          ?<div style={{fontSize:13.5,color:C.text,marginBottom:nextSteps.length?8:0}}>At <b style={mono}>{usd(price)}</b> a call, <b>{fitNow}</b> of <b>{totalBuyers}</b> buyer{totalBuyers===1?"":"s"} {selMedia==="all"?"":selMedia===NO_MEDIA?"with no media named ":`${selMedia} `}{selDur==="all"?"in this vertical":`at ${selDur==="none"?"no qualifier on file":":"+selDur}${brdShorter&&selDur!=="none"?" or shorter":""}`} clear {pctTxt}.{nextSteps.length?" To get on more:":fitNow===totalBuyers?" That is all of them.":""}</div>
+          :<div style={{fontSize:13.5,color:C.text,marginBottom:8}}><b>{totalBuyers}</b> buyer{totalBuyers===1?"":"s"} with a rate here. What we can pay a publisher and still keep {pctTxt}:</div>}
+        {nextSteps.length>0&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+          {nextSteps.map(st=><button key={st.price} onClick={()=>setBrdPrice(String(st.price))} title="Click to test this price" style={{background:C.bg,border:`1px solid ${C.border}`,borderRadius:8,padding:"7px 11px",cursor:"pointer",textAlign:"left",maxWidth:260}}>
+            <div style={{...mono,fontSize:14,fontWeight:800,color:C.text}}>{usd(st.price)}{price!=null&&<span style={{fontSize:11,fontWeight:600,color:C.amber,marginLeft:6}}>-{usd(price-st.price)}</span>}</div>
+            <div style={{fontSize:11,color:C.sub}}>{st.total} buyer{st.total===1?"":"s"} · adds {st.added.slice(0,3).join(", ")}{st.added.length>3?` +${st.added.length-3}`:""}</div>
+          </button>)}
+        </div>}
+      </div>}
+
+      <div style={card}>
+        <Table cols={cols.filter(c2=>!c2.hidden)} rows={rows} emptyMsg="No active buyer campaigns match these filters." exportName={`Pricing_buyers_${sel}_${selMedia==="all"?"all_media":selMedia.replace(/\s+/g,"_")}_${selDur==="all"?"all":selDur==="none"?"no_qualifier":selDur+"s"}`}/>
+        {rows.length>0&&<div style={{display:"flex",justifyContent:"flex-end",gap:18,alignItems:"baseline",borderTop:`2px solid ${C.border}`,marginTop:6,paddingTop:8,flexWrap:"wrap"}}>
+          <span style={{fontSize:11.5,color:C.sub}}>Total for the {rows.length} campaign{rows.length===1?"":"s"} shown ({buyersOf(rows).size} buyer{buyersOf(rows).size===1?"":"s"})</span>
+          <span style={{...mono,fontSize:15,fontWeight:800,color:C.text}}>{r1(volTotal/win).toFixed(1)}</span>
+          <span style={{fontSize:11.5,color:C.sub}}>billable a day · {volTotal.toLocaleString()} over {win} days ({volRange})</span>
+        </div>}
+        <div style={{fontSize:10.5,color:C.dim,marginTop:8,lineHeight:1.5}}>
+          One row per active buyer campaign in {sel||"this vertical"}. "Pays us" is the rate CallGrid bills for fixed-price buyers (flagged where the dashboard setup rate differs), or for RTB campaigns the 30-day actual average per billable call.
+          The qualifier is CallGrid's billable duration where the settings sync has it, otherwise the dashboard setup value or the campaign name; hover it to see which.
+          "Most we can pay" is that rate less the margin to keep. Daily cap and states come from CallGrid and are blank where CallGrid has none. Buyers are counted once even with several campaigns. Scratch only: nothing here is saved or changes a rate.
+        </div>
+      </div>
+
+      {volTotal>0&&<div style={{marginTop:14}}>
+        <div style={{fontSize:12,fontWeight:700,color:C.accent,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:6}}>Average daily billables, last {win} days <span style={{color:C.dim,fontWeight:600,textTransform:"none",letterSpacing:0}}>({volRange}, today not counted)</span></div>
+        <div style={{display:"flex",gap:16,flexWrap:"wrap",alignItems:"flex-start"}}>
+          {[["By buyer",volBuyers,"buyer"],["By publisher sending to these buyers",volPubs,"publisher"]].map(([title,list,word])=><div key={title} style={{...card,flex:1,minWidth:320}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:6}}>
+              <span style={{fontSize:11,fontWeight:700,color:C.sub,textTransform:"uppercase"}}>{title}</span>
+              <button onClick={()=>exportToCSV(`Pricing_daily_billables_by_${word}_${sel}_${win}d`,[...list,{name:"Total",n:volTotal,sub:""}],[
+                {label:word==="buyer"?"Buyer":"Publisher",getValue:x=>x.name},{label:"Campaigns",getValue:x=>x.sub},
+                {label:`Billable per day (${win}d)`,getValue:x=>r1(x.n/win)},{label:`Billable over ${win} days`,getValue:x=>x.n},
+                {label:"Share",getValue:x=>volTotal?Math.round(x.n/volTotal*1000)/10:""}])}
+                style={{background:"none",border:`1px solid ${C.border}`,borderRadius:5,color:C.dim,cursor:"pointer",fontSize:10,padding:"2px 8px"}}>⬇ Excel</button>
+            </div>
+            <div style={{display:"flex",fontSize:10,color:C.sub,textTransform:"uppercase",fontWeight:700,padding:"0 0 4px",borderBottom:`1px solid ${C.border}`}}>
+              <span style={{flex:1}}>{word}</span><span style={{width:74,textAlign:"right"}}>Per day</span><span style={{width:64,textAlign:"right"}}>{win} days</span><span style={{width:54,textAlign:"right"}}>Share</span>
+            </div>
+            {list.map(x=><div key={x.name} style={{display:"flex",alignItems:"center",padding:"5px 0",borderBottom:`1px solid ${C.border}`,fontSize:12.5}}>
+              <span style={{flex:1,minWidth:0}}>
+                <span style={{fontWeight:700,color:x.n?C.text:C.dim}}>{x.name}</span>
+                {x.sub?<span style={{fontSize:10.5,color:C.dim,marginLeft:6}}>{x.sub}</span>:null}
+                <div style={{height:3,background:"rgba(255,255,255,0.06)",borderRadius:2,marginTop:3}}><div style={{height:3,width:`${volTotal?Math.max(1,x.n/volMax*100):0}%`,background:C.accent,borderRadius:2}}/></div>
+              </span>
+              <span style={{...mono,width:74,textAlign:"right",fontWeight:700,color:x.n?C.text:C.dim}}>{r1(x.n/win).toFixed(1)}</span>
+              <span style={{...mono,width:64,textAlign:"right",color:C.sub}}>{x.n.toLocaleString()}</span>
+              <span style={{...mono,width:54,textAlign:"right",color:C.sub}}>{volTotal?`${(x.n/volTotal*100).toFixed(0)}%`:"-"}</span>
+            </div>)}
+            <div style={{display:"flex",alignItems:"center",padding:"7px 0 0",fontSize:13,borderTop:`2px solid ${C.border}`}}>
+              <span style={{flex:1,fontWeight:800}}>Total · {list.length} {word}{list.length===1?"":"s"}</span>
+              <span style={{...mono,width:74,textAlign:"right",fontWeight:800}}>{r1(volTotal/win).toFixed(1)}</span>
+              <span style={{...mono,width:64,textAlign:"right",fontWeight:700}}>{volTotal.toLocaleString()}</span>
+              <span style={{...mono,width:54,textAlign:"right",color:C.sub}}>100%</span>
+            </div>
+          </div>)}
+        </div>
+        <div style={{fontSize:10.5,color:C.dim,marginTop:6}}>Both lists cover the same calls: billable calls that went to the buyer campaigns shown above, so the two totals are equal. Change the vertical, qualifier or filters above and they follow. Averages divide by {win} calendar days, weekends included.</div>
+      </div>}
+    </div>;
+  };
+  const campaignList=()=>{
+    const cName=id=>clients.find(x=>x.id===id)?.name||"?";
+    const pName=id=>publishers.find(x=>x.id===id)?.name||"?";
+    const cgRow=g=>{
+      const open=openCg===g.name;
+      const bPrices=g.b.map(c=>priceOf(c,true).v).filter(Boolean);
+      const range=bPrices.length?(Math.min(...bPrices)===Math.max(...bPrices)?f2(bPrices[0]):`${f2(Math.min(...bPrices))}–${f2(Math.max(...bPrices))}`):"—";
+      const nB=new Set(g.b.map(c=>c.client_id)).size,nP=new Set(g.p.map(p=>p.publisher_id)).size;
+      const anyGap=[...g.b.map(c=>priceOf(c,true)),...g.p.map(p=>priceOf(p,false))].some(x=>x.gap);
+      return <div key={g.name}>
+        <div onClick={()=>{setOpenCg(open?null:g.name);setOpenCamp(null);}}
+          style={{display:"flex",alignItems:"center",gap:10,padding:"10px 12px",borderBottom:`1px solid ${C.border}`,cursor:"pointer",background:open?"rgba(255,255,255,0.03)":"transparent"}}>
+          <span style={{color:C.accent,fontSize:11}}>{open?"▾":"▸"}</span>
+          <span style={{fontSize:13.5,fontWeight:700,flex:1,minWidth:0,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{g.name}</span>
+          {g.rtb&&<span title="Real-time bidding: prices move per call; shown as 30-day actual averages" style={{fontSize:9.5,fontWeight:800,color:C.purple,border:`1px solid ${C.purple}`,borderRadius:4,padding:"0 5px"}}>RTB</span>}
+          {anyGap&&<span title="At least one configured rate here is more than 15% away from what CallGrid actually billed" style={{fontSize:11,color:C.amber}}>⚠</span>}
+          <span style={{fontSize:10.5,color:C.dim,whiteSpace:"nowrap"}}>{nB} buyer{nB===1?"":"s"} · {nP} pub{nP===1?"":"s"}{g.d7?` · ${g.d7}/day`:""}</span>
+          <span style={{...mono,fontSize:12.5,fontWeight:700,whiteSpace:"nowrap"}} title={g.rtb?"Buyer RPC range, RTB buyers at their 30-day averages":"Buyer RPC range"}>{range}</span>
+        </div>
+        {open&&<div style={{background:"rgba(255,255,255,0.015)",borderBottom:`1px solid ${C.border}`}}>
+          <div style={{padding:"8px 12px 4px 30px",fontSize:10,fontWeight:800,color:C.sub,letterSpacing:"0.05em"}}>BUYERS <span style={{fontWeight:600,color:C.dim}}>RPC (pays us)</span></div>
+          {g.b.length===0&&<div style={{padding:"4px 30px 8px",fontSize:11.5,color:C.dim}}>No buyers configured on this campaign.</div>}
+          {[...g.b].sort((x,y)=>priceOf(y,true).v-priceOf(x,true).v||cName(x.client_id).localeCompare(cName(y.client_id))||(act.cc.get(y.id)?.calls||0)-(act.cc.get(x.id)?.calls||0)).map(c=>{
+            const pi=priceOf(c,true);const cOpen=openCamp===c.id;
+            // inside a campaign, only connections to publishers on the SAME
+            // CallGrid campaign; links elsewhere are counted, shown in By Company
+            const allLinks=linksByCc.get(c.id)||[];
+            const links=allLinks.filter(oid=>{const o=publisherCampaigns.find(x=>x.id===oid);return o&&(o.callgrid_campaign_name||NOCG)===g.name;});
+            const otherLinks=allLinks.length-links.length;
+            const d7c=perDay(act.cc.get(c.id));const t2=Number(c.daily_call_target)||0;
+            // a buyer can have more than one dashboard setup on the same
+            // CallGrid campaign; the extra ones with no calls are marked, not hidden
+            const sameBuyer=g.b.filter(x=>x.client_id===c.client_id);
+            const extraIdle=sameBuyer.length>1&&!(act.cc.get(c.id)?.calls)&&sameBuyer.some(x=>x.id!==c.id&&act.cc.get(x.id)?.calls);
+            const sub=(c.lead_type||c.name)!==g.name?(c.lead_type||c.name):"";
+            return <div key={c.id} style={extraIdle?{opacity:0.55}:undefined}>
+              <div onClick={()=>links.length&&setOpenCamp(cOpen?null:c.id)}
+                style={{display:"flex",alignItems:"center",gap:8,padding:"7px 12px 7px 30px",borderBottom:`1px solid ${C.border}66`,cursor:links.length?"pointer":"default"}}>
+                <span style={{color:links.length?C.accent:C.dim,fontSize:10}}>{links.length?(cOpen?"▾":"▸"):"·"}</span>
+                <span style={{fontSize:12.5,fontWeight:700,flex:1,minWidth:0,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{cName(c.client_id)}{sub&&<span style={{fontWeight:400,color:C.sub}}> · {sub}</span>}{extraIdle&&<span style={{fontWeight:400,fontSize:10,color:C.dim}} title="This buyer has another setup on this CallGrid campaign that carries the traffic. This one has had no calls in 30 days; it may be a leftover to clean up in Configuration."> · extra setup, no calls 30d</span>}</span>
+                {t2>0&&<span style={{fontSize:10,color:d7c>=t2*0.9?C.green:d7c>=t2*0.5?C.amber:C.red,whiteSpace:"nowrap"}}>{d7c}/{t2} per day</span>}
+                {!t2&&d7c>0&&<span style={{fontSize:10,color:C.dim}}>{d7c}/day</span>}
+                {links.length>0&&<span style={{fontSize:10,color:C.dim}}>{links.length} conn</span>}
+                {links.length===0&&pi.v>0&&<span style={{fontSize:10,color:C.amber,whiteSpace:"nowrap"}}>{otherLinks?"no connections on this campaign":"not connected"} · can pay to {f2(pi.v*(1-TARGET))}</span>}
+                {priceTag(pi,true)}
+                <span style={{...mono,fontSize:12.5,fontWeight:800,whiteSpace:"nowrap"}}>{f2(pi.v)}<span style={{fontSize:10.5,color:C.sub,fontWeight:600}}>{fmtDur(c.duration_seconds)}</span></span>
+              </div>
+              {cOpen&&<div style={{padding:"0 12px 6px 38px"}}>
+                {links.map(oid=>{const other=publisherCampaigns.find(x=>x.id===oid);return other?connRow(c,other,true):null;})}
+                {otherLinks>0&&<div style={{fontSize:10.5,color:C.dim,padding:"6px 10px"}}>+{otherLinks} connection{otherLinks===1?"":"s"} to publishers on other CallGrid campaigns (see By Company).</div>}
+              </div>}
+            </div>;})}
+          <div style={{padding:"10px 12px 4px 30px",fontSize:10,fontWeight:800,color:C.sub,letterSpacing:"0.05em"}}>PUBLISHERS SENDING <span style={{fontWeight:600,color:C.dim}}>CPC (we pay)</span></div>
+          {g.p.length===0&&<div style={{padding:"4px 30px 10px",fontSize:11.5,color:C.dim}}>No publisher campaigns configured on this CallGrid campaign.</div>}
+          {g.p.length>0&&<div style={{display:"flex",flexWrap:"wrap",gap:"6px 8px",padding:"4px 12px 12px 30px"}}>
+            {[...g.p].sort((x,y)=>perDay(act.pc.get(y.id))-perDay(act.pc.get(x.id))).map(p=>{const pi=priceOf(p,false);const d=perDay(act.pc.get(p.id));
+              return <span key={p.id} style={{fontSize:11.5,border:`1px solid ${C.border}`,borderRadius:6,padding:"3px 8px",whiteSpace:"nowrap"}}>
+                <b>{pName(p.publisher_id)}</b> <span style={mono}>{f2(pi.v)}</span>{priceTag(pi,true)}{d?<span style={{color:C.dim,fontSize:10}}> · {d}/day</span>:null}
+              </span>;})}
+          </div>}
+        </div>}
+      </div>;
+    };
+    return <div style={{...card,padding:0,overflow:"hidden"}}>
+      <div style={{padding:"10px 12px",borderBottom:`2px solid ${C.border}`,display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:10}}>
+        <span style={{fontSize:12,fontWeight:800,letterSpacing:"0.04em"}}>CAMPAIGNS IN {String(sel).toUpperCase()}</span>
+        <span style={{fontSize:10.5,color:callsLoading?C.amber:C.sub}}>{callsLoading?"call history still loading: activity, RTB averages and the idle group fill in shortly":"busiest first · price = buyer RPC range · RTB at 30-day actual averages"}</span>
+      </div>
+      {cgGroups.live.length===0&&cgGroups.idle.length===0&&<div style={{padding:14,fontSize:12,color:C.dim}}>No campaigns in {sel}.</div>}
+      {cgGroups.live.map(cgRow)}
+      {cgGroups.idle.length>0&&<div>
+        <div onClick={()=>setShowIdle(!showIdle)} style={{padding:"9px 12px",fontSize:11.5,color:C.sub,cursor:"pointer",borderBottom:showIdle?`1px solid ${C.border}`:"none"}}>
+          <span style={{color:C.accent,fontSize:11}}>{showIdle?"▾":"▸"}</span> No calls in the last 30 days ({cgGroups.idle.length}) <span style={{color:C.dim,fontSize:10.5}}>old or renamed CallGrid campaigns, or not started yet</span>
+        </div>
+        {showIdle&&<div style={{opacity:0.75}}>{cgGroups.idle.map(cgRow)}</div>}
+      </div>}
+    </div>;
+  };
+
+  function exportPricing(){
+    const cName=id=>clients.find(x=>x.id===id)?.name||"?";
+    const pName=id=>publishers.find(x=>x.id===id)?.name||"?";
+    const durTxt=v=>{const d=String(v||"").replace(/[^0-9]/g,"");return d?`:${d}`:"";};
+    const bCols=[
+      {label:"Buyer",get:c=>cName(c.client_id)},
+      {label:"CallGrid campaign",get:c=>c.callgrid_campaign_name||""},
+      {label:"Campaign",key:"name"},
+      {label:"Vertical",get:c=>vertOf(c)},
+      {label:"Pricing",get:c=>isRTB(c)?"RTB":"Fixed"},
+      {label:"Configured RPC",get:c=>Number(c.price_per_call)||"",cur:true},
+      {label:"Actual avg RPC (30d)",get:c=>{const x=priceOf(c,true);return x.avg?Math.round(x.v*100)/100:"";},cur:true},
+      {label:"Low (30d)",get:c=>{const x=priceOf(c,true);return x.avg?x.lo:"";},cur:true},
+      {label:"High (30d)",get:c=>{const x=priceOf(c,true);return x.avg?x.hi:"";},cur:true},
+      {label:"Configured vs actual",get:c=>{const x=priceOf(c,true);return x.gap?"More than 15% apart":x.avg?"Within 15%":"";}},
+      {label:"Duration",get:c=>durTxt(c.duration_seconds)},
+      {label:"Billable calls (30d)",get:c=>act.cc.get(c.id)?.bill||0},
+      {label:"Per day (7d)",get:c=>perDay(act.cc.get(c.id))},
+      {label:"Revenue (30d)",get:c=>Math.round((act.cc.get(c.id)?.rev||0)*100)/100,cur:true},
+    ];
+    const pCols=[
+      {label:"Publisher",get:p=>pName(p.publisher_id)},
+      {label:"CallGrid campaign",get:p=>p.callgrid_campaign_name||""},
+      {label:"Campaign",key:"name"},
+      {label:"Vertical",get:p=>vertOf(p)},
+      {label:"Pricing",get:p=>isRTB(p)?"RTB":"Fixed"},
+      {label:"Configured CPC",get:p=>Number(p.cost_per_call)||"",cur:true},
+      {label:"Actual avg CPC (30d)",get:p=>{const x=priceOf(p,false);return x.avg?Math.round(x.v*100)/100:"";},cur:true},
+      {label:"Low (30d)",get:p=>{const x=priceOf(p,false);return x.avg?x.lo:"";},cur:true},
+      {label:"High (30d)",get:p=>{const x=priceOf(p,false);return x.avg?x.hi:"";},cur:true},
+      {label:"Configured vs actual",get:p=>{const x=priceOf(p,false);return x.gap?"More than 15% apart":x.avg?"Within 15%":"";}},
+      {label:"Duration",get:p=>durTxt(p.duration_seconds)},
+      {label:"Billable calls (30d)",get:p=>act.pc.get(p.id)?.bill||0},
+      {label:"Per day (7d)",get:p=>perDay(act.pc.get(p.id))},
+      {label:"Payout (30d)",get:p=>Math.round((act.pc.get(p.id)?.pay||0)*100)/100,cur:true},
+    ];
+    const conns=[];
+    for(const cc2 of ccs){
+      for(const pid of (linksByCc.get(cc2.id)||[])){
+        const pc2=publisherCampaigns.find(p=>p.id===pid);if(!pc2)continue;
+        const rpc=priceOf(cc2,true).v,cpc=priceOf(pc2,false).v;
+        const rm=mPct(rpc,cpc);
+        const a2=act.pair.get(`${cc2.id}|${pc2.id}`);
+        const em=a2&&a2.rev>0?mPct(a2.rev,a2.pay):null;
+        conns.push({buyer:cName(cc2.client_id),bCamp:cc2.name,pub:pName(pc2.publisher_id),pCamp:pc2.name,vertical:vertOf(cc2),
+          rpc:rpc?Math.round(rpc*100)/100:"",cpc:cpc?Math.round(cpc*100)/100:"",cgName:cc2.callgrid_campaign_name||"",rtb:isRTB(cc2)||isRTB(pc2)?"RTB (30d avg)":"Fixed",
+          rm:rm==null?"":Math.round(rm*1000)/10,em:em==null?"":Math.round(em*1000)/10,
+          bill:a2?.bill||0,d7:perDay(a2),
+          status:rm==null?"rates unknown":rm>=TARGET?"OK (20%+)":rm>=FLOOR?"Below 20% target":"BELOW 15% FLOOR",
+          fix:rm!=null&&rm<TARGET?`CPC at or under ${f2(rpc*(1-TARGET))}, or RPC at or over ${f2(cpc/(1-TARGET))}`:""});
+      }
+    }
+    const connCols=[
+      {label:"CallGrid campaign",key:"cgName"},{label:"Buyer",key:"buyer"},{label:"Buyer campaign",key:"bCamp"},{label:"Publisher",key:"pub"},{label:"Publisher campaign",key:"pCamp"},
+      {label:"Vertical",key:"vertical"},{label:"Pricing basis",key:"rtb"},{label:"RPC",key:"rpc",cur:true},{label:"CPC",key:"cpc",cur:true},
+      {label:"Rate margin %",key:"rm",type:"num"},{label:"Actual margin % (30d)",key:"em",type:"num"},
+      {label:"Billable (30d)",key:"bill"},{label:"Per day (7d)",key:"d7"},
+      {label:"Status",key:"status"},{label:"To hit 20%",key:"fix"},
+    ];
+    const rmNum=x=>typeof x.rm==="number";
+    pageExport(`Pricing_${new Date().toISOString().slice(0,10)}`,"Pricing & Margins",
+      [
+        ["Margin target","20%"],["Margin floor","15%"],
+        ["Active buyer campaigns",ccs.length],["Active publisher campaigns",pcs.length],
+        ["Connections",conns.length],
+        ["Connections below 20% target",conns.filter(x=>rmNum(x)&&x.rm<TARGET*100).length],
+        ["Connections below 15% floor",conns.filter(x=>rmNum(x)&&x.rm<FLOOR*100).length],
+        ...verts.map(([v,o])=>["  "+v+" revenue (30d)",Math.round(o.rev*100)/100,"cur"]),
+      ],
+      ["RPC is what buyers pay us per billable call; CPC is what we pay publishers. Rate margin uses configured rates for fixed-price campaigns and the 30-day actual average per billable call for RTB campaigns (CallGrid campaign name contains RTB); actual margin uses the last 30 days of CallGrid revenue and payout.",
+       "All verticals are included in the data tabs; filter the Vertical column in Excel. What-if entries on screen are scratch only and never exported."],
+      [
+        {name:"Buyer Rates (RPC)",cols:bCols,rows:ccs},
+        {name:"Publisher Rates (CPC)",cols:pCols,rows:pcs},
+        {name:"Connections & Margins",cols:connCols,rows:conns},
+      ]);
+  }
   return <div style={{maxWidth:1020}}>
     <div style={{display:"flex",alignItems:"baseline",gap:14,flexWrap:"wrap"}}>
       <h1 style={{fontSize:22,fontWeight:800,margin:"0 0 4px"}}>Pricing</h1>
       <span style={{fontSize:11.5,color:C.sub}}>RPC = pays us · CPC = we pay · target 20%+, floor 15%</span>
+      <Btn outline color={C.sub} onClick={exportPricing} style={{padding:"4px 12px",fontSize:11.5,marginLeft:"auto"}}>⬇ Excel</Btn>
     </div>
-    <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap",margin:"8px 0 14px"}}>
-      <span style={{fontSize:11,fontWeight:700,color:C.sub}}>QUICK CHECK</span>
-      {[["rate","RPC $"],["pay","CPC $"],["m","Margin %"]].map(([k,l])=><input key={k} placeholder={l} value={calc[k]} onChange={e=>setCalc(f=>({...f,[k]:e.target.value}))} style={{...inS,width:80}}/>)}
-      {solved&&<span style={{fontSize:13}}>{solved.label}: <b style={{color:mCol(solved.m)}}>{solved.val}</b></span>}
-      <span style={{fontSize:10,color:C.dim}}>fill any two</span>
-    </div>
+    {dealChecker()}
     <div style={{display:"flex",gap:10,flexWrap:"wrap",marginBottom:16}}>
-      {verts.map(([v,o])=><button key={v} onClick={()=>{setVert(v);setOpenCo(null);setOpenCamp(null);}}
+      {verts.map(([v,o])=><button key={v} onClick={()=>{setVert(v);setOpenCo(null);setOpenCamp(null);setOpenCg(null);}}
         style={{...card,cursor:"pointer",padding:"11px 18px",minWidth:124,textAlign:"left",border:`2px solid ${sel===v?C.accent:C.border}`}}>
         <div style={{fontSize:14,fontWeight:800,color:sel===v?C.accent:C.text}}>{v}</div>
         <div style={{fontSize:10.5,color:C.sub,marginTop:3}}>{o.p.size} pub{o.p.size===1?"":"s"} · {o.b.size} buyer{o.b.size===1?"":"s"}</div>
       </button>)}
     </div>
-    <div style={{display:"flex",gap:16,flexWrap:"wrap"}}>
+    <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:12}}>
+      <div style={{display:"flex",border:`1px solid ${C.border}`,borderRadius:8,overflow:"hidden"}}>
+        {[["board","Buyers & prices"],["campaign","By Campaign"],["company","By Company"]].map(([id,l])=><button key={id} onClick={()=>{setMode(id);setOpenCo(null);setOpenCamp(null);setOpenCg(null);}}
+          style={{background:mode===id?C.accent:"transparent",color:mode===id?C.accentFg:C.sub,border:"none",padding:"6px 14px",fontSize:11.5,fontWeight:700,cursor:"pointer"}}>{l}</button>)}
+      </div>
+      <span style={{fontSize:10.5,color:C.dim}}>RTB prices are 30-day actual averages per billable call from CallGrid; ⚠ = configured rate more than 15% off the actual.</span>
+    </div>
+    {mode==="board"?boardView():mode==="campaign"?campaignList():<div style={{display:"flex",gap:16,flexWrap:"wrap"}}>
       {sideList(true)}
       {sideList(false)}
-    </div>
+    </div>}
   </div>;
 }
 // ── Sales Pipeline v2 (pipeline manual, Nov 12): campaign-level opportunities.
 // Dashboard-authoritative store (sales_opportunities), HubSpot-linked by stable
 // IDs. Nothing here writes to HubSpot; prospect conversion logic and metrics are
 // read as before. One company → many opportunities, each independent.
-function SalesPipelineV2({pros,acctNames,contracts,me}){
+function SalesPipelineV2({pros,acctNames,contracts,me,user}){
   const STAGES=[["new","New Prospect Opportunities",C.sub],["discovery","Discovery Call Scheduled",C.teal],["intake_requested","Intake Requested",C.amber],["intake_submitted","Intake Submitted",C.purple],["onboarding","Onboarding",C.accent],["live","Live",C.green]];
   const STAGE_LABEL=Object.fromEntries([...STAGES.map(([i,l])=>[i,l]),["closed_lost","Closed Lost"]]);
   const VERTICALS=["Final Expense","Medicare","ACA","SSDI","Auto Insurance","Home Insurance","Home Services","Ping/Post Leads","Term Life","Other"];
@@ -14184,14 +15606,29 @@ function SalesPipelineV2({pros,acctNames,contracts,me}){
   const [busy,setBusy]=useState(false);
   const [calc,setCalc]=useState({calls:"",rate:"",days:"5",weeks:"4"});
   const [actForm,setActForm]=useState({action:"",pending_on:"Counterparty",owner:""});
+  // item 4: soft delete + Recently Deleted. Deleted rows leave reporting,
+  // forecasts and conversion counts (the board loads only deleted_at=null)
+  // and the sync never recreates them (its existence check sees all rows).
+  const [delOpps,setDelOpps]=useState([]);
+  const [showDeleted,setShowDeleted]=useState(false);
+  const [undoDel,setUndoDel]=useState(null); // {id,name} → Undo toast
+  const [spRole,setSpRole]=useState(null);
+  useEffect(()=>{(async()=>{try{
+    const uid=user?.id||user?.sub;
+    if(!uid){setSpRole("staff");return;}
+    const r=await sb("GET",`user_profiles?user_id=eq.${uid}&select=role`);
+    setSpRole(r?.[0]?.role||"staff");
+  }catch(_e){setSpRole("staff");}})();},[user]);
+  const isAdmin=spRole==="admin";
   const load=React.useCallback(async()=>{
     try{
-      const [o,a,v]=await Promise.all([
-        sbAll("sales_opportunities?select=*").catch(()=>[]),
+      const [o,a,v,dd]=await Promise.all([
+        sbAll("sales_opportunities?select=*&deleted_at=is.null").catch(()=>[]),
         sbAll("sales_msa_actions?select=*").catch(()=>[]),
         sb("GET","sales_views?select=*&order=name").catch(()=>[]),
+        sbAll("sales_opportunities?select=*&deleted_at=not.is.null&order=deleted_at.desc").catch(()=>[]),
       ]);
-      setOpps(o||[]);setMsaActs(a||[]);setViews(v||[]);
+      setOpps(o||[]);setMsaActs(a||[]);setViews(v||[]);setDelOpps(dd||[]);
     }catch(_e){setOpps([]);}
   },[]);
   useEffect(()=>{load();},[load]);
@@ -14246,6 +15683,44 @@ function SalesPipelineV2({pros,acctNames,contracts,me}){
     }catch(e){alert(`Could not create: ${e?.message||e}`);}
     setBusy(false);
   }
+  async function softDelete(o){
+    const linked=!!(o.prospect_crm_id||o.account_crm_id);
+    const msg=linked
+      ?`Remove "${o.company_name}" from pipeline reporting?\n\nThis removes the OPPORTUNITY CARD only. The linked HubSpot ${o.prospect_crm_id?"prospect":""}${o.prospect_crm_id&&o.account_crm_id?" and ":""}${o.account_crm_id?"account":""}, contracts, campaigns and documents are NOT touched and stay in HubSpot.\n\nThe card moves to Recently Deleted, where it can be restored at any time.`
+      :`Delete the dashboard opportunity "${o.company_name}"?\n\nIt is not linked to any HubSpot record. It moves to Recently Deleted, where it can be restored (or permanently deleted by an admin).`;
+    if(!confirm(msg))return;
+    const now=new Date().toISOString();
+    try{
+      await sb("PATCH",`sales_opportunities?id=eq.${o.id}`,{deleted_at:now,deleted_by:me||null});
+      await sb("POST","sales_opp_events",{opp_id:o.id,actor:me,event:"deleted",note:linked?"removed from pipeline reporting (HubSpot records untouched)":"dashboard opportunity deleted"});
+      setOpps(rows=>rows.filter(x=>x.id!==o.id));
+      setDelOpps(rows=>[{...o,deleted_at:now,deleted_by:me||null},...rows]);
+      setDetail(null);
+      setUndoDel({id:o.id,name:o.company_name});
+      setTimeout(()=>setUndoDel(u=>u&&u.id===o.id?null:u),10000);
+    }catch(e){alert(`Could not delete: ${e?.message||e}`);}
+  }
+  async function restoreOpp(o){
+    try{
+      await sb("PATCH",`sales_opportunities?id=eq.${o.id}`,{deleted_at:null,deleted_by:null});
+      await sb("POST","sales_opp_events",{opp_id:o.id,actor:me,event:"restored",note:"restored from Recently Deleted"});
+      setDelOpps(rows=>rows.filter(x=>x.id!==o.id));
+      setOpps(rows=>[{...o,deleted_at:null,deleted_by:null},...rows]);
+      setUndoDel(u=>u&&u.id===o.id?null:u);
+    }catch(e){alert(`Could not restore: ${e?.message||e}`);}
+  }
+  async function purgeOpp(o){
+    if(!isAdmin){alert("Only admins can permanently delete.");return;}
+    const warn=(o.prospect_crm_id||o.account_crm_id)
+      ?`"${o.company_name}" is linked to HubSpot records, which are never touched from here. Permanently delete the DASHBOARD opportunity record?\n\nThis cannot be undone. Its audit history rows are kept.`
+      :`Permanently delete "${o.company_name}"?\n\nThis cannot be undone. Its audit history rows are kept.`;
+    if(!confirm(warn))return;
+    try{
+      await sb("POST","sales_opp_events",{opp_id:o.id,actor:me,event:"purged",note:`permanently deleted (was: ${o.company_name}, deleted ${String(o.deleted_at||"").slice(0,10)} by ${o.deleted_by||"?"})`});
+      await sb("DELETE",`sales_opportunities?id=eq.${o.id}`);
+      setDelOpps(rows=>rows.filter(x=>x.id!==o.id));
+    }catch(e){alert(`Could not permanently delete: ${e?.message||e}\n\nPermanent deletion is admin-only at the database level.`);}
+  }
 
   const ql=q.trim().toLowerCase();
   const list=(opps||[]).filter(o=>{
@@ -14282,11 +15757,44 @@ function SalesPipelineV2({pros,acctNames,contracts,me}){
   const stageCol=st=>(STAGES.find(([i])=>i===st)||[])[2]||C.red;
 
   function exportCsv(){
-    const esc=v=>{const s2=String(v??"");return /[",\n]/.test(s2)?`"${s2.replace(/"/g,'""')}"`:s2;};
-    const H=["Company","Opportunity (offer)","Partner type","Vertical","Sales owner","Contact","Contact email","Stage","Potential monthly","Forecast basis","Discovery","Next follow-up","Next action","Closed lost reason","Closed lost at","Created","Last activity","MSA action required","HubSpot prospect ID","HubSpot company ID"];
-    const rows=sorted.map(o=>[o.company_name,o.offer_text,o.partner_type,o.vertical,o.sales_owner,o.contact_name,o.contact_email,STAGE_LABEL[effStage(o)],potential(o)??"",o.forecast?`${o.forecast.calls_day||""} calls/day @ $${o.forecast.rate||""}`:"",o.discovery_at?String(o.discovery_at).slice(0,16).replace("T"," "):"",o.next_follow_up||"",o.next_action||"",o.closed_lost_reason||"",o.closed_lost_at?String(o.closed_lost_at).slice(0,10):"",String(o.created_at||"").slice(0,10),String(o.updated_at||"").slice(0,10),msaFlag(o)?"YES":"",o.prospect_crm_id||"",o.account_crm_id||acctIdOf(o)||""]);
-    const csv=[H,...rows].map(r=>r.map(esc).join(",")).join("\n");
-    const a2=document.createElement("a");a2.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a2.download=`opportunities_${new Date().toISOString().slice(0,10)}.csv`;a2.click();
+    // styled workbook: Summary (what the board shows) + the data behind it
+    const oppCols=[
+      {label:"Company",key:"company_name"},{label:"Opportunity (offer)",key:"offer_text"},
+      {label:"Partner type",key:"partner_type"},{label:"Vertical",key:"vertical"},
+      {label:"Sales owner",key:"sales_owner"},{label:"Contact",key:"contact_name"},{label:"Contact email",key:"contact_email"},
+      {label:"Stage",get:o=>STAGE_LABEL[effStage(o)]},
+      {label:"Potential monthly",get:o=>potential(o)??"",cur:true},
+      {label:"Forecast basis",get:o=>o.forecast?`${o.forecast.calls_day||""} calls/day @ $${o.forecast.rate||""}`:""},
+      {label:"Discovery",get:o=>o.discovery_at?String(o.discovery_at).slice(0,16).replace("T"," "):""},
+      {label:"Next follow-up",key:"next_follow_up"},
+      {label:"Next action",key:"next_action"},
+      {label:"Closed lost reason",key:"closed_lost_reason"},
+      {label:"Closed lost at",get:o=>o.closed_lost_at?String(o.closed_lost_at).slice(0,10):""},
+      {label:"Created",get:o=>String(o.created_at||"").slice(0,10)},
+      {label:"Last activity",get:o=>String(o.updated_at||"").slice(0,10)},
+      {label:"MSA action required",get:o=>msaFlag(o)?"YES":""},
+      {label:"Source",key:"source"},
+      {label:"HubSpot prospect ID",key:"prospect_crm_id",type:"text"},
+      {label:"HubSpot account ID",get:o=>o.account_crm_id||acctIdOf(o)||"",type:"text"},
+    ];
+    pageExport(`Sales_Pipeline_${new Date().toISOString().slice(0,10)}`,"Sales Pipeline",
+      [
+        ["Active opportunities (filtered set)",sorted.filter(o=>!["closed_lost","live"].includes(effStage(o))).length],
+        ...STAGES.map(([id,label])=>["  "+label,byStage[id].length]),
+        ["Closed Lost (in view)",lostRows.length],
+        ["Moved to onboarding (companies, all time)",convN],
+        ["Onboarding conversion",`${(pros||[]).length?Math.round(convN/(pros||[]).length*100):0}%`],
+        ["Potential / month (saved forecasts, filtered set)",potTotal,"cur"],
+        ["Companies with MSA action over 72h",[...new Set(openActs.filter(a2=>hoursOf(a2)>=72).map(a2=>a2.company_name))].length],
+        ["Recently Deleted",delOpps.length],
+      ],
+      ["The Opportunities tab reflects the filters active on screen when exported. Deleted opportunities are excluded from every count.",
+       "Potential revenue is a dashboard-only estimate from saved forecasts, never a contractual figure."],
+      [
+        {name:"Opportunities",cols:oppCols,rows:sorted},
+        {name:"Recently Deleted",cols:[{label:"Company",key:"company_name"},{label:"Opportunity",key:"offer_text"},{label:"Type",key:"partner_type"},{label:"HubSpot linked",get:o=>(o.prospect_crm_id||o.account_crm_id)?"Yes (records untouched)":"dashboard-only"},{label:"Deleted on",get:o=>String(o.deleted_at||"").slice(0,16).replace("T"," ")},{label:"Deleted by",key:"deleted_by"}],rows:delOpps},
+        {name:"Open MSA Actions",cols:[{label:"Company",key:"company_name"},{label:"Action",key:"action"},{label:"Pending on",key:"pending_on"},{label:"Owner",key:"owner"},{label:"Started",get:a2=>String(a2.started_at||"").slice(0,16).replace("T"," ")},{label:"Hours open",get:a2=>hoursOf(a2)}],rows:openActs},
+      ].filter(sh=>sh.rows.length||sh.name==="Opportunities"));
   }
   const applyView=cfg=>{setQ(cfg.q||"");setFType(cfg.type||"All");setFVert(cfg.vert||"All");setFOwner(cfg.owner||"All");setFStage(cfg.stage||"All");setShowLost(!!cfg.lost);setMsaOnly(!!cfg.msa);setFupOnly(!!cfg.fup);setSort(cfg.sort||"created_desc");setMode(cfg.mode||"board");};
   async function saveView(){
@@ -14364,8 +15872,9 @@ function SalesPipelineV2({pros,acctNames,contracts,me}){
       <label style={{display:"flex",gap:5,alignItems:"center",fontSize:11,color:C.sub,cursor:"pointer"}}><input type="checkbox" checked={showLost} onChange={e=>setShowLost(e.target.checked)}/>Closed Lost</label>
       <div style={{marginLeft:"auto",display:"flex",gap:6}}>
         <button onClick={()=>setMode(mode==="board"?"table":"board")} style={{background:"none",border:`1px solid ${C.border}`,borderRadius:6,color:C.sub,padding:"6px 12px",fontSize:11,cursor:"pointer"}}>{mode==="board"?"Table view":"Board view"}</button>
-        <button onClick={exportCsv} style={{background:"none",border:`1px solid ${C.border}`,borderRadius:6,color:C.sub,padding:"6px 12px",fontSize:11,cursor:"pointer"}}>Export CSV</button>
+        <button onClick={exportCsv} style={{background:"none",border:`1px solid ${C.border}`,borderRadius:6,color:C.sub,padding:"6px 12px",fontSize:11,cursor:"pointer"}}>⬇ Excel report</button>
         <button onClick={saveView} style={{background:"none",border:`1px solid ${C.border}`,borderRadius:6,color:C.sub,padding:"6px 12px",fontSize:11,cursor:"pointer"}}>Save view</button>
+        <button onClick={()=>setShowDeleted(!showDeleted)} style={{background:"none",border:`1px solid ${showDeleted?C.red:C.border}`,borderRadius:6,color:showDeleted?C.red:C.sub,padding:"6px 12px",fontSize:11,cursor:"pointer"}}>{showDeleted?"← Back to pipeline":`Recently Deleted (${delOpps.length})`}</button>
       </div>
     </div>
     <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:10,alignItems:"center"}}>
@@ -14385,7 +15894,29 @@ function SalesPipelineV2({pros,acctNames,contracts,me}){
       <div style={{...card,flex:1,minWidth:150,cursor:"pointer"}} onClick={()=>{setMsaOnly(true);setShowLost(false);}}><div style={{fontSize:11,color:C.sub}}>MSA ACTION REQUIRED</div><div style={{fontSize:22,fontWeight:800,color:openActs.some(a2=>hoursOf(a2)>=72)?C.red:C.green,marginTop:6}}>{[...new Set(openActs.filter(a2=>hoursOf(a2)>=72).map(a2=>a2.company_name))].length}</div><div style={{fontSize:10,color:C.dim}}>companies over 72h</div></div>
     </div>
 
-    {mode==="board"?<div style={{display:"flex",gap:12,alignItems:"flex-start",overflowX:"auto",paddingBottom:8}}>
+    {showDeleted?<div style={{...card,overflowX:"auto"}}>
+      <div style={{fontSize:14,fontWeight:800,color:C.text,marginBottom:4}}>Recently Deleted</div>
+      <div style={{fontSize:11,color:C.sub,marginBottom:10}}>Deleted opportunities leave pipeline reporting, forecasts and conversion counts, and the HubSpot sync never recreates them. They stay here until restored{isAdmin?" or permanently deleted":""} (well past the 30-day recovery window). Deleting a card never touches the underlying HubSpot prospect, account, contracts, campaigns or documents.</div>
+      <table style={{borderCollapse:"collapse",width:"100%",minWidth:900}}>
+        <thead><tr>{["Company","Opportunity","Type","HubSpot link","Deleted on","Deleted by",""].map(h=><th key={h} style={{padding:"6px 8px",borderBottom:`2px solid ${C.border}`,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.05em",color:C.sub,textAlign:"left",whiteSpace:"nowrap"}}>{h}</th>)}</tr></thead>
+        <tbody>
+        {delOpps.length===0&&<tr><td style={{padding:10,color:C.dim,fontSize:12}} colSpan={7}>Nothing in Recently Deleted.</td></tr>}
+        {delOpps.map(o=><tr key={o.id}>
+          <td style={{padding:"7px 8px",borderBottom:`1px solid ${C.border}`,fontSize:12,fontWeight:700}}>{o.company_name}</td>
+          <td style={{padding:"7px 8px",borderBottom:`1px solid ${C.border}`,fontSize:11.5,maxWidth:280}}>{String(o.offer_text||"").slice(0,90)}</td>
+          <td style={{padding:"7px 8px",borderBottom:`1px solid ${C.border}`}}>{o.partner_type?chipS(o.partner_type,o.partner_type==="Buyer"?C.teal:C.purple):"—"}</td>
+          <td style={{padding:"7px 8px",borderBottom:`1px solid ${C.border}`,fontSize:11}}>{(o.prospect_crm_id||o.account_crm_id)?chipS("HubSpot-linked (records untouched)",C.sub):chipS("dashboard-only",C.dim)}</td>
+          <td style={{padding:"7px 8px",borderBottom:`1px solid ${C.border}`,fontSize:11.5,color:C.sub}}>{String(o.deleted_at||"").slice(0,16).replace("T"," ")}</td>
+          <td style={{padding:"7px 8px",borderBottom:`1px solid ${C.border}`,fontSize:11.5}}>{o.deleted_by||"—"}</td>
+          <td style={{padding:"7px 8px",borderBottom:`1px solid ${C.border}`,whiteSpace:"nowrap"}}>
+            <button onClick={()=>restoreOpp(o)} style={{background:C.green,border:"none",borderRadius:4,color:"#fff",cursor:"pointer",fontSize:10.5,fontWeight:700,padding:"3px 10px",marginRight:6}}>Restore</button>
+            {isAdmin&&<button onClick={()=>purgeOpp(o)} style={{background:"none",border:`1px solid ${C.red}66`,borderRadius:4,color:C.red,cursor:"pointer",fontSize:10.5,padding:"3px 10px"}}>Delete permanently…</button>}
+          </td>
+        </tr>)}
+        </tbody>
+      </table>
+    </div>
+    :mode==="board"?<div style={{display:"flex",gap:12,alignItems:"flex-start",overflowX:"auto",paddingBottom:8}}>
       {STAGES.map(([id,label,col])=><div key={id} style={{flex:"1 1 0",minWidth:215}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:8,padding:"0 2px"}}>
           <span style={{fontSize:10.5,fontWeight:800,color:col,textTransform:"uppercase",letterSpacing:"0.05em"}}>{label}</span>
@@ -14398,7 +15929,7 @@ function SalesPipelineV2({pros,acctNames,contracts,me}){
             {o.partner_type&&chipS(o.partner_type,o.partner_type==="Buyer"?C.teal:C.purple)}
           </div>
           <div style={{fontSize:11,color:C.text,marginTop:3,overflow:"hidden",textOverflow:"ellipsis",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical"}}>{o.offer_text||"—"}</div>
-          <div style={{fontSize:10.5,color:C.sub,marginTop:3}}>{o.vertical||""}{o.sales_owner?` · ${o.sales_owner}`:""}{o.contact_name?` · ${o.contact_name}`:""}</div>
+          <div style={{fontSize:10.5,color:C.sub,marginTop:3}}>{o.vertical||""}{o.sales_owner?` · ${o.sales_owner}`:""}{o.contact_name?` · ${o.contact_name}`:""}{o.source==="hubspot_sync"?" · from HubSpot":""}</div>
           {potential(o)!=null&&<div style={{fontSize:10.5,color:C.teal,marginTop:2}}>Potential {fmt$(potential(o))}/mo</div>}
           {flag&&<div style={{marginTop:3}}>{chipS("MSA ACTION REQUIRED",C.red)}</div>}
           {id==="onboarding"&&acctIdOf(o)&&<div style={{fontSize:10.5,color:C.green,marginTop:2}}>→ {acctById.get(acctIdOf(o))||"account linked"}</div>}
@@ -14464,6 +15995,7 @@ function SalesPipelineV2({pros,acctNames,contracts,me}){
           <div style={{fontSize:16,fontWeight:800}}>{detailOpp.company_name} <span style={{fontSize:12,fontWeight:400,color:C.sub}}>— {String(detailOpp.offer_text||"").slice(0,60)}</span></div>
           <div style={{display:"flex",gap:6,alignItems:"center"}}>
             {detailOpp.prospect_crm_id&&crmUrl("prospect",detailOpp.prospect_crm_id)&&<a href={crmUrl("prospect",detailOpp.prospect_crm_id)} target="_blank" rel="noreferrer" style={{fontSize:11,color:C.teal}}>HubSpot ↗</a>}
+            <button onClick={()=>softDelete(detailOpp)} title="Move this opportunity to Recently Deleted (HubSpot records are never touched)" style={{background:"none",border:`1px solid ${C.red}66`,borderRadius:4,color:C.red,cursor:"pointer",fontSize:10.5,padding:"3px 10px"}}>Delete…</button>
             <button onClick={()=>setDetail(null)} style={{background:"none",border:"none",color:C.sub,cursor:"pointer",fontSize:16}}>✕</button>
           </div>
         </div>
@@ -14504,6 +16036,12 @@ function SalesPipelineV2({pros,acctNames,contracts,me}){
           </div>)}
         </div>
       </div>
+    </div>}
+
+    {undoDel&&<div style={{position:"fixed",bottom:20,left:"50%",transform:"translateX(-50%)",background:C.card||C.bg,border:`1px solid ${C.border}`,borderRadius:10,padding:"10px 16px",zIndex:4000,display:"flex",gap:12,alignItems:"center",boxShadow:"0 6px 24px rgba(0,0,0,0.35)"}}>
+      <span style={{fontSize:12,color:C.text}}>Deleted "{undoDel.name}" — it is in Recently Deleted.</span>
+      <button onClick={()=>{const o=delOpps.find(x=>x.id===undoDel.id);if(o)restoreOpp(o);}} style={{background:C.accent,border:"none",borderRadius:6,color:C.accentFg,fontSize:12,fontWeight:700,padding:"5px 12px",cursor:"pointer"}}>Undo</button>
+      <button onClick={()=>setUndoDel(null)} style={{background:"none",border:"none",color:C.dim,cursor:"pointer",fontSize:12}}>✕</button>
     </div>}
   </div>;
 }
@@ -14706,7 +16244,7 @@ function CRM({clients,publishers,clientCampaigns,publisherCampaigns,currentUser}
   }
 
   if(tab==="sales"){
-    return <div>{crmHead}<SalesPipelineV2 pros={obPros} acctNames={obAcctNames} contracts={obCons} me={me}/></div>;
+    return <div>{crmHead}<SalesPipelineV2 pros={obPros} acctNames={obAcctNames} contracts={obCons} me={me} user={currentUser}/></div>;
   }
 
   if(tab==="offers"){
@@ -14875,16 +16413,16 @@ function CRM({clients,publishers,clientCampaigns,publisherCampaigns,currentUser}
       <div style={{...card,flex:1,minWidth:150}}><div style={{fontSize:11,color:C.sub}}>SHOWING</div><div style={{fontSize:22,fontWeight:800,marginTop:6}}>{filtered.length}</div></div>
     </div>
     <div style={card}>
-      <Table cols={[
-        {key:"name",label:"Account",render:(v,r)=><span style={{fontWeight:600,cursor:"pointer",color:C.teal}} onClick={()=>setDetail(r)}>{v}{r.dba&&<span style={{color:C.dim,fontWeight:400,fontSize:11}}> · {r.dba}</span>}</span>},
+      <Table exportName="CRM_Accounts" cols={[
+        {key:"name",label:"Account",render:(v,r)=><span style={{fontWeight:600,cursor:"pointer",color:C.teal}} onClick={()=>setDetail(r)}>{v}{r.dba&&<span style={{color:C.dim,fontWeight:400,fontSize:11}}> · {r.dba}</span>}</span>,exportValue:r=>r.name+(r.dba?` (${r.dba})`:"")},
         {key:"partner_type",label:"Type",render:v=>typeChip(v)},
         {key:"account_status",label:"Status",render:v=>statusChip(v)},
         {key:"msa_status",label:"MSA",render:v=><span style={{fontSize:11.5,color:/sign/i.test(v||"")?C.green:C.sub}}>{v||"—"}</span>},
-        {key:"payment_terms",label:"Terms",render:(v,r)=><span style={{fontSize:11.5,color:C.sub}}>{v||r.publisher_payment_terms||"—"}</span>},
+        {key:"payment_terms",label:"Terms",render:(v,r)=><span style={{fontSize:11.5,color:C.sub}}>{v||r.publisher_payment_terms||"—"}</span>,exportValue:r=>r.payment_terms||r.publisher_payment_terms||""},
         {key:"onboarding_status",label:"Onboarding",render:v=><span style={{fontSize:11.5,color:C.sub}}>{v||"—"}</span>},
-        {key:"_people",label:"People",render:(v,r)=>{const n=zContacts.filter(c=>String(c.account_external_id||"")===String(r.external_id)).length;return n?<span style={{fontSize:11.5,color:C.teal,fontWeight:600}}>{n}</span>:<span style={{color:C.dim,fontSize:11.5}}>—</span>;}},
-        {key:"primary_contact_email",label:"Primary Contact",render:(v,r)=>v?<a href={`mailto:${v}`} style={{color:C.teal,fontSize:12}}>{r.primary_contact_name||v}</a>:<span style={{color:C.dim,fontSize:12}}>{r.primary_contact_name||""}</span>},
-        {key:"_link",label:"Dashboard",render:(v,r)=>{const l=localOf(r);return l?<span style={{fontSize:11,color:l.type==="client"?C.teal:C.purple}}>{l.type==="client"?"Client":"Publisher"}</span>:<span style={{fontSize:11,color:C.dim}}>unlinked</span>;}},
+        {key:"_people",label:"People",render:(v,r)=>{const n=zContacts.filter(c=>String(c.account_external_id||"")===String(r.external_id)).length;return n?<span style={{fontSize:11.5,color:C.teal,fontWeight:600}}>{n}</span>:<span style={{color:C.dim,fontSize:11.5}}>—</span>;},exportValue:r=>zContacts.filter(c=>String(c.account_external_id||"")===String(r.external_id)).length},
+        {key:"primary_contact_email",label:"Primary Contact",render:(v,r)=>v?<a href={`mailto:${v}`} style={{color:C.teal,fontSize:12}}>{r.primary_contact_name||v}</a>:<span style={{color:C.dim,fontSize:12}}>{r.primary_contact_name||""}</span>,exportValue:r=>[r.primary_contact_name,r.primary_contact_email].filter(Boolean).join(" ")},
+        {key:"_link",label:"Dashboard",render:(v,r)=>{const l=localOf(r);return l?<span style={{fontSize:11,color:l.type==="client"?C.teal:C.purple}}>{l.type==="client"?"Client":"Publisher"}</span>:<span style={{fontSize:11,color:C.dim}}>unlinked</span>;},exportValue:r=>{const l=localOf(r);return l?(l.type==="client"?"Client":"Publisher"):"unlinked";}},
       ]} rows={filtered} emptyMsg="No accounts match."/>
     </div>
 
@@ -19477,6 +21015,50 @@ function OnboardingPage({user}){
   const [logRows,setLogRows]=useState(null); // full override history, loaded on demand
   const [agLinks,setAgLinks]=useState([]);   // Agreement Campaign Links junction mirror
   const [cMatches,setCMatches]=useState([]); // Campaign Matches junction mirror
+  // Nov 16 items 1+6: view modes, offer filters, Add Offer, change history, export
+  const [obView,setObView]=usePersistentState("ob_view","account"); // account | offer | vertical
+  const [fSideOb,setFSideOb]=usePersistentState("ob_f_side","Both");
+  const [fVert2,setFVert2]=usePersistentState("ob_f_vert","All");
+  const [fTraffic,setFTraffic]=usePersistentState("ob_f_traffic","All");
+  const [fOfferSt,setFOfferSt]=usePersistentState("ob_f_offer","All");
+  const [fIoSt,setFIoSt]=usePersistentState("ob_f_io","All");
+  const [fOwnerOb,setFOwnerOb]=usePersistentState("ob_f_owner","All");
+  const [fLead,setFLead]=usePersistentState("ob_f_lead","All");
+  const [vertSort,setVertSort]=usePersistentState("ob_vert_sort","rate");
+  const [openAcct,setOpenAcct]=useState(null);   // "<side>:<account crm_id>" → offers under the account
+  const [openVert,setOpenVert]=useState({});     // vertical group → collapsed?
+  const [addOffer,setAddOffer]=useState(null);   // {side, acct} → Add Offer modal
+  const [offerForm,setOfferForm]=useState({});
+  const [savingOffer,setSavingOffer]=useState(false);
+  const [toast,setToast]=useState("");
+  // Nyala: buyer offers are HubSpot deals. Stages, Billing Terms options and
+  // the deal-code values (vertical, channel, call type, language) come from
+  // onboarding-write so the dropdowns match HubSpot and the code list.
+  const [dealOpts,setDealOpts]=useState(null);
+  useEffect(()=>{(async()=>{try{
+    const session=sessionStorage.getItem("nyala_session");const tok=session?JSON.parse(session).access_token:null;
+    const r=await fetch(`${SUPABASE_URL}/functions/v1/onboarding-write`,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${tok}`},body:JSON.stringify({meta:"deal_options"})});
+    const j=await r.json().catch(()=>null);if(r.ok&&j&&!j.error)setDealOpts(j);
+  }catch(_e){}})();},[]);
+  const cvLabels=kind=>(dealOpts?.code_values||[]).filter(v=>v.kind===kind).map(v=>v.label);
+  // [type, options] for an offer cell: HubSpot's own lists on deals, the old
+  // lists elsewhere
+  const selOf=(c,col,fallback)=>{
+    if(c.side==="buyer"&&dealOpts){
+      if(col==="vertical")return ["select",cvLabels("vertical")];
+      if(col==="lead_type")return ["select",cvLabels("channel")];
+      if(col==="traffic_type")return ["select",["None",...cvLabels("call_type")]];
+      if(col==="offer_status"&&dealOpts.stages?.length)return ["select",dealOpts.stages];
+      if(col==="payment_terms"&&dealOpts.billing_terms?.length)return ["select",dealOpts.billing_terms.map(o2=>o2.label)];
+    }
+    return fallback?["select",fallback]:["text",null];
+  };
+  const CODE_COLS=new Set(["rate","billable_duration","vertical","lead_type","traffic_type"]);
+  const [histFor,setHistFor]=useState(null);     // {recordType, crmId, name} → change history modal
+  const [histRows2,setHistRows2]=useState(null);
+  const [exportOpen,setExportOpen]=useState(false);
+  const [exp,setExp]=useState({period:"last_week",from:"",to:"",dateField:"offer_created",side:"Both",acctQ:"",owner:"All",vert:"All",offerQ:"",traffic:"All",acctStatus:"All",msa:"All",io:"All",offerSt:"All",campSt:"All",fup:"All",outstandingOnly:false});
+  const flashToast=m=>{setToast(m);setTimeout(()=>setToast(t=>t===m?"":t),2600);};
 
   const load=React.useCallback(async()=>{
     try{
@@ -19498,28 +21080,71 @@ function OnboardingPage({user}){
   const ovMap=React.useMemo(()=>{const m=new Map();for(const o of ovs)m.set(`${o.record_type}|${o.crm_id}|${o.field}`,o);return m;},[ovs]);
   const ov=(t,id,f)=>ovMap.get(`${t}|${id}|${f}`);
 
-  async function writeCrmField(recordType,crmId,changes){
+  async function writeCrmField(recordType,crmId,changes,extra){
     const session=sessionStorage.getItem("nyala_session");
     const tok=session?JSON.parse(session).access_token:null;
-    const r=await fetch(`${SUPABASE_URL}/functions/v1/onboarding-write`,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${tok}`},body:JSON.stringify({record_type:recordType,crm_id:crmId,changes})});
-    const j=await r.json();
+    const r=await fetch(`${SUPABASE_URL}/functions/v1/onboarding-write`,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${tok}`},body:JSON.stringify({record_type:recordType,crm_id:crmId,changes,...(extra||{})})});
+    const j=await r.json().catch(()=>({}));
+    // item 1 safeguard: the server rejects a write when the field changed in
+    // HubSpot since this page loaded; the human decides which value wins
+    if(r.status===409&&j.conflict){
+      const cur=j.current&&typeof j.current==="object"?Object.entries(j.current).map(([k,v])=>`${k.replace(/_/g," ")} is now "${v??"(empty)"}"`).join("; "):"the value changed";
+      if(confirm(`Not saved yet: ${cur} in HubSpot since this page loaded.\n\nReplace it with your value anyway? (The newer value is preserved in the change history.)`)){
+        return writeCrmField(recordType,crmId,changes,{...(extra||{}),force:true});
+      }
+      throw new Error("Not saved — the newer HubSpot value was kept. Refresh to see it.");
+    }
     if(!r.ok||!j.saved)throw new Error(j.error||`HTTP ${r.status}`);
     return j;
   }
+  // fields where silently replacing a populated value would be a data-loss
+  // risk: confirm first, and send the expected old value so a concurrent HubSpot
+  // edit is detected server-side instead of overwritten
+  const SUBSTANTIVE=new Set(["rate","billable_duration","payment_terms","name","vertical","traffic_type","lead_type","call_hours","time_zone","lunch_hours","daily_cap","concurrency","did","api_spec","rtb_id","price_duration"]);
   async function saveCell(){
     if(!edit)return;
     setBusyCell(edit.key);
     try{
-      await writeCrmField(edit.recordType,edit.crmId,{[edit.col]:edit.val});
+      const src=edit.recordType==="prospect"?pros:edit.recordType==="account"?accts:edit.recordType==="contract"?contracts:camps;
+      const row=(src||[]).find(r=>r.crm_id===edit.crmId)||{};
+      const oldV=row[edit.col];
+      if(SUBSTANTIVE.has(edit.col)&&oldV!=null&&String(oldV)!==""&&String(oldV)!==String(edit.val)){
+        if(!confirm(`Replace ${edit.col.replace(/_/g," ")} "${oldV}" with "${edit.val===""?"(empty)":edit.val}"?\n\nThe previous value is kept in the change history and can be restored.`)){setBusyCell(null);return;}
+      }
+      if(edit.recordType==="buyer_campaign"&&CODE_COLS.has(edit.col)&&row.callgrid_campaign){
+        if(!confirm(`This rewrites the deal's Campaign Ref (now ${row.callgrid_campaign}) in HubSpot.\n\nAfter saving, rename the CallGrid destination so it ends in the new code, or new calls will not earn revenue. Continue?`)){setBusyCell(null);return;}
+      }
+      const j=await writeCrmField(edit.recordType,edit.crmId,{[edit.col]:edit.val},{expected_old:{[edit.col]:oldV==null?null:String(oldV)}});
       const now=new Date().toISOString();
-      const patch=rows=>rows.map(r=>r.crm_id===edit.crmId?{...r,[edit.col]:edit.val===""?null:edit.val,activity_at:now}:r);
+      const patch=rows=>rows.map(r=>r.crm_id===edit.crmId?{...r,...(j?.row||{[edit.col]:edit.val===""?null:edit.val}),activity_at:now}:r);
       if(edit.recordType==="prospect")setPros(patch);
       else if(edit.recordType==="account")setAccts(patch);
       else if(edit.recordType==="contract")setContracts(patch);
       else setCamps(patch);
       setEdit(null);
+      flashToast(j?.dashboard_only?"Saved on the dashboard ✓ (no HubSpot field)":"Saved to HubSpot ✓");
+      if(j?.note&&j?.code&&j.code!==row.callgrid_campaign)alert(j.note);
     }catch(e){alert(`Could not save: ${e?.message||e}`);}
     setBusyCell(null);
+  }
+  async function openHist(recordType,crmId,name){
+    setHistFor({recordType,crmId,name});setHistRows2(null);
+    try{setHistRows2(await sb("GET",`ob_change_log?record_type=eq.${encodeURIComponent(recordType)}&crm_id=eq.${encodeURIComponent(crmId)}&select=*&order=changed_at.desc&limit=100`));}
+    catch(_e){setHistRows2([]);}
+  }
+  async function restoreValue(h){
+    if(!confirm(`Restore ${h.field.replace(/_/g," ")} to "${h.old_value??"(empty)"}"? This saves to HubSpot and is itself recorded in the change history.`))return;
+    try{
+      if(h.field==="campaign_ref"){alert("A code change is restored by editing price, duration, vertical, channel or call type back, or by setting the Campaign Ref in HubSpot.");return;}
+      const j=await writeCrmField(h.record_type,h.crm_id,{[h.field]:h.old_value==null?"":h.old_value},{restore:true});
+      const patch=rows=>rows.map(r=>r.crm_id===h.crm_id?{...r,...(j?.row||{[h.field]:h.old_value})}:r);
+      if(h.record_type==="prospect")setPros(patch);
+      else if(h.record_type==="account")setAccts(patch);
+      else if(h.record_type==="contract")setContracts(patch);
+      else setCamps(patch);
+      flashToast("Restored ✓");
+      openHist(h.record_type,h.crm_id,histFor?.name);
+    }catch(e){alert(`Could not restore: ${e?.message||e}`);}
   }
   async function matchProspect(p,decision){
     try{
@@ -19664,6 +21289,62 @@ function OnboardingPage({user}){
     return {prospects,onboarding,offers,review};
   };
 
+  // ── Nov 16 items 1+6: offer views, filters, vertical grouping ──
+  const PAY_TERMS=["Weekly Net 5","Weekly Net 7","Weekly Net 14","Weekly Net 15","Bi-weekly Net 14","Bi Monthly Net 7","Semi Monthly Net 14","Monthly Net 15","Monthly Net 30","Prepaid","Other"];
+  // preliminary = not yet CallGrid-provisioned and no executed IO linked:
+  // these are the only offers whose rate/terms/operational fields are
+  // dashboard-editable; once an IO is signed or CallGrid owns the campaign,
+  // those fields lock here (IO sync and CallGrid remain their truth)
+  const prelim=c=>c.side==="buyer"||(!c.dashboard_id&&!(ioDocOf(c)&&ioDocOf(c).status==="Signed"));
+  // reporting categories only: the raw HubSpot Vertical text is never changed
+  const normVert=v=>{const x=String(v||"").toLowerCase();
+    if(!x.trim())return "Other / Unclassified";
+    if(/final|(^|[^a-z])fe([^a-z]|$)/.test(x))return "Final Expense";
+    if(/medicare|med\s*(sup|adv)/.test(x))return "Medicare";
+    if(/aca|u\s*-?65/.test(x))return "ACA / U65";
+    if(/auto/.test(x))return "Auto";
+    if(/home\b/.test(x))return "Home";
+    if(/ssdi|disab/.test(x))return "SSDI";
+    return "Other / Unclassified";};
+  const VERT_CATS=["Final Expense","Medicare","ACA / U65","Auto","Home","SSDI","Other / Unclassified"];
+  const offerFilter=c=>{
+    if(fVert2!=="All"&&normVert(c.vertical)!==fVert2)return false;
+    if(fTraffic!=="All"&&String(c.traffic_type||"—")!==fTraffic)return false;
+    if(fOfferSt!=="All"&&String(c.offer_status||"—")!==fOfferSt)return false;
+    if(fIoSt!=="All"&&String(c.io_status||"—")!==fIoSt)return false;
+    if(fOwnerOb!=="All"&&String(c.follow_up_owner||c.owner_name||"—")!==fOwnerOb)return false;
+    if(fLead!=="All"&&String(c.lead_type||"—")!==fLead)return false;
+    return true;};
+  const filtersOn=fVert2!=="All"||fTraffic!=="All"||fOfferSt!=="All"||fIoSt!=="All"||fOwnerOb!=="All"||fLead!=="All";
+  // the onboarding offer universe for a side: every offer on an account that
+  // is itself on the onboarding list, plus the in-flight new offers
+  const offerScope=side=>{
+    const D=sideData(side);
+    const acctIds=new Set(D.onboarding.map(x=>x.crm_id));
+    const m=new Map();
+    for(const c of D.offers)m.set(c.crm_id,c);
+    for(const c of camps)if(c.side===side&&acctIds.has(c.account_crm_id)&&hit(c.account_name,c.name))m.set(c.crm_id,c);
+    return [...m.values()].filter(offerFilter);
+  };
+  async function saveNewOffer(){
+    const f=offerForm,side=addOffer.side,acct=addOffer.acct;
+    const name=String(f.name||"").trim();
+    if(!name){alert("Deal name is required.");return;}
+    const dup=camps.find(c=>c.side===side&&c.account_crm_id===acct.crm_id&&String(c.name||"").trim().toLowerCase()===name.toLowerCase());
+    if(dup){alert(`A deal named "${dup.name}" already exists on ${acct.name}. Edit that one instead of creating a duplicate.`);return;}
+    setSavingOffer(true);
+    try{
+      const changes={name,language:f.language||"",vertical:f.vertical||"",channel:f.channel||"",call_type:f.call_type||"",
+        price:f.rtb?"RTB":String(f.price||""),duration:f.rtb?"":String(f.duration||""),payment_terms:f.payment_terms||"",notes:String(f.notes||"").trim(),uid:String(f.uid||"")};
+      const j=await writeCrmField("buyer_campaign",null,changes,{create:true,account_crm_id:acct.crm_id});
+      if(j.row)setCamps(cs=>[...cs,j.row]);else load();
+      setAddOffer(null);setOfferForm({});
+      flashToast("Deal created in HubSpot ✓");
+      if(j.note)alert(j.note);
+    }catch(e){alert(`Could not create the deal: ${e?.message||e}`);}
+    setSavingOffer(false);
+  }
+
   const chip=(t,c)=><span style={{fontSize:10,fontWeight:700,color:c||C.sub,border:`1px solid ${c||C.border}`,borderRadius:4,padding:"1px 6px",whiteSpace:"nowrap"}}>{t}</span>;
   const stC=v=>{const x=String(v||"");return x==="Active"||x==="Signed"||x==="Complete"||x==="Submitted"||x.includes("Executed")?C.green:x.startsWith("Onboarding")||x.startsWith("Pending")||x==="Sent"||x.includes("Signature")||x.includes("Redlining")||x.includes("Documents")||x.startsWith("Ready")?C.amber:x.includes("Blacklist")||x.includes("Ended")||x.includes("ended")||x==="Expired"||x==="Terminated"?C.red:C.sub;};
   const cellBtn=(key,recordType,crmId,col,val,type,options,display)=>{
@@ -19681,7 +21362,7 @@ function OnboardingPage({user}){
       <button onClick={saveCell} disabled={busyCell===key} style={{background:C.green,border:"none",borderRadius:4,color:"#fff",cursor:"pointer",fontSize:11,padding:"3px 8px"}}>{busyCell===key?"…":"✓"}</button>
       <button onClick={()=>setEdit(null)} style={{background:"none",border:`1px solid ${C.border}`,borderRadius:4,color:C.sub,cursor:"pointer",fontSize:11,padding:"3px 6px"}}>✕</button>
     </span>;
-    return <span onClick={()=>setEdit({key,recordType,crmId,col,type,options,val:val==null?"":String(val)})}
+    return <span onClick={()=>{let v0=val==null?"":String(val);if(options&&!options.includes(v0)){const p0=v0.split(" · ")[0];v0=options.includes(p0)?p0:(col==="traffic_type"&&options.includes("None")?"None":v0);}setEdit({key,recordType,crmId,col,type,options,val:v0});}}
       title="Click to edit (saves to HubSpot)"
       style={{cursor:"pointer",borderBottom:`1px dashed ${C.border}`}}>{display}</span>;
   };
@@ -19721,6 +21402,48 @@ function OnboardingPage({user}){
   const wd=link=>link?<a href={link} target="_blank" rel="noreferrer" style={{color:C.accent,fontSize:11}}>📄 Document</a>:null;
   const removeBtn=(t,id)=><button title="Remove from this report (kept in HubSpot)" onClick={()=>{if(confirm("Remove this row from the onboarding report? The HubSpot record is untouched and you can re-add it later."))setPin(t,id,"report_include","false","removed from report");}} style={{background:"none",border:"none",color:C.dim,cursor:"pointer",fontSize:11}}>✕</button>;
 
+  const originChip=c=>c.offer_origin?chip(c.offer_origin==="Initial Onboarding"?"INITIAL OFFER":"NEW OFFER",c.offer_origin==="Initial Onboarding"?C.teal:C.purple):null;
+  const outChips=c=>{const doc=ioDocOf(c);const out=[];
+    if(c.offer_status==="Ready for Launch"&&!(doc&&doc.status==="Signed"))out.push(["NO EXECUTED IO",C.red]);
+    if(c.offer_status==="Ready for Launch"&&!cMatches.some(m=>["Confirmed","Ready for Launch","Live"].includes(m.match_stage)&&(m.buyer_campaign_crm_id===c.crm_id||m.publisher_campaign_crm_id===c.crm_id)))out.push(["NO CONFIRMED MATCH",C.amber]);
+    if(c.rate==null&&c.io_rate==null)out.push(["NO RATE",C.sub]);
+    if(!c.payment_terms&&!c.io_payment_terms&&!c.synced_payment_terms)out.push(["NO TERMS",C.sub]);
+    return out;};
+  // shared offers table for the By Offer and By Vertical views (and the
+  // per-account drill-down). Preliminary offers are editable in place;
+  // IO/CallGrid-controlled values are display-only with the reason on hover.
+  const offersTable=(tkey,list,showSide,presorted)=>{
+    const laO=c=>lastAct(c.side+"_campaign",c.crm_id,c,false).d||"";
+    const a0=sorts[tkey];
+    const sorted2=(presorted&&!a0)?list:applySort(tkey,list,{side:c=>c.side,account:c=>String(c.account_name||"").toLowerCase(),name:c=>String(c.name||"").toLowerCase(),vert:c=>normVert(c.vertical),rate:c=>c.rate??c.io_rate??-1,offer:c=>c.offer_status||"",io:c=>c.io_status||"",fup:c=>c.follow_up_date||"",act:laO},laO);
+    const nCols=showSide?13:12;
+    return <table style={{borderCollapse:"collapse",width:"100%",minWidth:1100}}>
+      <thead><tr>{SH(tkey,null,"")}{showSide?SH(tkey,"side","Side"):null}{SH(tkey,"account","Account")}{SH(tkey,"name","Offer / campaign")}{SH(tkey,"vert","Vertical")}{SH(tkey,null,"Traffic")}{SH(tkey,"rate","Rate / dur")}{SH(tkey,null,"Terms")}{SH(tkey,"offer","Offer status")}{SH(tkey,"io","IO status")}{SH(tkey,"fup","Follow-up")}{SH(tkey,"act","Last act")}{SH(tkey,null,"Outstanding")}</tr></thead>
+      <tbody>
+      {sorted2.length===0&&<tr><td style={{...td,color:C.dim}} colSpan={nCols}>No offers match the filters.</td></tr>}
+      {sorted2.map(c=>{const id=c.crm_id;const rt=c.side+"_campaign";const pre=prelim(c);const doc=ioDocOf(c);return <React.Fragment key={tkey+id}>
+        <tr>
+          <td style={td}><button onClick={()=>setOpenRow(openRow===id?null:id)} style={{background:"none",border:"none",color:C.accent,cursor:"pointer",fontSize:11}}>{openRow===id?"▾":"▸"}</button></td>
+          {showSide?<td style={td}>{chip(c.side==="buyer"?"BUYER":"PUB",c.side==="buyer"?C.teal:C.purple)}</td>:null}
+          <td style={{...td,fontWeight:700}}>{c.account_name||"—"}</td>
+          <td style={td}>{cellBtn(`${tkey}n${id}`,rt,id,"name",c.name,"text",null,c.name||"—")}<div style={{marginTop:2}}>{originChip(c)}</div></td>
+          <td style={td}>{pre?cellBtn(`${tkey}v${id}`,rt,id,"vertical",c.vertical,...selOf(c,"vertical"),<span style={{color:c.vertical?C.text:C.dim}}>{c.vertical||"set…"}</span>):(c.vertical||"—")}<div style={{fontSize:9.5,color:C.dim}}>{normVert(c.vertical)}</div></td>
+          <td style={td}>{pre?cellBtn(`${tkey}tt${id}`,rt,id,"traffic_type",c.traffic_type,...selOf(c,"traffic_type",["Inbound","Transfer"]),chip(c.traffic_type||"—",C.sub)):chip(c.traffic_type||"—",C.sub)}</td>
+          <td style={{...td,whiteSpace:"nowrap"}}>{pre
+            ?<span>{cellBtn(`${tkey}r${id}`,rt,id,"rate",c.rate,"text",null,<span style={{color:c.rate!=null?C.teal:C.dim,fontWeight:700}}>{c.rate!=null?`$${c.rate}`:(String(c.traffic_type||"").includes("RTB")?"RTB":"rate…")}</span>)}{" "}{cellBtn(`${tkey}bd${id}`,rt,id,"billable_duration",c.billable_duration,"text",null,<span style={{color:c.billable_duration!=null?C.text:C.dim}}>{c.billable_duration!=null?`/:${c.billable_duration}`:"dur…"}</span>)}</span>
+            :<span title="Rate and duration are IO / Configuration controlled once the campaign has an executed IO or is live in CallGrid">{c.rate!=null?`$${c.rate}`:(c.io_rate!=null?`$${c.io_rate}`:"—")}{c.billable_duration!=null?` /:${c.billable_duration}`:(c.io_duration!=null?` /:${c.io_duration}`:"")}</span>}</td>
+          <td style={td}>{pre?cellBtn(`${tkey}pt${id}`,rt,id,"payment_terms",c.payment_terms,...selOf(c,"payment_terms",PAY_TERMS),chip(c.payment_terms||c.io_payment_terms||"—",C.sub)):<span title="Payment terms come from the verified IO once one is signed">{chip(c.payment_terms||c.io_payment_terms||c.synced_payment_terms||"—",C.sub)}</span>}</td>
+          <td style={td}>{cellBtn(`${tkey}o${id}`,rt,id,"offer_status",c.offer_status,...selOf(c,"offer_status",OB_PICK.offer),chip(c.offer_status||"—",stC(c.offer_status)))}</td>
+          <td style={td}>{cellBtn(`${tkey}i${id}`,rt,id,"io_status",c.io_status,"select",OB_PICK.io,chip(c.io_status||(doc?doc.status:"—"),stC(c.io_status||doc?.status)))}</td>
+          <td style={td}>{cellBtn(`${tkey}fu${id}`,rt,id,"follow_up_date",c.follow_up_date,"date",null,c.follow_up_date?<span style={{color:C.amber,fontSize:11}}>{fmtD(c.follow_up_date)}</span>:<span style={{color:C.dim,fontSize:11}}>set…</span>)}</td>
+          <td style={{...td,fontSize:11,color:C.sub}}>{fmtD(lastAct(rt,id,c,false).d)}</td>
+          <td style={td}>{outChips(c).map(([t,co],i)=><div key={i} style={{marginBottom:2}}>{chip("⚠ "+t,co)}</div>)}</td>
+        </tr>
+        {openRow===id&&<tr><td style={{padding:0,borderBottom:"none"}} colSpan={nCols}>{offerDetail(c)}</td></tr>}
+      </React.Fragment>;})}
+      </tbody>
+    </table>;};
+
   // IO terms vs live CallGrid settings, highlighted when they disagree
   const offerDetail=c=>{
     const pairs=obLivePairs(c);
@@ -19746,6 +21469,22 @@ function OnboardingPage({user}){
         {c.io_states&&<span>IO states: {String(c.io_states).slice(0,120)}</span>}
         {c.callgrid_campaign&&<span>CallGrid: {c.callgrid_campaign}</span>}
       </div>
+      {(()=>{const pre=prelim(c);const rt=c.side+"_campaign";const id2=c.crm_id;
+        const fld=(label,col,val)=><span>{label}: {pre
+          ?cellBtn(`od${col}${id2}`,rt,id2,col,val,"text",null,<span style={{color:val?C.text:C.dim}}>{val||"set…"}</span>)
+          :<span title="CallGrid / IO controlled once the campaign is live or contracted">{val||"—"}</span>}</span>;
+        return <div style={{display:"flex",gap:16,flexWrap:"wrap",marginTop:8,fontSize:11,color:C.sub,alignItems:"center"}}>
+          {originChip(c)}
+          {fld("Call hours","call_hours",c.call_hours)}
+          {fld("Time zone","time_zone",c.time_zone)}
+          {fld("Lunch hours","lunch_hours",c.lunch_hours)}
+          {fld("Daily cap","daily_cap",c.daily_cap)}
+          {fld("Concurrency","concurrency",c.concurrency)}
+          {fld("DID","did",c.did)}
+          {c.side==="buyer"&&fld("API spec","api_spec",c.api_spec&&String(c.api_spec).slice(0,60))}
+          {c.side==="publisher"&&fld("RTB ID","rtb_id",c.rtb_id)}
+          <button onClick={()=>openHist(rt,id2,c.name)} style={{background:"none",border:`1px solid ${C.border}`,borderRadius:4,color:C.sub,cursor:"pointer",fontSize:10,padding:"2px 8px"}}>Change history</button>
+        </div>;})()}
       <div style={{marginTop:8,maxWidth:520}}>
         {cellBtn(`cnote${c.crm_id}`,c.side+"_campaign",c.crm_id,"campaign_notes",c.campaign_notes,"textarea",null,<span style={{fontSize:11,color:c.campaign_notes?C.sub:C.dim}}>{c.campaign_notes||"add campaign notes…"}</span>)}
       </div>
@@ -19762,8 +21501,11 @@ function OnboardingPage({user}){
     const laO=c=>lastAct(c.side+"_campaign",c.crm_id,c,false).d||"";
     const P=applySort(gk("p"),D.prospects,{partner:p=>String(p.name||"").toLowerCase(),intake:p=>p.intake_status||"",msa:p=>p.msa_status||"",contract:p=>p.contract_status||"",closed:p=>p.who_closed||"",act:laP,days:laP},laP);
     const A=applySort(gk("a"),D.onboarding,{account:x=>String(x.name||"").toLowerCase(),status:x=>x[stKey0]||"",closed:x=>x.closed_the_deal||"",act:laA,days:laA},laA);
-    const O=applySort(gk("o"),D.offers,{account:c=>String(c.account_name||"").toLowerCase(),name:c=>String(c.name||"").toLowerCase(),offer:c=>c.offer_status||"",io:c=>c.io_status||c.io_date_signed||"",fup:c=>c.follow_up_owner||"",act:laO,days:laO},laO);
-    return <div style={{...card,marginBottom:20,overflowX:"auto"}}>
+    const O=applySort(gk("o"),D.offers.filter(offerFilter),{account:c=>String(c.account_name||"").toLowerCase(),name:c=>String(c.name||"").toLowerCase(),offer:c=>c.offer_status||"",io:c=>c.io_status||c.io_date_signed||"",fup:c=>c.follow_up_owner||"",act:laO,days:laO},laO);
+    // item 3: one consistent tint per side across prospects, accounts and
+    // offers — a translucent overlay, so it stays subtle in light AND dark mode
+    const tint=isB?"rgba(96,150,255,0.07)":"rgba(110,200,140,0.07)";
+    return <div style={{...card,marginBottom:20,overflowX:"auto",backgroundImage:`linear-gradient(${tint},${tint})`}}>
       <div style={{fontSize:14,fontWeight:800,color:C.text,letterSpacing:"0.04em"}}>{isB?"BUYER ONBOARDING":"PUBLISHER ONBOARDING"}</div>
 
       {grpHd("Prospects — pre-intake",cap(P,gk("p")).length,P.length,gk("p"))}
@@ -19799,8 +21541,15 @@ function OnboardingPage({user}){
         <thead><tr>{SH(gk("a"),"account","Account")}{SH(gk("a"),"status","Account status")}{SH(gk("a"),null,"MSA status / date")}{SH(gk("a"),null,"Paperwork")}{SH(gk("a"),"closed","Closed by")}{SH(gk("a"),"act","Last activity")}{SH(gk("a"),"days","Days")}{SH(gk("a"),null,"Notes")}{SH(gk("a"),null,"")}</tr></thead>
         <tbody>
         {A.length===0&&<tr><td style={{...td,color:C.dim}} colSpan={9}>None.</td></tr>}
-        {cap(A,gk("a")).map(x=>{const id=x.crm_id;const stCol=stKey0;const noteCol=isB?"buyer_notes":"publisher_notes";const msa=msaOf(id,side);return <tr key={id}>
-          <td style={{...td,fontWeight:700}}>{x.name}<div style={{fontSize:10,color:C.dim}}>{x.verticals||""}</div></td>
+        {cap(A,gk("a")).map(x=>{const id=x.crm_id;const stCol=stKey0;const noteCol=isB?"buyer_notes":"publisher_notes";const msa=msaOf(id,side);
+          const aOff=camps.filter(c=>c.side===side&&c.account_crm_id===id);
+          const aOffF=aOff.filter(offerFilter);
+          const aKey=side+":"+id;const aOpen=openAcct===aKey;
+          return <React.Fragment key={id}><tr>
+          <td style={{...td,fontWeight:700}}>
+            <button onClick={()=>setOpenAcct(aOpen?null:aKey)} title="Show this account's offers" style={{background:"none",border:"none",color:C.accent,cursor:"pointer",fontSize:11,padding:"0 4px 0 0"}}>{aOpen?"▾":"▸"}</button>
+            {x.name} <span style={{fontSize:10,color:aOff.length?C.accent:C.dim,fontWeight:400}}>({aOff.length} offer{aOff.length===1?"":"s"})</span>
+            <div style={{fontSize:10,color:C.dim}}>{x.verticals||""}</div></td>
           <td style={td}>{cellBtn(`as${id}`,"account",id,stCol,x[stCol],"select",isB?OB_PICK.acct_buyer:OB_PICK.acct_pub,chip(x[stCol]||"—",stC(x[stCol])))}</td>
           <td style={td}>{chip(msa.t,stC(msa.t))}{msa.d?<span style={{fontSize:11,color:C.sub}}> {fmtD(msa.d)}</span>:null} {wd(msa.link)}</td>
           <td style={td}>{chip((isB?x.buyer_paperwork_status:x.publisher_paperwork_status)||x.overall_paperwork_status||"—",stC((isB?x.buyer_paperwork_status:x.publisher_paperwork_status)==="Complete"?"Complete":""))}</td>
@@ -19808,7 +21557,17 @@ function OnboardingPage({user}){
           {actCell("account",id,x,true)}
           <td style={{...td,maxWidth:240}}>{cellBtn(`an${id}`,"account",id,noteCol,x[noteCol],"textarea",null,<span style={{fontSize:11,color:x[noteCol]?C.sub:C.dim}}>{x[noteCol]?String(x[noteCol]).slice(0,90):"notes…"}</span>)}</td>
           <td style={td}>{removeBtn("account:"+side,id)}</td>
-        </tr>;})}
+        </tr>
+        {aOpen&&<tr><td style={{padding:"4px 8px 14px 26px",borderBottom:`1px solid ${C.border}`}} colSpan={9}>
+          <div style={{display:"flex",alignItems:"center",gap:10,margin:"6px 0"}}>
+            <span style={{fontSize:10.5,fontWeight:800,color:C.sub,textTransform:"uppercase",letterSpacing:"0.06em"}}>Offers on this account{filtersOn&&aOffF.length!==aOff.length?` (${aOffF.length} of ${aOff.length} match the filters)`:""}</span>
+            {side==="buyer"&&<button onClick={()=>{setAddOffer({side,acct:x});setOfferForm({});}} style={{background:C.accent,border:"none",borderRadius:5,color:C.accentFg,cursor:"pointer",fontSize:10.5,fontWeight:700,padding:"3px 10px"}}>+ Add deal</button>}
+          </div>
+          {aOff.length===0
+            ?<div style={{fontSize:11,color:C.dim}}>No {side} offers on this account yet. Add the preliminary offer as soon as details exist — it saves to HubSpot and shows here immediately.</div>
+            :<div style={{overflowX:"auto"}}>{offersTable("ao"+aKey,aOffF.length?aOffF:aOff,false)}</div>}
+        </td></tr>}
+        </React.Fragment>;})}
         </tbody>
       </table>
 
@@ -19848,7 +21607,7 @@ function OnboardingPage({user}){
           <td style={td}><button onClick={()=>setOpenRow(openRow===id?null:id)} style={{background:"none",border:"none",color:C.accent,cursor:"pointer",fontSize:11}}>{openRow===id?"▾":"▸"}</button></td>
           <td style={{...td,fontWeight:700}}>{c.account_name||"—"} {done&&chip(c.campaign_status==="Active"?"LIVE":"COMPLETE",C.green)}</td>
           <td style={td}>{cellBtn(`cn${id}`,rt,id,"name",c.name,"text",null,c.name)}<div style={{fontSize:10,color:C.dim}}>{c.callgrid_campaign||""}</div>{!done&&whyShown(c)==="new signed agreement"&&<div style={{marginTop:2}}>{chip("NEW SIGNED AGREEMENT",C.amber)}</div>}</td>
-          <td style={td}>{cellBtn(`co${id}`,rt,id,"offer_status",c.offer_status,"select",OB_PICK.offer,chip(c.offer_status||"—",stC(c.offer_status)))}
+          <td style={td}>{cellBtn(`co${id}`,rt,id,"offer_status",c.offer_status,...selOf(c,"offer_status",OB_PICK.offer),chip(c.offer_status||"—",stC(c.offer_status)))}
             {c.offer_status==="Ready for Launch"&&!(doc&&doc.status==="Signed")&&<div style={{marginTop:3}} title="No executed IO document is linked to this campaign in Contracts & Agreements. A Signed text status alone is not proof. Match the agreement on the CRM Agreements tab — nothing is paused or changed automatically.">{chip("⚠ NO EXECUTED IO LINKED",C.red)}</div>}
             {c.offer_status==="Ready for Launch"&&!cMatches.some(m=>["Confirmed","Ready for Launch","Live"].includes(m.match_stage)&&(m.buyer_campaign_crm_id===c.crm_id||m.publisher_campaign_crm_id===c.crm_id))&&<div style={{marginTop:3}} title="No confirmed buyer-publisher match exists for this campaign. Confirm one on the CRM Supply & Demand tab before launch.">{chip("⚠ NO CONFIRMED MATCH",C.amber)}</div>}
           </td>
@@ -19877,20 +21636,241 @@ function OnboardingPage({user}){
     </div>;
   };
 
+  // By Offer: flat per-side lists, every offer with its account beside it
+  const offerView=side=>{
+    if(fSideOb!=="Both"&&fSideOb.toLowerCase()!==side)return null;
+    const list=offerScope(side);
+    const tint=side==="buyer"?"rgba(96,150,255,0.07)":"rgba(110,200,140,0.07)";
+    return <div key={side} style={{...card,marginBottom:20,overflowX:"auto",backgroundImage:`linear-gradient(${tint},${tint})`}}>
+      <div style={{fontSize:14,fontWeight:800,color:C.text,letterSpacing:"0.04em",marginBottom:8}}>{side==="buyer"?"BUYER OFFERS":"PUBLISHER OFFERS"} <span style={{fontSize:11,color:C.sub,fontWeight:400}}>{list.length} offer{list.length===1?"":"s"} · {new Set(list.map(c=>c.account_crm_id)).size} account{new Set(list.map(c=>c.account_crm_id)).size===1?"":"s"}</span></div>
+      {offersTable(side+"ov",list,false)}
+    </div>;};
+  // By Vertical: both sides grouped by normalized vertical, expandable,
+  // sorted within each group; an account with offers in two verticals
+  // appears under both (one row per offer, never merged)
+  const vertView=()=>{
+    const all=[...(fSideOb!=="Publisher"?offerScope("buyer"):[]),...(fSideOb!=="Buyer"?offerScope("publisher"):[])];
+    const groups=new Map();
+    for(const c of all){const k=normVert(c.vertical);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(c);}
+    const order=VERT_CATS.filter(k=>groups.has(k));
+    const laO=c=>lastAct(c.side+"_campaign",c.crm_id,c,false).d||"";
+    const cmp=(a,b)=>{
+      if(vertSort==="rate")return (b.rate??b.io_rate??-1)-(a.rate??a.io_rate??-1);
+      if(vertSort==="account")return String(a.account_name||"").localeCompare(String(b.account_name||""));
+      if(vertSort==="fup")return String(a.follow_up_date||"9999").localeCompare(String(b.follow_up_date||"9999"));
+      if(vertSort==="io")return String(a.io_status||"zz").localeCompare(String(b.io_status||"zz"));
+      return String(laO(b)).localeCompare(String(laO(a)));
+    };
+    return <div>
+      <div style={{display:"flex",gap:8,alignItems:"center",marginBottom:10}}>
+        <span style={{fontSize:11,color:C.sub}}>Sort within each vertical:</span>
+        <select value={vertSort} onChange={e=>setVertSort(e.target.value)} style={{...inputStyle,width:"auto",padding:"4px 8px",fontSize:12}}>
+          <option value="rate">Rate (high first)</option><option value="account">Account A-Z</option><option value="fup">Follow-up date</option><option value="act">Last activity</option><option value="io">IO status</option>
+        </select>
+      </div>
+      {order.length===0&&<div style={{...card,textAlign:"center",color:C.dim,fontSize:12}}>No onboarding offers match the filters.</div>}
+      {order.map(k=>{
+        const list=[...groups.get(k)].sort(cmp);
+        const nAcc=new Set(list.map(c=>c.account_crm_id)).size;
+        const open2=openVert[k]!==false;
+        return <div key={k} style={{...card,marginBottom:14,overflowX:"auto"}}>
+          <div onClick={()=>setOpenVert(v=>({...v,[k]:!open2}))} style={{display:"flex",gap:10,alignItems:"baseline",cursor:"pointer",userSelect:"none"}}>
+            <span style={{fontSize:13,fontWeight:800,color:C.accent}}>{open2?"▾":"▸"} {k.toUpperCase()}</span>
+            <span style={{fontSize:11,color:C.sub}}>{list.length} offer{list.length===1?"":"s"} · {nAcc} account{nAcc===1?"":"s"}</span>
+          </div>
+          {open2&&<div style={{marginTop:8}}>{offersTable("vv"+k,list,true,true)}</div>}
+        </div>;})}
+    </div>;};
+
+  // ── Item 5: comprehensive Excel export ──
+  const PERIODS=[["this_week","This Week"],["last_week","Last Week"],["last7","Last 7 Days"],["this_month","This Month"],["last_month","Last Month"],["last30","Last 30 Days"],["qtd","Quarter to Date"],["custom","Custom Date Range"],["all","All Dates"]];
+  const DATE_FIELDS=[["account_created","Account Created Date"],["prospect_created","Prospect Created Date"],["offer_created","Offer Created Date"],["last_activity","Last Activity Date"],["follow_up","Follow-Up Date"],["io_signed","IO Signed Date"]];
+  function expRange(){
+    const t=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
+    const addD=(ds,n)=>{const d=new Date(ds+"T12:00:00");d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);};
+    const mon=ds=>{const d=new Date(ds+"T12:00:00");return addD(ds,-((d.getDay()+6)%7));};
+    const p=exp.period;
+    if(p==="this_week")return [mon(t),addD(mon(t),6)];
+    if(p==="last_week")return [addD(mon(t),-7),addD(mon(t),-1)];
+    if(p==="last7")return [addD(t,-6),t];
+    if(p==="this_month")return [t.slice(0,8)+"01",t];
+    if(p==="last_month"){const f=addD(t.slice(0,8)+"01",-1);return [f.slice(0,8)+"01",f];}
+    if(p==="last30")return [addD(t,-29),t];
+    if(p==="qtd"){const m=Number(t.slice(5,7));const qm=String(Math.floor((m-1)/3)*3+1).padStart(2,"0");return [t.slice(0,5)+qm+"-01",t];}
+    if(p==="custom")return [exp.from||"0000-01-01",exp.to||"9999-12-31"];
+    return null; // all dates
+  }
+  function buildExport(){
+    const range=expRange();
+    const inR=d=>!range||(d&&d>=range[0]&&d<=range[1]);
+    const sides=exp.side==="Both"?["buyer","publisher"]:[exp.side.toLowerCase()];
+    const prosByAcct=new Map();for(const p of (pros||[]))if(p.linked_account_crm_id)prosByAcct.set(p.linked_account_crm_id,p);
+    const laA2=x=>lastAct("account",x.crm_id,x,true).d||"";
+    const laO2=c=>lastAct(c.side+"_campaign",c.crm_id,c,false).d||"";
+    const acctDate=x=>exp.dateField==="account_created"?String(x.created_time||"").slice(0,10)
+      :exp.dateField==="prospect_created"?String(prosByAcct.get(x.crm_id)?.created_time||"").slice(0,10)
+      :exp.dateField==="last_activity"?laA2(x):"";
+    const offerDate=c=>exp.dateField==="offer_created"?String(c.created_time||"").slice(0,10)
+      :exp.dateField==="follow_up"?(c.follow_up_date||"")
+      :exp.dateField==="io_signed"?(c.io_date_signed||ioDocOf(c)?.signed_date||"")
+      :exp.dateField==="last_activity"?laO2(c):"";
+    const acctLevel=["account_created","prospect_created"].includes(exp.dateField);
+    // outstanding items, shared by sheets 1-3
+    const acctOut=(x,side)=>{
+      const out=[];const msa=msaOf(x.crm_id,side);
+      if(msa.t!=="Signed")out.push(["MSA not signed",msa.t||"no MSA on file"]);
+      const pw=(side==="buyer"?x.buyer_paperwork_status:x.publisher_paperwork_status)||x.overall_paperwork_status;
+      if(pw&&!/complete/i.test(pw))out.push(["Paperwork incomplete",pw]);
+      const lp=prosByAcct.get(x.crm_id);
+      if(lp?.next_follow_up_date&&lp.next_follow_up_date<new Date().toISOString().slice(0,10))out.push(["Follow-up overdue",`${lp.next_follow_up_date}: ${lp.next_action||""}`]);
+      return out;};
+    const offerOut=c=>{
+      const out=[];const doc=ioDocOf(c);
+      if(c.offer_status==="Ready for Launch"&&!(doc&&doc.status==="Signed"))out.push(["No executed IO linked","Ready for Launch without a signed IO document"]);
+      if(c.offer_status==="Ready for Launch"&&!cMatches.some(m=>["Confirmed","Ready for Launch","Live"].includes(m.match_stage)&&(m.buyer_campaign_crm_id===c.crm_id||m.publisher_campaign_crm_id===c.crm_id)))out.push(["No confirmed match","no confirmed buyer-publisher pairing"]);
+      if(["Draft","Sent"].includes(c.io_status||""))out.push(["IO unsigned",`IO status ${c.io_status}`]);
+      if(c.rate==null&&c.io_rate==null)out.push(["Missing rate",""]);
+      if(!c.payment_terms&&!c.io_payment_terms&&!c.synced_payment_terms)out.push(["Missing payment terms",""]);
+      if(!c.vertical)out.push(["Missing vertical",""]);
+      if(c.follow_up_date&&c.follow_up_date<new Date().toISOString().slice(0,10))out.push(["Follow-up overdue",`${c.follow_up_date}: ${c.next_action||""}`]);
+      return out;};
+    // scope: per side, accounts that carry the side, and the side's offers
+    const acctRows=[],offerRows=[],outRows=[];
+    for(const side of sides){
+      const stKey=side==="buyer"?"buyer_account_status":"publisher_account_status";
+      const ownKey=side==="buyer"?"buyer_owner":"publisher_owner";
+      const sideOffers=camps.filter(c=>c.side===side);
+      const offByAcct=new Map();for(const c of sideOffers){if(!offByAcct.has(c.account_crm_id))offByAcct.set(c.account_crm_id,[]);offByAcct.get(c.account_crm_id).push(c);}
+      const sideAccts=accts.filter(x=>x[stKey]||offByAcct.has(x.crm_id));
+      // date inclusion
+      let incAcct,incOff;
+      if(!range){incAcct=new Set(sideAccts.map(x=>x.crm_id));incOff=new Set(sideOffers.map(c=>c.crm_id));}
+      else if(acctLevel){
+        incAcct=new Set(sideAccts.filter(x=>inR(acctDate(x))).map(x=>x.crm_id));
+        incOff=new Set(sideOffers.filter(c=>incAcct.has(c.account_crm_id)).map(c=>c.crm_id));
+      }else{
+        incOff=new Set(sideOffers.filter(c=>inR(offerDate(c))).map(c=>c.crm_id));
+        incAcct=new Set(sideOffers.filter(c=>incOff.has(c.crm_id)).map(c=>c.account_crm_id));
+        if(exp.dateField==="last_activity")for(const x of sideAccts)if(inR(laA2(x)))incAcct.add(x.crm_id);
+      }
+      // filters
+      const aq=exp.acctQ.trim().toLowerCase(),oq=exp.offerQ.trim().toLowerCase();
+      const passA=x=>{
+        if(!incAcct.has(x.crm_id))return false;
+        if(aq&&!String(x.name||"").toLowerCase().includes(aq))return false;
+        if(exp.owner!=="All"&&(x[ownKey]||x.owner_name||"—")!==exp.owner)return false;
+        if(exp.acctStatus!=="All"&&(x[stKey]||"—")!==exp.acctStatus)return false;
+        if(exp.msa!=="All"){const s2=msaOf(x.crm_id,side).t;if(exp.msa==="Signed"?s2!=="Signed":s2==="Signed")return false;}
+        return true;};
+      const passO=c=>{
+        if(!incOff.has(c.crm_id))return false;
+        const x=accts.find(a2=>a2.crm_id===c.account_crm_id);
+        if(x&&!passA(x))return false;
+        if(!x&&aq)return false;
+        if(oq&&!String(c.name||"").toLowerCase().includes(oq))return false;
+        if(exp.vert!=="All"&&normVert(c.vertical)!==exp.vert)return false;
+        if(exp.traffic!=="All"&&String(c.traffic_type||"—")!==exp.traffic)return false;
+        if(exp.offerSt!=="All"&&String(c.offer_status||"—")!==exp.offerSt)return false;
+        if(exp.io!=="All"&&String(c.io_status||"—")!==exp.io)return false;
+        if(exp.campSt!=="All"&&String(c.campaign_status||"—")!==exp.campSt)return false;
+        if(exp.fup==="Due or overdue"&&!(c.follow_up_date&&c.follow_up_date<=new Date().toISOString().slice(0,10)))return false;
+        if(exp.fup==="Set"&&!c.follow_up_date)return false;
+        if(exp.fup==="None"&&c.follow_up_date)return false;
+        if(exp.outstandingOnly&&offerOut(c).length===0)return false;
+        return true;};
+      const offersKept=sideOffers.filter(passO);
+      const offerAcctIds=new Set(offersKept.map(c=>c.account_crm_id));
+      const offerFiltersOn=oq||["vert","traffic","offerSt","io","campSt"].some(k=>exp[k]!=="All")||exp.fup!=="All"||exp.outstandingOnly;
+      for(const x of sideAccts){
+        if(!passA(x))continue;
+        if(offerFiltersOn&&!offerAcctIds.has(x.crm_id))continue;
+        const offs=(offByAcct.get(x.crm_id)||[]).filter(c=>offersKept.includes(c));
+        const outs=[...acctOut(x,side),...offs.flatMap(c=>offerOut(c).map(([t,d2])=>[`${c.name}: ${t}`,d2]))];
+        if(exp.outstandingOnly&&outs.length===0)continue;
+        const lp=prosByAcct.get(x.crm_id);const msa=msaOf(x.crm_id,side);const la=laA2(x);
+        acctRows.push([x.name,side==="buyer"?"Buyer":"Publisher",x[ownKey]||x.owner_name||"",lp?.intake_status||"",x[stKey]||"",msa.t,msa.d||"",(side==="buyer"?x.buyer_paperwork_status:x.publisher_paperwork_status)||x.overall_paperwork_status||"",String(x.created_time||"").slice(0,10),la,la?daysWaiting(la):"",lp?.next_follow_up_date||"",lp?.next_action||"",offs.length,outs.map(o2=>o2[0]).join("; "),(side==="buyer"?x.buyer_notes:x.publisher_notes)||""]);
+        for(const [item,det] of acctOut(x,side))outRows.push([x.name,side==="buyer"?"Buyer":"Publisher","",item,det,""]);
+      }
+      for(const c of offersKept){
+        const x=accts.find(a2=>a2.crm_id===c.account_crm_id);
+        if(x&&offerFiltersOn===false&&!passA(x))continue;
+        const doc=ioDocOf(c);const msa=x?msaOf(x.crm_id,side):{t:""};
+        offerRows.push([c.account_name||"",side==="buyer"?"Buyer":"Publisher",c.name||"",c.offer_origin||"",c.vertical||"",normVert(c.vertical),c.traffic_type||"",c.lead_type||"",c.rate??c.io_rate??null,c.billable_duration??c.io_duration??"",c.payment_terms||c.io_payment_terms||c.synced_payment_terms||"",c.io_states||"",c.call_hours||c.io_call_hours||"",c.time_zone||"",c.daily_cap??c.io_daily_cap??"",c.concurrency??c.io_concurrency??"",c.did||c.io_did||"",c.side==="buyer"?(c.api_spec||""):(c.rtb_id||""),c.side==="buyer"?(c.buyer_cpa_goal||""):"",c.offer_status||"",c.campaign_status||"",c.io_status||(doc?doc.status:""),c.io_date_signed||doc?.signed_date||"",c.io_workdrive_link||doc?.workdrive_file_link||doc?.signed_pdf_link||"",offerOut(c).map(o2=>o2[0]).join("; "),x?.[stKey]||"",msa.t||"",c.follow_up_owner||"",c.follow_up_date||"",c.next_action||"",laO2(c),String(c.created_time||"").slice(0,10),c.campaign_notes||""]);
+        for(const [item,det] of offerOut(c))outRows.push([c.account_name||"",side==="buyer"?"Buyer":"Publisher",c.name||"",item,det,c.follow_up_date||""]);
+      }
+    }
+    // cells
+    const tC=v=>({v:v==null?"":String(v),s:XS.CELL});
+    const hC=v=>({v,s:XS.HEADER});
+    const nC=v=>(v===""||v==null)?tC(""):{v:Number(v),t:"n",s:XS.CELL};
+    const cC=v=>(v===""||v==null)?tC(""):{v:Number(v),t:"n",s:XS.CUR};
+    const dC=v=>v?xlDate(String(v).slice(0,10)):tC("");
+    const H1=["Account","Side","Owner","Intake Status","Account Status","MSA Status","MSA Signed","Paperwork","Created","Last Activity","Days Waiting","Follow-Up","Next Action","Offers","Outstanding","Notes"];
+    const S1=[H1.map(hC),...acctRows.map(r=>[tC(r[0]),tC(r[1]),tC(r[2]),tC(r[3]),tC(r[4]),tC(r[5]),dC(r[6]),tC(r[7]),dC(r[8]),dC(r[9]),nC(r[10]),dC(r[11]),tC(r[12]),nC(r[13]),tC(r[14]),tC(r[15])])];
+    const H2=["Account","Side","Offer / Campaign","Offer Origin","Vertical","Vertical Category","Traffic Type","Lead Type","Rate","Billable Duration","Payment Terms","States (IO)","Call Hours","Time Zone","Daily Cap","Concurrency","DID","API / RTB","CPA Goal","Offer Status","Campaign Status","IO Status","IO Signed","IO Document Link","Missing / Outstanding","Account Status","MSA Status","Follow-Up Owner","Follow-Up Date","Next Action","Last Activity","Created","Campaign Notes"];
+    const S2=[H2.map(hC),...offerRows.map(r=>[tC(r[0]),tC(r[1]),tC(r[2]),tC(r[3]),tC(r[4]),tC(r[5]),tC(r[6]),tC(r[7]),cC(r[8]),nC(r[9]),tC(r[10]),tC(r[11]),tC(r[12]),tC(r[13]),nC(r[14]),nC(r[15]),tC(r[16]),tC(r[17]),tC(r[18]),tC(r[19]),tC(r[20]),tC(r[21]),dC(r[22]),tC(r[23]),tC(r[24]),tC(r[25]),tC(r[26]),tC(r[27]),dC(r[28]),tC(r[29]),dC(r[30]),dC(r[31]),tC(r[32])])];
+    const H3=["Account","Side","Offer / Campaign","Outstanding Item","Detail","Follow-Up Date"];
+    const S3=[H3.map(hC),...(outRows.length?outRows:[["(no outstanding items in this selection)","","","","",""]]).map(r=>[tC(r[0]),tC(r[1]),tC(r[2]),tC(r[3]),tC(r[4]),dC(r[5])])];
+    const lastSync=[...camps,...accts].map(r=>r.synced_at).filter(Boolean).sort().pop()||"";
+    const periodLabel=(PERIODS.find(p=>p[0]===exp.period)||[])[1]||exp.period;
+    const fLabel=(DATE_FIELDS.find(f=>f[0]===exp.dateField)||[])[1]||exp.dateField;
+    const bD=v=>({v,s:XS.BOLD});
+    const S4=[[{v:"Onboarding Report",s:XS.TITLE},null,null],
+      [bD("Generated"),tC(new Date().toLocaleString("en-US",{timeZone:"America/New_York"})+" ET")],
+      [bD("Reporting period"),tC(range?`${periodLabel} (${range[0]} to ${range[1]}, Monday-Sunday weeks)`:"All Dates")],
+      [bD("Date field"),tC(fLabel+" (verified HubSpot source dates, never sync timestamps)")],
+      [bD("Scope"),tC(exp.side)],
+      [bD("Account filter"),tC(exp.acctQ||"All")],[bD("Owner"),tC(exp.owner)],[bD("Vertical"),tC(exp.vert)],
+      [bD("Offer filter"),tC(exp.offerQ||"All")],[bD("Traffic type"),tC(exp.traffic)],[bD("Account status"),tC(exp.acctStatus)],
+      [bD("MSA status"),tC(exp.msa)],[bD("IO status"),tC(exp.io)],[bD("Offer status"),tC(exp.offerSt)],[bD("Campaign status"),tC(exp.campSt)],
+      [bD("Follow-up"),tC(exp.fup)],[bD("Outstanding only"),tC(exp.outstandingOnly?"Yes":"No")],
+      [bD("Accounts / Offers / Outstanding"),tC(`${acctRows.length} / ${offerRows.length} / ${outRows.length}`)],
+      [bD("Last verified sync"),tC(lastSync?String(lastSync).slice(0,16).replace("T"," ")+" UTC":"unknown")],
+      [null],
+      [{v:"How to read this report",s:XS.BOLD}],
+      [tC("Statuses are CURRENT as of the sync time above. The date filter selects WHICH records are included; it does not reconstruct what statuses were during that period.")],
+      [tC("IO Sent Date is not tracked as a date in HubSpot (only IO Status), so period filtering by IO sent is not offered.")],
+      [tC("A historical IO is never treated as newly signed because of a recent synchronization; IO Signed uses the IO Date Signed field or the signed document's date.")],
+      [tC("Blank cells mean the information is not recorded in HubSpot. Nothing is guessed.")]];
+    const af=(h,rows)=>({freeze:1,autofilter:`A1:${_xlColLetter(h.length-1)}${rows.length}`});
+    downloadXLSXSheets(`Onboarding_Report_${range?range[0]+"_to_"+range[1]:"all_dates"}.xlsx`,[
+      {name:"Account Summary",rows:S1,colWidths:[28,10,16,14,24,16,12,18,12,12,10,12,24,8,40,30],opts:af(H1,S1)},
+      {name:"Offer & Campaign Details",rows:S2,colWidths:[26,10,30,20,16,16,12,12,10,10,16,24,14,10,10,12,14,18,12,16,18,12,12,24,34,22,14,14,12,22,12,12,34],opts:af(H2,S2)},
+      {name:"Outstanding Items",rows:S3,colWidths:[26,10,30,26,40,12],opts:af(H3,S3)},
+      {name:"Report Information",rows:S4,colWidths:[34,70]},
+    ]);
+    flashToast("Excel report downloaded ✓");
+  }
+
   if(pros===null)return <div style={{color:C.sub,fontSize:13,padding:"40px 0",textAlign:"center"}}>Loading the onboarding report…</div>;
   return <div>
     <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:4}}>
       <h2 style={{fontSize:20,fontWeight:700,margin:0,color:C.text}}>Onboarding</h2>
       <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search accounts / offers…" style={{...inputStyle,width:220,padding:"6px 10px",fontSize:12}}/>
+      <div style={{display:"flex",border:`1px solid ${C.border}`,borderRadius:8,overflow:"hidden"}}>
+        {[["account","By Account"],["offer","By Offer"],["vertical","By Vertical"]].map(([id,l])=>
+          <button key={id} onClick={()=>setObView(id)} style={{background:obView===id?C.accent:"transparent",color:obView===id?C.accentFg:C.sub,border:"none",padding:"6px 14px",fontSize:11.5,fontWeight:700,cursor:"pointer"}}>{l}</button>)}
+      </div>
       <label style={{display:"flex",gap:6,alignItems:"center",fontSize:11,color:C.sub,cursor:"pointer"}}>
         <input type="checkbox" checked={showDone} onChange={e=>setShowDone(e.target.checked)}/>Show completed
       </label>
       <button onClick={async()=>{if(!logOpen){try{setLogRows(await sbAll("ob_overrides?select=*&order=set_at.desc&limit=300"));}catch(_e){setLogRows([]);}}setLogOpen(!logOpen);}}
         style={{background:"none",border:"none",color:logOpen?C.accent:C.sub,fontSize:11,cursor:"pointer",textDecoration:"underline"}}>Override log</button>
       <div style={{display:"flex",gap:8,marginLeft:"auto"}}>
+        <Btn outline color={C.sub} onClick={()=>setExportOpen(true)} style={{padding:"5px 12px",fontSize:12}}>⬇ Excel report</Btn>
         <Btn outline color={C.sub} onClick={load} style={{padding:"5px 12px",fontSize:12}}>↻ Refresh</Btn>
         <Btn onClick={()=>setAddOpen(true)} style={{padding:"5px 12px",fontSize:12}}>+ Add prospect</Btn>
       </div>
+    </div>
+    <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",margin:"6px 0 2px"}}>
+      {obView!=="account"&&<select value={fSideOb} onChange={e=>setFSideOb(e.target.value)} style={{...inputStyle,width:"auto",padding:"4px 8px",fontSize:11.5}}><option>Both</option><option>Buyer</option><option>Publisher</option></select>}
+      <select value={fVert2} onChange={e=>setFVert2(e.target.value)} style={{...inputStyle,width:"auto",padding:"4px 8px",fontSize:11.5}}><option value="All">Vertical: All</option>{VERT_CATS.map(v=><option key={v} value={v}>{v}</option>)}</select>
+      <select value={fTraffic} onChange={e=>setFTraffic(e.target.value)} style={{...inputStyle,width:"auto",padding:"4px 8px",fontSize:11.5}}><option value="All">Traffic: All</option><option>Inbound</option><option>Transfer</option></select>
+      <select value={fLead} onChange={e=>setFLead(e.target.value)} style={{...inputStyle,width:"auto",padding:"4px 8px",fontSize:11.5}}><option value="All">Lead type: All</option>{[...new Set(camps.map(c=>c.lead_type).filter(Boolean))].sort().map(v=><option key={v}>{v}</option>)}</select>
+      <select value={fOfferSt} onChange={e=>setFOfferSt(e.target.value)} style={{...inputStyle,width:"auto",padding:"4px 8px",fontSize:11.5}}><option value="All">Offer status: All</option>{OB_PICK.offer.map(v=><option key={v}>{v}</option>)}</select>
+      <select value={fIoSt} onChange={e=>setFIoSt(e.target.value)} style={{...inputStyle,width:"auto",padding:"4px 8px",fontSize:11.5}}><option value="All">IO status: All</option>{OB_PICK.io.map(v=><option key={v}>{v}</option>)}</select>
+      <select value={fOwnerOb} onChange={e=>setFOwnerOb(e.target.value)} style={{...inputStyle,width:"auto",padding:"4px 8px",fontSize:11.5}}><option value="All">Owner: All</option>{[...new Set(camps.flatMap(c=>[c.follow_up_owner,c.owner_name]).filter(Boolean))].sort().map(v=><option key={v}>{v}</option>)}</select>
+      {filtersOn&&<button onClick={()=>{setFVert2("All");setFTraffic("All");setFOfferSt("All");setFIoSt("All");setFOwnerOb("All");setFLead("All");}} style={{background:"none",border:"none",color:C.accent,fontSize:11,cursor:"pointer"}}>clear filters</button>}
     </div>
     <div style={{fontSize:12,color:C.sub,marginBottom:14}}>
       The working report: what needs attention. HubSpot is truth — dashed underline = click to edit, saved to HubSpot. 📌 pins a manual value that survives syncs. Last activity counts real changes only (statuses, IO fields, next actions); "—" means nothing recorded yet, never today's date. ▸ on an offer shows IO terms vs live CallGrid settings. Full records live in CRM.
@@ -19922,8 +21902,9 @@ function OnboardingPage({user}){
       </table>}
     </div>}
 
-    {section("buyer")}
-    {section("publisher")}
+    {obView==="account"&&<React.Fragment>{section("buyer")}{section("publisher")}</React.Fragment>}
+    {obView==="offer"&&<React.Fragment>{offerView("buyer")}{offerView("publisher")}</React.Fragment>}
+    {obView==="vertical"&&vertView()}
 
     {addOpen&&<div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:3000,display:"flex",alignItems:"center",justifyContent:"center"}} onClick={()=>setAddOpen(false)}>
       <div style={{...card,width:420,maxWidth:"92vw"}} onClick={e=>e.stopPropagation()}>
@@ -19956,6 +21937,107 @@ function OnboardingPage({user}){
         </div>
       </div>
     </div>}
+
+    {addOffer&&(()=>{const f=offerForm;const sf=(k,v)=>setOfferForm(x=>({...x,[k]:v}));
+      const inF={...inputStyle,width:"100%",boxSizing:"border-box",fontSize:12.5,padding:"6px 9px"};
+      const row=(label,node)=><div style={{marginBottom:9}}><div style={{fontSize:10,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:3}}>{label}</div>{node}</div>;
+      return <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:3000,display:"flex",alignItems:"center",justifyContent:"center"}} onClick={()=>setAddOffer(null)}>
+      <div style={{...card,width:560,maxWidth:"94vw",maxHeight:"90vh",overflowY:"auto"}} onClick={e=>e.stopPropagation()}>
+        <div style={{fontSize:15,fontWeight:700,color:C.text}}>Add buyer deal: {addOffer.acct.name}</div>
+        <div style={{fontSize:10.5,color:C.dim,margin:"4px 0 12px"}}>Creates a deal in HubSpot's Buyer Acquisition pipeline (first stage), linked to this company, with its Campaign Ref built from the parts below. The CallGrid destination for this buyer must end in the same code.</div>
+        {(()=>{const cv=kind=>(dealOpts?.code_values||[]).filter(v=>v.kind===kind);
+          const known=(dealOpts?.client_uids||[]).find(u=>u.crm_company_id===addOffer.acct.crm_id)?.client_uid||"";
+          const uid=known||String(f.uid||"");
+          const opt=kind=><select value={f[kind]||""} onChange={e=>sf(kind,e.target.value)} style={inF}><option value="">{kind==="call_type"?"(none)":"Choose…"}</option>{cv(kind).map(v=><option key={v.code} value={v.code}>{v.code} · {v.label}</option>)}</select>;
+          const price=f.rtb?"RTB":(String(f.price||"").trim()?(Number(f.price)%1?Number(f.price).toFixed(2):String(Number(f.price))):"?");
+          const code=[uid||"???",f.language||"?",f.vertical||"?",f.channel||"?",f.call_type||null,price,f.rtb?"XX":(String(f.duration||"").trim()||"?")].filter(Boolean).join("-");
+          if(!dealOpts)return <div style={{fontSize:12,color:C.amber,marginBottom:10}}>Loading the code list from HubSpot setup… if this stays, onboarding-write v3 isn't deployed yet.</div>;
+          return <>
+          {row("Deal name *",<input value={f.name||""} onChange={e=>sf("name",e.target.value)} style={inF} placeholder={`e.g. "${addOffer.acct.name} MA CTV Inbound"`}/>)}
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0 14px"}}>
+            {row("Client UID",known?<div style={{...inF,color:C.sub}}>{known} (from this client)</div>:<input value={f.uid||""} onChange={e=>sf("uid",e.target.value.replace(/\D/g,"").slice(0,3))} style={inF} placeholder="3 digits, new client"/>)}
+            {row("Language",opt("language"))}
+            {row("Vertical",opt("vertical"))}
+            {row("Channel",opt("channel"))}
+            {row("Call type",opt("call_type"))}
+            {row("Billing terms",<select value={f.payment_terms||""} onChange={e=>sf("payment_terms",e.target.value)} style={inF}><option value="">—</option>{(dealOpts.billing_terms||[]).map(o2=><option key={o2.value} value={o2.value}>{o2.label}</option>)}</select>)}
+            {row("Price per call ($)",<div style={{display:"flex",gap:8,alignItems:"center"}}><input disabled={!!f.rtb} value={f.rtb?"":(f.price||"")} onChange={e=>sf("price",e.target.value.replace(/[^0-9.]/g,""))} style={{...inF,opacity:f.rtb?0.5:1}} placeholder="35"/><label style={{fontSize:11,color:C.sub,whiteSpace:"nowrap",display:"flex",gap:4,alignItems:"center"}}><input type="checkbox" checked={!!f.rtb} onChange={e=>sf("rtb",e.target.checked)}/>RTB</label></div>)}
+            {row("Billable duration (seconds)",<input disabled={!!f.rtb} value={f.rtb?"XX":(f.duration||"")} onChange={e=>sf("duration",e.target.value.replace(/\D/g,""))} style={{...inF,opacity:f.rtb?0.5:1}} placeholder="10"/>)}
+          </div>
+          {row("Notes (saved to the deal description)",<textarea value={f.notes||""} onChange={e=>sf("notes",e.target.value)} rows={2} style={{...inF,resize:"vertical"}}/>)}
+          <div style={{fontSize:12,margin:"2px 0 12px"}}>Campaign Ref: <span style={{fontFamily:"monospace",fontWeight:700,color:code.includes("?")?C.amber:C.teal}}>{code}</span></div>
+          </>;})()}
+        <div style={{display:"flex",gap:8,justifyContent:"flex-end",marginTop:4}}>
+          <Btn outline color={C.sub} onClick={()=>setAddOffer(null)}>Cancel</Btn>
+          <Btn disabled={savingOffer||!dealOpts||!String(f.name||"").trim()||!f.language||!f.vertical||!f.channel||(!f.rtb&&(!f.price||!f.duration))} onClick={saveNewOffer}>{savingOffer?"Creating in HubSpot…":"Create deal in HubSpot"}</Btn>
+        </div>
+      </div>
+    </div>;})()}
+
+    {histFor&&<div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:3000,display:"flex",alignItems:"center",justifyContent:"center"}} onClick={()=>setHistFor(null)}>
+      <div style={{...card,width:640,maxWidth:"94vw",maxHeight:"85vh",overflowY:"auto"}} onClick={e=>e.stopPropagation()}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline"}}>
+          <div style={{fontSize:14,fontWeight:700,color:C.text}}>Change history — {histFor.name||histFor.crmId}</div>
+          <button onClick={()=>setHistFor(null)} style={{background:"none",border:"none",color:C.sub,cursor:"pointer",fontSize:15}}>✕</button>
+        </div>
+        <div style={{fontSize:10.5,color:C.dim,margin:"4px 0 10px"}}>Every manual dashboard edit with who, when and the value it replaced. Restore writes the previous value back to HubSpot (and is itself recorded). History starts from the Nov 17 release.</div>
+        {histRows2===null&&<div style={{fontSize:12,color:C.sub}}>Loading…</div>}
+        {histRows2&&histRows2.length===0&&<div style={{fontSize:12,color:C.dim}}>No recorded changes for this record yet.</div>}
+        {histRows2&&histRows2.length>0&&<table style={{borderCollapse:"collapse",width:"100%"}}>
+          <thead><tr>{["When","Who","Field","From","To",""].map(h=><th key={h} style={{padding:"5px 8px",borderBottom:`2px solid ${C.border}`,fontSize:10,fontWeight:700,textTransform:"uppercase",color:C.sub,textAlign:"left"}}>{h}</th>)}</tr></thead>
+          <tbody>{histRows2.map(h=><tr key={h.id}>
+            <td style={{padding:"5px 8px",borderBottom:`1px solid ${C.border}`,fontSize:11,color:C.sub,whiteSpace:"nowrap"}}>{String(h.changed_at||"").slice(0,16).replace("T"," ")}</td>
+            <td style={{padding:"5px 8px",borderBottom:`1px solid ${C.border}`,fontSize:11}}>{h.changed_by||"—"}</td>
+            <td style={{padding:"5px 8px",borderBottom:`1px solid ${C.border}`,fontSize:11,fontWeight:700}}>{String(h.field||"").replace(/_/g," ")}</td>
+            <td style={{padding:"5px 8px",borderBottom:`1px solid ${C.border}`,fontSize:11,color:C.sub,maxWidth:160,overflow:"hidden",textOverflow:"ellipsis"}}>{h.old_value??<span style={{color:C.dim}}>(empty)</span>}</td>
+            <td style={{padding:"5px 8px",borderBottom:`1px solid ${C.border}`,fontSize:11,maxWidth:160,overflow:"hidden",textOverflow:"ellipsis"}}>{h.new_value??<span style={{color:C.dim}}>(empty)</span>}</td>
+            <td style={{padding:"5px 8px",borderBottom:`1px solid ${C.border}`}}>{h.field!=="__create__"&&<button onClick={()=>restoreValue(h)} style={{background:"none",border:`1px solid ${C.border}`,borderRadius:4,color:C.teal,cursor:"pointer",fontSize:10,padding:"2px 8px"}}>Restore "{String(h.old_value??"").slice(0,16)||"(empty)"}"</button>}</td>
+          </tr>)}</tbody>
+        </table>}
+      </div>
+    </div>}
+
+    {exportOpen&&(()=>{const sE=(k,v)=>setExp(x=>({...x,[k]:v}));
+      const inE={...inputStyle,width:"100%",boxSizing:"border-box",fontSize:12,padding:"5px 8px"};
+      const row=(label,node)=><div style={{marginBottom:8}}><div style={{fontSize:9.5,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:2}}>{label}</div>{node}</div>;
+      const sel=(k,opts,allLabel)=><select value={exp[k]} onChange={e=>sE(k,e.target.value)} style={inE}>{allLabel&&<option value="All">{allLabel}</option>}{opts.map(o2=>Array.isArray(o2)?<option key={o2[0]} value={o2[0]}>{o2[1]}</option>:<option key={o2}>{o2}</option>)}</select>;
+      const acctStOpts=[...new Set(accts.flatMap(x=>[x.buyer_account_status,x.publisher_account_status]).filter(Boolean))].sort();
+      const campStOpts=[...new Set(camps.map(c=>c.campaign_status).filter(Boolean))].sort();
+      const ownerOpts=[...new Set(accts.flatMap(x=>[x.buyer_owner,x.publisher_owner,x.owner_name]).filter(Boolean))].sort();
+      return <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:3000,display:"flex",alignItems:"center",justifyContent:"center"}} onClick={()=>setExportOpen(false)}>
+      <div style={{...card,width:620,maxWidth:"94vw",maxHeight:"90vh",overflowY:"auto"}} onClick={e=>e.stopPropagation()}>
+        <div style={{fontSize:15,fontWeight:700,color:C.text}}>Onboarding Excel report</div>
+        <div style={{fontSize:10.5,color:C.dim,margin:"4px 0 12px"}}>Four sheets: Account Summary, Offer & Campaign Details, Outstanding Items, Report Information. Exports the complete matching set (not just what is on screen), from the current verified HubSpot mirror. Nothing is written anywhere.</div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"0 12px"}}>
+          {row("Reporting period",sel("period",PERIODS))}
+          {row("Date field",sel("dateField",DATE_FIELDS))}
+          {row("Scope",<select value={exp.side} onChange={e=>sE("side",e.target.value)} style={inE}><option>Both</option><option>Buyer</option><option>Publisher</option></select>)}
+          {exp.period==="custom"&&row("From",<input type="date" value={exp.from} onChange={e=>sE("from",e.target.value)} style={inE}/>)}
+          {exp.period==="custom"&&row("To",<input type="date" value={exp.to} onChange={e=>sE("to",e.target.value)} style={inE}/>)}
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"0 12px",borderTop:`1px solid ${C.border}`,paddingTop:10,marginTop:2}}>
+          {row("Account name contains",<input value={exp.acctQ} onChange={e=>sE("acctQ",e.target.value)} style={inE}/>)}
+          {row("Account owner",sel("owner",ownerOpts,"All"))}
+          {row("Vertical",sel("vert",VERT_CATS,"All"))}
+          {row("Offer / campaign contains",<input value={exp.offerQ} onChange={e=>sE("offerQ",e.target.value)} style={inE}/>)}
+          {row("Traffic type",sel("traffic",["Inbound","Transfer"],"All"))}
+          {row("Account status",sel("acctStatus",acctStOpts,"All"))}
+          {row("MSA status",sel("msa",["Signed","Not signed"],"All"))}
+          {row("IO status",sel("io",OB_PICK.io,"All"))}
+          {row("Offer status",sel("offerSt",OB_PICK.offer,"All"))}
+          {row("Campaign status",sel("campSt",campStOpts,"All"))}
+          {row("Follow-up",sel("fup",["Due or overdue","Set","None"],"All"))}
+          <div style={{display:"flex",alignItems:"flex-end",marginBottom:8}}><label style={{display:"flex",gap:6,alignItems:"center",fontSize:11,color:C.sub,cursor:"pointer"}}><input type="checkbox" checked={exp.outstandingOnly} onChange={e=>sE("outstandingOnly",e.target.checked)}/>Outstanding items only</label></div>
+        </div>
+        <div style={{fontSize:9.5,color:C.dim,marginBottom:10}}>Weeks run Monday to Sunday. Statuses in the export are current as of the last sync; the date filter chooses which records are included, it does not reconstruct past statuses. Filters combine (e.g. Last Week + Buyer + Final Expense + All IO statuses).</div>
+        <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
+          <Btn outline color={C.sub} onClick={()=>setExportOpen(false)}>Cancel</Btn>
+          <Btn onClick={()=>{try{buildExport();}catch(e){alert(`Export failed: ${e?.message||e}`);}}}>Download .xlsx</Btn>
+        </div>
+      </div>
+    </div>;})()}
+
+    {toast&&<div style={{position:"fixed",bottom:20,right:20,background:C.green,color:"#fff",borderRadius:8,padding:"9px 16px",fontSize:12.5,fontWeight:700,zIndex:4000,boxShadow:"0 6px 20px rgba(0,0,0,0.3)"}}>{toast}</div>}
   </div>;
 }
 
@@ -20288,7 +22370,7 @@ export default function App() {
         {nav==="creative"&&<CreativeLabs user={user}/>}
         {nav==="projections"&&<Projections clientCampaigns={data.clientCampaigns} publisherCampaigns={data.publisherCampaigns} campaignLinks={data.campaignLinks} settings={settings} onSaveSettings={saveSettings} tvCampaigns={data.tvCampaigns||[]} tvCampaignClients={data.tvCampaignClients||[]} tvCampaignNetworks={data.tvCampaignNetworks||[]} tvBookings={data.tvBookings||[]} callgridCalls={data.callgridCalls||[]} clientCampaignRates={data.clientCampaignRates||[]} pubCampaignRates={data.pubCampaignRates||[]} arRows={data.arRows||[]} apRows={data.apRows||[]}/>}
         {nav==="actuals"&&<Actuals actuals={data.actuals} pubActuals={data.pubActuals} callgridCalls={data.callgridCalls} clients={data.clients} publishers={data.publishers} clientCampaigns={filterByGlobal(data.clientCampaigns)} publisherCampaigns={filterByGlobal(data.publisherCampaigns,false)} campaignLinks={data.campaignLinks} onRefresh={loadData} callgridConfig={callgridConfig} onSaveCallGridConfig={saveCallGridConfig} globalFilters={globalFilters} tvBookings={data.tvBookings||[]} tvCampaigns={data.tvCampaigns||[]} tvCreatives={data.tvCreatives||[]} networks={data.networks||[]}/>}
-        {nav==="pricing"&&<PricingView clients={data.clients||[]} publishers={data.publishers||[]} clientCampaigns={data.clientCampaigns||[]} publisherCampaigns={data.publisherCampaigns||[]} campaignLinks={data.campaignLinks||[]} callgridCalls={data.callgridCalls||[]}/>}
+        {nav==="pricing"&&<PricingView clients={data.clients||[]} publishers={data.publishers||[]} clientCampaigns={data.clientCampaigns||[]} publisherCampaigns={data.publisherCampaigns||[]} campaignLinks={data.campaignLinks||[]} callgridCalls={data.callgridCalls||[]} callsLoading={callsLoading}/>}
         {nav==="analysis"&&(()=>{
           const allowed=NAV_BY_ROLE[myRole]&&ANALYSIS_MODS_BY_ROLE[myRole]
             ?ANALYSIS_MODULES.filter(m=>ANALYSIS_MODS_BY_ROLE[myRole].includes(m.id))
