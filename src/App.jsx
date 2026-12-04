@@ -16233,9 +16233,62 @@ function PricingView({clients,publishers,clientCampaigns,publisherCampaigns,camp
 // Dashboard-authoritative store (sales_opportunities), HubSpot-linked by stable
 // IDs. Nothing here writes to HubSpot; prospect conversion logic and metrics are
 // read as before. One company → many opportunities, each independent.
+// CRM → Contacts (Nyala). HubSpot contacts mirrored by hubspot-sync; by
+// default only people at real partner companies (buyers, FourJ's,
+// prospects), with a checkbox for everyone else.
+const LIFECYCLE_LABEL={subscriber:"Subscriber",lead:"Lead",marketingqualifiedlead:"Marketing qualified lead",salesqualifiedlead:"Sales qualified lead",
+  opportunity:"Opportunity",customer:"Customer",evangelist:"Evangelist",other:"Other"};
+const prettyCode=v=>{const x=String(v||"");if(!x)return "";return LIFECYCLE_LABEL[x]||x.replace(/_/g," ").toLowerCase().replace(/^./,c=>c.toUpperCase());};
+function ContactsView({rows}){
+  const [q,setQ]=usePersistentState("crm_ct_q","");
+  const [fOwner,setFOwner]=usePersistentState("crm_ct_owner","All");
+  const [fLife,setFLife]=usePersistentState("crm_ct_life","All");
+  const [fLead,setFLead]=usePersistentState("crm_ct_lead","All");
+  const [showAll,setShowAll]=usePersistentState("crm_ct_all",false);
+  const partnerRows=rows.filter(r=>r.is_partner===true);
+  const otherN=rows.length-partnerRows.length;
+  const base=showAll?rows:partnerRows;
+  const opts=k=>[...new Set(base.map(r=>r[k]).filter(Boolean))].sort();
+  const ql=q.trim().toLowerCase();
+  const shown=base.filter(r=>{
+    if(fOwner!=="All"&&(r.owner_name||"—")!==fOwner)return false;
+    if(fLife!=="All"&&(r.lifecycle_stage||"—")!==fLife)return false;
+    if(fLead!=="All"&&(r.lead_status||"—")!==fLead)return false;
+    if(ql&&![r.full_name,r.email,r.company_name,r.title,r.phone,r.mobile].some(v=>String(v||"").toLowerCase().includes(ql)))return false;
+    return true;
+  });
+  const selS={background:C.bg,border:`1px solid ${C.border}`,borderRadius:6,color:C.text,padding:"7px 10px",fontSize:12};
+  const d10=v=>v?String(v).slice(0,10):"";
+  return <div>
+    <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",marginBottom:12}}>
+      <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search name, email, company, title, phone" style={{...selS,minWidth:260}}/>
+      <select value={fOwner} onChange={e=>setFOwner(e.target.value)} style={selS} title="Contact owner in HubSpot"><option value="All">All owners</option>{opts("owner_name").map(v=><option key={v} value={v}>{v}</option>)}</select>
+      <select value={fLife} onChange={e=>setFLife(e.target.value)} style={selS}><option value="All">All lifecycle stages</option>{opts("lifecycle_stage").map(v=><option key={v} value={v}>{prettyCode(v)}</option>)}</select>
+      <select value={fLead} onChange={e=>setFLead(e.target.value)} style={selS}><option value="All">All lead statuses</option>{opts("lead_status").map(v=><option key={v} value={v}>{prettyCode(v)}</option>)}</select>
+      {otherN>0&&<label title="People at companies HubSpot created from email domains (not buyers, publishers or prospects), and contacts with no company" style={{display:"flex",gap:5,alignItems:"center",fontSize:12,color:C.sub,cursor:"pointer"}}><input type="checkbox" checked={!!showAll} onChange={e=>setShowAll(e.target.checked)}/>Show other contacts ({otherN})</label>}
+      <span style={{fontSize:12,color:C.dim,marginLeft:"auto"}}>{shown.length} of {base.length}</span>
+    </div>
+    {!rows.length&&<div style={{...card,padding:"12px 16px",marginBottom:12,fontSize:12.5,color:C.amber}}>No contacts yet. They arrive with the next HubSpot sync (hourly at :29).</div>}
+    <Table exportName="CRM_Contacts" rows={shown} emptyMsg="No contacts match." cols={[
+      {key:"full_name",label:"Name",render:(v,r)=>r.record_url?<a href={r.record_url} target="_blank" rel="noreferrer" style={{color:C.teal,fontWeight:600,textDecoration:"none"}}>{v||r.email||"(no name)"}</a>:<span style={{fontWeight:600}}>{v||r.email||"(no name)"}</span>,exportValue:r=>r.full_name||""},
+      {key:"company_name",label:"Company",render:(v,r)=>v||<span style={{color:C.dim}}>—</span>},
+      {key:"title",label:"Title"},
+      {key:"email",label:"Email",render:v=>v?<a href={`mailto:${v}`} style={{color:C.text}}>{v}</a>:"",exportValue:r=>r.email||""},
+      {key:"phone",label:"Phone",render:(v,r)=>v||r.mobile||"",exportValue:r=>r.phone||r.mobile||""},
+      {key:"owner_name",label:"Owner"},
+      {key:"lifecycle_stage",label:"Lifecycle",render:v=>prettyCode(v),exportValue:r=>prettyCode(r.lifecycle_stage)},
+      {key:"lead_status",label:"Lead status",render:v=>prettyCode(v),exportValue:r=>prettyCode(r.lead_status)},
+      {key:"last_contacted",label:"Last contacted",render:v=>d10(v),exportValue:r=>d10(r.last_contacted)},
+    ]}/>
+  </div>;
+}
 function SalesPipelineV2({pros,acctNames,contracts,me,user}){
-  const STAGES=[["new","New Prospect Opportunities",C.sub],["discovery","Discovery Call Scheduled",C.teal],["intake_requested","Intake Requested",C.amber],["intake_submitted","Intake Submitted",C.purple],["onboarding","Onboarding",C.accent],["live","Live",C.green]];
-  const STAGE_LABEL=Object.fromEntries([...STAGES.map(([i,l])=>[i,l]),["closed_lost","Closed Lost"]]);
+  // Nyala: cards are HubSpot deals in Buyer Acquisition (hubspot-sync v5);
+  // columns are that pipeline's stages, loaded from onboarding-write. The
+  // fixed list is only a fallback for older dashboard-only cards.
+  const BASE_STAGES=[["new","New Prospect Opportunities",C.sub],["discovery","Discovery Call Scheduled",C.teal],["intake_requested","Intake Requested",C.amber],["intake_submitted","Intake Submitted",C.purple],["onboarding","Onboarding",C.accent],["live","Live",C.green]];
+  const [hsStages,setHsStages]=useState(null); // [{id,label,key}]
+  const [hsErr,setHsErr]=useState(null);
   const VERTICALS=["Final Expense","Medicare","ACA","SSDI","Auto Insurance","Home Insurance","Home Services","Ping/Post Leads","Term Life","Other"];
   const [opps,setOpps]=useState(null);
   const [msaActs,setMsaActs]=useState([]);
@@ -16271,6 +16324,23 @@ function SalesPipelineV2({pros,acctNames,contracts,me,user}){
     setSpRole(r?.[0]?.role||"staff");
   }catch(_e){setSpRole("staff");}})();},[user]);
   const isAdmin=spRole==="admin";
+  async function obWrite(body2){
+    const session=sessionStorage.getItem("nyala_session");const tok=session?JSON.parse(session).access_token:null;
+    const r=await fetch(`${SUPABASE_URL}/functions/v1/onboarding-write`,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${tok}`},body:JSON.stringify(body2)});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||j.error||j.saved===false)throw new Error(j.error||`HTTP ${r.status}`);
+    return j;
+  }
+  useEffect(()=>{(async()=>{try{const j=await obWrite({meta:"deal_options"});if(Array.isArray(j.pipeline_stages)&&j.pipeline_stages.length)setHsStages(j.pipeline_stages);}catch(e){setHsErr(String(e?.message||e));}})();},[]);
+  const PAL=[C.teal,C.amber,C.purple,C.accent,C.sub];
+  const STAGES=React.useMemo(()=>{
+    const base=hsStages?hsStages.filter(x=>x.key!=="closed_lost").map((x,i)=>[x.key,x.label,x.key==="live"?C.green:x.key==="new"?C.sub:x.key==="onboarding"?C.accent:PAL[i%PAL.length]]):BASE_STAGES;
+    const known=new Set(base.map(x=>x[0]));
+    const extra=[...new Set((opps||[]).map(o=>o.stage))].filter(k=>k&&k!=="closed_lost"&&!known.has(k))
+      .map(k=>BASE_STAGES.find(x=>x[0]===k)||[k,(opps||[]).find(o=>o.stage===k)?.hs_stage||k,C.sub]);
+    return [...base,...extra];
+  },[hsStages,opps]);
+  const STAGE_LABEL=Object.fromEntries([...STAGES.map(([i,l])=>[i,l]),["closed_lost",(hsStages||[]).find(x=>x.key==="closed_lost")?.label||"Closed Lost"]]);
   const load=React.useCallback(async()=>{
     try{
       const [o,a,v,dd]=await Promise.all([
@@ -16293,6 +16363,7 @@ function SalesPipelineV2({pros,acctNames,contracts,me,user}){
   // display stage: manual moves are truth; a prospect that became an account
   // floats the card to Onboarding (never mutates the stored stage)
   const effStage=o=>{
+    if(o.hubspot_deal_id)return o.stage;
     if(["closed_lost","live","onboarding"].includes(o.stage))return o.stage;
     const p=o.prospect_crm_id?prosById.get(o.prospect_crm_id):null;
     if(o.account_crm_id||(p&&(p.linked_account_crm_id||p.match_status==="confirmed")))return "onboarding";
@@ -16317,7 +16388,15 @@ function SalesPipelineV2({pros,acctNames,contracts,me,user}){
     if(st===o.stage)return;
     let extra={};
     if(st==="closed_lost"){const r=prompt("Closed Lost reason:");if(r==null)return;extra={closed_lost_reason:r||null,closed_lost_at:new Date().toISOString()};}
-    try{await patchOpp(o,{stage:st,...extra},{event:st==="closed_lost"?"closed_lost":(o.stage==="closed_lost"?"reopened":"stage_change"),old_value:o.stage,new_value:st,note:extra.closed_lost_reason||null});}
+    try{
+      if(o.hubspot_deal_id){
+        const label=(hsStages||[]).find(x=>x.key===st)?.label;
+        if(!label)throw new Error("HubSpot stages not loaded yet; try again in a moment.");
+        await obWrite({record_type:"buyer_campaign",crm_id:o.hubspot_deal_id,changes:{offer_status:label,...(st==="closed_lost"&&extra.closed_lost_reason?{closed_lost_reason:extra.closed_lost_reason}:{})}});
+        extra.hs_stage=label;
+      }
+      await patchOpp(o,{stage:st,...extra},{event:st==="closed_lost"?"closed_lost":(o.stage==="closed_lost"?"reopened":"stage_change"),old_value:o.stage,new_value:st,note:extra.closed_lost_reason||(o.hubspot_deal_id?"saved to HubSpot":null)});
+    }
     catch(e){alert(`Could not move: ${e?.message||e}`);}
   }
   async function createOpp(){
@@ -16325,9 +16404,16 @@ function SalesPipelineV2({pros,acctNames,contracts,me,user}){
     setBusy(true);
     try{
       const id=crypto.randomUUID();
-      await sb("POST","sales_opportunities",{id,company_name:add.company_name.trim(),prospect_crm_id:add.prospect_crm_id,account_crm_id:add.account_crm_id,
+      // a buyer opportunity is a HubSpot deal (Prospecting, no Campaign Ref
+      // yet); the company is created in HubSpot when it isn't there
+      let hs=null;
+      if(add.partner_type!=="Publisher"){
+        hs=await obWrite({record_type:"buyer_campaign",create:true,pipeline_only:true,account_crm_id:add.account_crm_id||add.prospect_crm_id||null,
+          changes:{name:`${add.company_name.trim()} – ${add.offer_text.trim()}`.slice(0,200),company_name:add.company_name.trim(),notes:add.offer_text.trim()}});
+      }
+      await sb("POST","sales_opportunities",{id,company_name:add.company_name.trim(),prospect_crm_id:add.prospect_crm_id,account_crm_id:add.account_crm_id||(hs&&!add.prospect_crm_id?hs.company_crm_id:null),
         partner_type:add.partner_type,vertical:add.vertical||null,offer_text:add.offer_text.trim(),contact_name:add.contact_name||null,contact_email:add.contact_email||null,
-        sales_owner:me||null,stage:"new",source:"manual",created_by:me});
+        sales_owner:me||null,stage:hs?hs.stage_key:"new",hs_stage:hs?hs.stage_label:null,hubspot_deal_id:hs?hs.crm_id:null,source:hs?"hubspot_sync":"manual",created_by:me});
       await sb("POST","sales_opp_events",{opp_id:id,actor:me,event:"created",new_value:"new"});
       setAddOpen(false);setAdd({company_name:"",contact_name:"",contact_email:"",partner_type:"Buyer",vertical:"",offer_text:"",prospect_crm_id:null,account_crm_id:null});
       await load();
@@ -16645,7 +16731,8 @@ function SalesPipelineV2({pros,acctNames,contracts,me,user}){
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:10,flexWrap:"wrap"}}>
           <div style={{fontSize:16,fontWeight:800}}>{detailOpp.company_name} <span style={{fontSize:12,fontWeight:400,color:C.sub}}>— {String(detailOpp.offer_text||"").slice(0,60)}</span></div>
           <div style={{display:"flex",gap:6,alignItems:"center"}}>
-            {detailOpp.prospect_crm_id&&crmUrl("prospect",detailOpp.prospect_crm_id)&&<a href={crmUrl("prospect",detailOpp.prospect_crm_id)} target="_blank" rel="noreferrer" style={{fontSize:11,color:C.teal}}>HubSpot ↗</a>}
+            {detailOpp.deal_url?<a href={detailOpp.deal_url} target="_blank" rel="noreferrer" title="Open the deal in HubSpot (stage, owner, company and name come from there)" style={{fontSize:11,color:C.teal}}>HubSpot deal ↗</a>
+              :detailOpp.prospect_crm_id&&crmUrl("prospect",detailOpp.prospect_crm_id)&&<a href={crmUrl("prospect",detailOpp.prospect_crm_id)} target="_blank" rel="noreferrer" style={{fontSize:11,color:C.teal}}>HubSpot ↗</a>}
             <button onClick={()=>softDelete(detailOpp)} title="Move this opportunity to Recently Deleted (HubSpot records are never touched)" style={{background:"none",border:`1px solid ${C.red}66`,borderRadius:4,color:C.red,cursor:"pointer",fontSize:10.5,padding:"3px 10px"}}>Delete…</button>
             <button onClick={()=>setDetail(null)} style={{background:"none",border:"none",color:C.sub,cursor:"pointer",fontSize:16}}>✕</button>
           </div>
@@ -16753,7 +16840,7 @@ function CRM({clients,publishers,clientCampaigns,publisherCampaigns,currentUser}
       sb("GET","hubspot_companies?select=*&order=name"),
       sb("GET","integration_links?system=eq.hubspot&select=entity_type,local_id,external_id"),
       sb("GET","crm_notes?select=*&order=created_at.desc"),
-      sb("GET","hubspot_contacts?select=*&order=last_name.asc.nullslast").catch(()=>[]),
+      sbAll("hubspot_contacts?select=*&order=last_name.asc.nullslast").catch(()=>[]),
       sbAll("ob_campaigns?select=*").catch(()=>[]),
       sbAll("ob_contracts?select=*").catch(()=>[]),
       sbAll("ob_prospects?select=*").catch(()=>[]),
@@ -16803,8 +16890,8 @@ function CRM({clients,publishers,clientCampaigns,publisherCampaigns,currentUser}
   const selS={background:C.bg,border:`1px solid ${C.border}`,borderRadius:6,color:C.text,padding:"7px 10px",fontSize:12};
 
   if(loading)return <Skeleton rows={6}/>;
-  const tab=["accounts","offers","agreements","sales","onboarding","history","matching"].includes(view)?view:"accounts";
-  const viewToggle=<div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{[["accounts","Accounts"],["offers","Offers & Campaigns"],["agreements","Agreements"],["matching","Supply & Demand"],["sales","Sales Pipeline"],["onboarding","Onboarding"],["history","Completed History"]].map(([id,l])=>
+  const tab=["accounts","contacts","offers","agreements","sales","onboarding","history","matching"].includes(view)?view:"accounts";
+  const viewToggle=<div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{[["accounts","Accounts"],["contacts","Contacts"],["offers","Offers & Campaigns"],["agreements","Agreements"],["matching","Supply & Demand"],["sales","Sales Pipeline"],["onboarding","Onboarding"],["history","Completed History"]].map(([id,l])=>
     <button key={id} onClick={()=>setView(id)} style={{background:tab===id?C.accent:"transparent",border:`1px solid ${tab===id?C.accent:C.border}`,borderRadius:6,color:tab===id?C.accentFg:C.sub,padding:"6px 14px",fontSize:12,fontWeight:600,cursor:"pointer"}}>{l}</button>)}</div>;
   const crmHead=<div style={{display:"flex",gap:16,alignItems:"center",marginBottom:14,flexWrap:"wrap"}}>
     <h1 style={{fontSize:22,fontWeight:800,margin:0}}>CRM</h1>{viewToggle}
@@ -16827,6 +16914,7 @@ function CRM({clients,publishers,clientCampaigns,publisherCampaigns,currentUser}
   if(tab==="matching")return <div>{crmHead}<SupplyDemand camps={obCamps} matches={obMatches} me={me} reload={load}/></div>;
 
   if(tab==="onboarding")return <div>{crmHead}<OnboardingPage user={currentUser}/></div>;
+  if(tab==="contacts")return <div>{crmHead}<ContactsView rows={zContacts||[]}/></div>;
 
   if(tab==="history"){
     const rows=(histRows||[]).filter(h=>{
@@ -16933,9 +17021,9 @@ function CRM({clients,publishers,clientCampaigns,publisherCampaigns,currentUser}
       </div>
       <div style={{...card,overflowX:"auto"}}>
         <table style={{borderCollapse:"collapse",width:"100%",minWidth:1100}}>
-          <thead><tr><th style={thS}></th><th style={thS}>Account</th><th style={thS}>Offer / campaign</th><th style={thS}>Side</th><th style={thS}>Offer status</th><th style={thS}>Campaign status</th><th style={thS}>IO</th><th style={thS}>Rate</th><th style={thS}>Terms</th><th style={thS}>Owner</th></tr></thead>
+          <thead><tr><th style={thS}></th><th style={thS}>Account</th><th style={thS}>Offer / campaign</th><th style={thS}>Side</th><th style={thS}>Offer status</th><th style={thS}>Campaign status</th><th style={thS}>IO</th><th style={thS}>Rate</th><th style={thS} title="Nyala Margin (per call) from the HubSpot deal; FourJ's cost per call underneath">Margin</th><th style={thS}>Terms</th><th style={thS}>Owner</th></tr></thead>
           <tbody>
-          {shown.length===0&&<tr><td style={{...tdS,color:C.dim}} colSpan={10}>Nothing matches.</td></tr>}
+          {shown.length===0&&<tr><td style={{...tdS,color:C.dim}} colSpan={11}>Nothing matches.</td></tr>}
           {shown.map(c=>{const id=c.crm_id;const rateBad=c.io_rate!=null&&c.rate!=null&&Number(c.io_rate)!==Number(c.rate);return <React.Fragment key={id}>
           <tr>
             <td style={tdS}><button onClick={()=>setOcOpen(ocOpen===id?null:id)} style={{background:"none",border:"none",color:C.accent,cursor:"pointer",fontSize:11}}>{ocOpen===id?"▾":"▸"}</button></td>
@@ -16946,10 +17034,11 @@ function CRM({clients,publishers,clientCampaigns,publisherCampaigns,currentUser}
             <td style={tdS}>{obChip(c.campaign_status)}</td>
             <td style={tdS}>{obChip(c.io_status)}{c.io_date_signed&&<span style={{fontSize:11,color:C.sub}}> {fmtDay(c.io_date_signed)}</span>}{c.io_workdrive_link&&<a href={c.io_workdrive_link} target="_blank" rel="noreferrer" style={{color:C.accent,fontSize:11,marginLeft:4}}>📄</a>}</td>
             <td style={{...tdS,...mono,color:rateBad?C.amber:C.text}}>{c.rate!=null?`$${c.rate}`:c.io_rate!=null?`$${c.io_rate} (IO)`:"—"}{rateBad?" ⚠":""}</td>
+            <td style={{...tdS,...mono}} title={c.cost_per_call!=null?`FourJ's cost $${Number(c.cost_per_call).toFixed(2)}/call`:"No FourJ's cost on the deal"}>{c.margin_per_call!=null?<span style={{color:Number(c.margin_per_call)<0?C.red:C.green,fontWeight:600}}>${Number(c.margin_per_call).toFixed(2)}</span>:<span style={{color:C.dim}}>—</span>}{c.cost_per_call!=null&&<div style={{fontSize:10,color:C.dim}}>cost ${Number(c.cost_per_call).toFixed(2)}</div>}</td>
             <td style={{...tdS,fontSize:11,color:C.sub}}>{c.payment_terms||c.synced_payment_terms||c.io_payment_terms||"—"}</td>
             <td style={{...tdS,fontSize:11}}>{c.follow_up_owner||c.owner_name||"—"}</td>
           </tr>
-          {ocOpen===id&&<tr><td style={{padding:"10px 16px 14px 34px",borderBottom:`1px solid ${C.border}`,background:"rgba(255,255,255,0.02)"}} colSpan={10}>
+          {ocOpen===id&&<tr><td style={{padding:"10px 16px 14px 34px",borderBottom:`1px solid ${C.border}`,background:"rgba(255,255,255,0.02)"}} colSpan={11}>
             <IoCompareGrid c={c}/>
             <div style={{display:"flex",gap:16,flexWrap:"wrap",marginTop:10,fontSize:11,color:C.sub}}>
               {c.side==="buyer"&&c.buyer_cpa_goal&&<span style={{color:C.teal,fontWeight:700}}>CPA Goal: {c.buyer_cpa_goal}</span>}
