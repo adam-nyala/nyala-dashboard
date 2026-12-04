@@ -486,6 +486,88 @@ if(typeof document!=="undefined"&&!document.getElementById("nyala-polish")){
     input:focus,select:focus,textarea:focus{outline:none;border-color:#5FC4CB !important;box-shadow:0 0 0 3px rgba(95,196,203,.22) !important}
     tr.o-row{transition:background .12s ease}
     tr.o-row:hover td{background:rgba(95,196,203,.07)}
+    /* Motion layer: page transitions, loaders, count-up glow, chart draw-in,
+       alert entrances, drill-down expansion, hover lift and toasts. */
+    @keyframes oPageIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+    .o-page{animation:oPageIn .28s cubic-bezier(.2,.7,.3,1) both}
+    @keyframes oShimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
+    .o-skel{background:linear-gradient(90deg,rgba(128,132,168,.10) 25%,rgba(128,132,168,.24) 37%,rgba(128,132,168,.10) 63%);background-size:400% 100%;animation:oShimmer 1.4s ease infinite;border-radius:8px}
+    @keyframes oGlow{0%{text-shadow:0 0 0 rgba(95,196,203,0)}25%{text-shadow:0 0 14px rgba(95,196,203,.95)}100%{text-shadow:0 0 0 rgba(95,196,203,0)}}
+    .o-glow{animation:oGlow 1.4s ease}
+    @keyframes oBarUp{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+    .o-bar{transform-origin:bottom;animation:oBarUp .55s cubic-bezier(.2,.7,.3,1) both}
+    @keyframes oReveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+    .o-reveal{animation:oReveal .9s cubic-bezier(.3,.6,.3,1) both}
+    @keyframes oSlideIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+    .o-alert-in{animation:oSlideIn .35s ease both}
+    @keyframes oCrit{0%,100%{box-shadow:0 0 0 0 rgba(248,113,113,0)}50%{box-shadow:0 0 0 1px rgba(248,113,113,.35),0 0 16px rgba(248,113,113,.22)}}
+    .o-crit{animation:oSlideIn .35s ease both,oCrit 2.8s ease-in-out .4s infinite}
+    @keyframes oExp{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+    .o-exp{animation:oExp .25s ease both}
+    .o-card{transition:transform .18s ease, box-shadow .18s ease}
+    .o-card:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(0,0,0,.35),0 0 0 1px rgba(95,196,203,.18)}
+    @keyframes oToastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    @keyframes oToastOut{to{opacity:0;transform:translateY(10px)}}
+    .o-toast{position:fixed;right:24px;bottom:24px;z-index:3000;background:#13243D;color:#F1F3FF;border:1px solid rgba(95,196,203,.5);border-radius:10px;padding:10px 16px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.45);animation:oToastIn .25s ease both}
+    .o-toast.out{animation:oToastOut .3s ease forwards}
+    /* VFX layer (Dec 3): ambient backdrop, card tilt and shine, neon charts,
+       celebration bursts, click rings. Everything is scoped to
+       html[data-vfx="bold" | "tasteful"]; Effects: Off removes the attribute. */
+    .o-vfx-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+    .o-vfx-blob{position:absolute;width:46vmax;height:46vmax;border-radius:50%;filter:blur(80px);opacity:var(--vfx-blob,.2);animation:oDrift 26s ease-in-out infinite alternate}
+    @keyframes oDrift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(9vw,-7vh) scale(1.18)}100%{transform:translate(-7vw,9vh) scale(.92)}}
+    .o-vfx-spot{position:absolute;inset:0;background:radial-gradient(560px circle at var(--mx,-999px) var(--my,-999px),rgba(95,196,203,var(--vfx-spot,.1)),transparent 60%)}
+    canvas.o-vfx-particles{position:absolute;inset:0;width:100%;height:100%}
+    canvas.o-fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:3500}
+    html[data-vfx=bold]{--vfx-blob:.28;--vfx-spot:.14;--vfx-shine:.16}
+    html[data-vfx=tasteful]{--vfx-blob:.12;--vfx-spot:.06;--vfx-shine:.08}
+    @keyframes oPageInBold{from{opacity:0;transform:translateY(16px) scale(.985);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+    html[data-vfx=bold] .o-page{animation:oPageInBold .5s cubic-bezier(.2,.8,.2,1) both}
+    .o-card,.o-glass{position:relative}
+    html[data-vfx] .o-card.o-tilting{transform:perspective(800px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-3px) scale(1.02);transition:transform .08s linear,box-shadow .2s ease;box-shadow:0 20px 44px rgba(0,0,0,.42),0 0 0 1px rgba(95,196,203,.28)}
+    html[data-vfx] .o-card::after,html[data-vfx] .o-glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s ease;background:radial-gradient(280px circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,var(--vfx-shine,.1)),transparent 60%)}
+    html[data-vfx] .o-card:hover::after,html[data-vfx] .o-glass:hover::after{opacity:1}
+    html[data-vfx=bold] .o-card::before,html[data-vfx=bold] .o-glass::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;pointer-events:none;opacity:0;transition:opacity .25s ease;background:radial-gradient(240px circle at var(--gx,50%) var(--gy,50%),#C7D2FE,#22D3EE88 35%,transparent 70%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+    html[data-vfx=bold] .o-card:hover::before,html[data-vfx=bold] .o-glass:hover::before{opacity:1}
+    html[data-vfx] .o-win{box-shadow:0 0 0 1px rgba(52,211,153,.35),0 0 26px -4px rgba(52,211,153,.35)}
+    html[data-vfx=bold] .o-win{animation:oWin 3.2s ease-in-out infinite}
+    @keyframes oWin{0%,100%{box-shadow:0 0 0 1px rgba(52,211,153,.3),0 0 18px -6px rgba(52,211,153,.3)}50%{box-shadow:0 0 0 1px rgba(52,211,153,.55),0 0 34px -2px rgba(52,211,153,.45)}}
+    html[data-vfx] .o-bar{position:relative;overflow:hidden}
+    html[data-vfx=bold] .o-bar{filter:drop-shadow(0 0 6px var(--bar-c,#5FC4CB))}
+    html[data-vfx] .o-bar::after{content:"";position:absolute;left:0;right:0;top:0;height:60%;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(255,255,255,.55),transparent);transform:translateY(-130%);animation:oBarShine 1.1s ease calc(.6s + var(--i,0) * 45ms) 1 both}
+    html[data-vfx=bold] .o-bar::after{animation:oBarShineLoop 6s ease-in-out calc(.6s + var(--i,0) * 60ms) infinite both}
+    @keyframes oBarShine{from{transform:translateY(260%)}to{transform:translateY(-130%)}}
+    @keyframes oBarShineLoop{0%{transform:translateY(260%)}22%,100%{transform:translateY(-130%)}}
+    .o-streak,.o-pulse{display:none}
+    html[data-vfx=bold] .o-line svg{filter:drop-shadow(0 0 5px var(--line-c,#5FC4CB))}
+    html[data-vfx] .o-streak{display:inline;opacity:0;animation:oStreak 2.2s ease-in-out .9s 1 both}
+    html[data-vfx=bold] .o-streak{animation:oStreak 3.4s ease-in-out .9s infinite both}
+    @keyframes oStreak{0%{stroke-dashoffset:8;opacity:0}12%{opacity:1}88%{opacity:1}100%{stroke-dashoffset:-100;opacity:0}}
+    html[data-vfx] .o-pulse{display:block;position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;pointer-events:none;animation:oPulse 1.8s ease-out infinite}
+    @keyframes oPulse{0%{box-shadow:0 0 0 0 var(--line-c,#5FC4CB)}100%{box-shadow:0 0 0 13px transparent}}
+    html[data-vfx] .o-nav{transition:transform .18s ease,box-shadow .25s ease,background .2s ease}
+    html[data-vfx] .o-nav:hover{transform:translateX(3px)}
+    html[data-vfx=bold] .o-nav.on{box-shadow:inset 3px 0 0 #5FC4CB,0 0 24px -6px rgba(95,196,203,.75) !important}
+    html[data-vfx=bold] .o-nav:hover .o-nav-ic{display:inline-block;animation:oWiggle .5s ease}
+    @keyframes oWiggle{0%,100%{transform:none}30%{transform:rotate(-14deg) scale(1.25)}60%{transform:rotate(10deg) scale(1.15)}}
+    .o-logo{position:relative;overflow:hidden}
+    html[data-vfx] .o-logo::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);animation:oLogo 7s ease-in-out 1.5s infinite}
+    @keyframes oLogo{0%{left:-60%}18%,100%{left:130%}}
+    .o-banner{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;border-radius:12px;padding:12px 16px;margin-bottom:14px;font-size:14px;font-weight:600}
+    html[data-vfx] .o-banner::after{content:"";position:absolute;top:0;bottom:0;width:35%;left:-50%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);animation:oLogo 5s ease-in-out .6s infinite}
+    html[data-vfx=bold] .o-banner .o-bounce{display:inline-block;animation:oBounce 1.6s ease-in-out infinite}
+    @keyframes oBounce{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-5px) rotate(-8deg)}60%{transform:translateY(0) rotate(6deg)}}
+    .o-podium{transform-origin:bottom;animation:oBarUp .7s cubic-bezier(.2,.8,.2,1) both}
+    html[data-vfx] .o-gold{position:relative;overflow:hidden}
+    html[data-vfx] .o-gold::after{content:"";position:absolute;top:0;bottom:0;width:45%;left:-60%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);animation:oLogo 4s ease-in-out 1s infinite}
+    .o-meter{height:8px;border-radius:6px;background:rgba(128,132,168,.18);overflow:hidden}
+    .o-meter>div{height:100%;border-radius:6px;background:linear-gradient(90deg,#5FC4CB,#22D3EE,#34D399);transition:width .9s cubic-bezier(.2,.8,.2,1)}
+    html[data-vfx=bold] .o-meter>div{background-size:200% 100%;animation:oMeter 2.5s linear infinite}
+    @keyframes oMeter{to{background-position:-200% 0}}
+    .o-ring{position:fixed;z-index:3999;pointer-events:none;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:2px solid rgba(143,214,219,.9);animation:oRing .55s ease-out forwards}
+    html[data-vfx=tasteful] .o-ring{--ring-s:4;border-width:1.5px}
+    @keyframes oRing{to{transform:scale(var(--ring-s,7));opacity:0}}
+    @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}.o-card:hover{transform:none}}
   `;
   document.head.appendChild(st);
 }
@@ -1433,8 +1515,303 @@ function computeProjections(clientCampaigns, campaignLinks, publisherCampaigns, 
   }
   return rows;
 }
+const prefersReducedMotion=()=>typeof window!=="undefined"&&!!window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Small confirmation that appears bottom-right and fades away.
+function oToast(msg){
+  if(typeof document==="undefined")return;
+  const el=document.createElement("div");el.className="o-toast";el.setAttribute("role","status");el.textContent=msg;
+  document.body.appendChild(el);
+  oBurstAt(el,{count:36,force:true});
+  setTimeout(()=>{el.classList.add("out");setTimeout(()=>el.remove(),320);},2400);
+}
+// ── VFX layer ──────────────────────────────────────────────────────────────
+// Effects mode is per browser: "bold" (default), "tasteful" or "off", set
+// from the sidebar. Reduced-motion users always get "off".
+const VFX_KEY="omnisure_vfx";
+function getVfx(){
+  if(prefersReducedMotion())return "off";
+  try{const v=localStorage.getItem(VFX_KEY);return v==="tasteful"||v==="off"?v:"bold";}catch(_e){return "bold";}
+}
+function applyVfx(){
+  if(typeof document==="undefined")return;
+  const m=getVfx();
+  if(m==="off")document.documentElement.removeAttribute("data-vfx");else document.documentElement.setAttribute("data-vfx",m);
+}
+function setVfx(m){try{localStorage.setItem(VFX_KEY,m);}catch(_e){}applyVfx();window.dispatchEvent(new Event("omnisure-vfx"));}
+function useVfx(){
+  const [m,setM]=useState(getVfx);
+  useEffect(()=>{const f=()=>setM(getVfx());window.addEventListener("omnisure-vfx",f);return()=>window.removeEventListener("omnisure-vfx",f);},[]);
+  return m;
+}
+applyVfx();
+// One shared overlay canvas for confetti and sparks; it only animates while
+// particles are alive.
+let _fx=null,_lastBurst=0;
+const FX_COLORS=["#5FC4CB","#22D3EE","#34D399","#FBBF24","#F472B6","#A78BFA"];
+function fxCanvas(){
+  if(_fx)return _fx;
+  const cv=document.createElement("canvas");cv.className="o-fx";cv.setAttribute("aria-hidden","true");document.body.appendChild(cv);
+  const ctx=cv.getContext("2d");const parts=[];let raf=0;
+  const size=()=>{const d=Math.min(window.devicePixelRatio||1,1.5);cv.width=window.innerWidth*d;cv.height=window.innerHeight*d;ctx.setTransform(d,0,0,d,0,0);};
+  size();window.addEventListener("resize",size);
+  const tick=()=>{
+    ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
+    for(let i=parts.length-1;i>=0;i--){
+      const p=parts[i];p.life--;
+      if(p.life<=0){parts.splice(i,1);continue;}
+      p.vx*=p.drag;p.vy=p.vy*p.drag+p.g;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;
+      ctx.globalAlpha=Math.min(1,p.life/30);
+      if(p.kind==="spark"){
+        ctx.strokeStyle=p.c;ctx.lineWidth=Math.max(1,p.s*0.5);ctx.lineCap="round";ctx.shadowColor=p.c;ctx.shadowBlur=10;
+        ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*2.6,p.y-p.vy*2.6);ctx.stroke();ctx.shadowBlur=0;
+      }else{
+        ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle=p.c;
+        ctx.fillRect(-p.s/2,-p.s/4,p.s,(p.s/2)*(0.35+0.65*Math.abs(Math.cos(p.rot*2))));ctx.restore();
+      }
+    }
+    ctx.globalAlpha=1;
+    raf=parts.length?requestAnimationFrame(tick):0;
+  };
+  _fx={parts,kick:()=>{if(!raf)raf=requestAnimationFrame(tick);}};
+  return _fx;
+}
+// Optional sounds (off by default, per browser): short synthesized chimes on
+// wins, saves and records. No audio files.
+const SFX_KEY="nyala_sfx";
+function sfxOn(){try{return localStorage.getItem(SFX_KEY)==="on";}catch(_e){return false;}}
+let _ac=null;
+function oChime(kind="win"){
+  if(!sfxOn()||typeof window==="undefined")return;
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    _ac=_ac||new AC();const ac=_ac;if(ac.state==="suspended")ac.resume();
+    const notes=kind==="record"?[523.25,659.25,783.99,1046.5,1318.5]:kind==="soft"?[880]:[659.25,987.77];
+    const gap=kind==="record"?0.11:0.08,t0=ac.currentTime+0.02;
+    notes.forEach((f,i)=>{
+      const o=ac.createOscillator(),g=ac.createGain();o.type=kind==="record"?"triangle":"sine";o.frequency.value=f;
+      const st=t0+i*gap;g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(kind==="soft"?0.04:0.09,st+0.012);g.gain.exponentialRampToValueAtTime(0.0001,st+(kind==="record"?0.9:0.5));
+      o.connect(g);g.connect(ac.destination);o.start(st);o.stop(st+1);
+    });
+  }catch(_e){}
+}
+function SfxToggle(){
+  const [on,setOn]=useState(sfxOn);
+  return <button onClick={()=>{const n=!on;try{localStorage.setItem(SFX_KEY,n?"on":"off");}catch(_e){}setOn(n);if(n)oChime("win");}} title="Short chimes on wins, saves and record days" style={{width:"100%",background:"none",border:`1px solid ${C.border}`,borderRadius:6,color:C.sub,cursor:"pointer",fontSize:12,padding:"7px",marginBottom:8}}>
+    {on?"🔊 Sounds: On":"🔈 Sounds: Off"}
+  </button>;
+}
+// kind "confetti" (falls with gravity) or "spark" (radial, glowing streaks)
+function oBurst(x,y,{kind="confetti",count=40,power=1,colors=FX_COLORS,force=false,sound=true}={}){
+  if(typeof document==="undefined")return;
+  const m=getVfx();if(m==="off")return;
+  const now=Date.now();
+  if(kind==="confetti"){if(!force&&now-_lastBurst<1500)return;_lastBurst=now;if(sound)oChime("win");}
+  const n=Math.max(4,Math.round(count*(m==="bold"?1:0.4)));
+  const fx=fxCanvas();const spark=kind==="spark";
+  for(let i=0;i<n;i++){
+    const ang=spark?Math.random()*Math.PI*2:-Math.PI/2+(Math.random()-0.5)*Math.PI*0.95;
+    const sp=(spark?2+Math.random()*4:4+Math.random()*7.5)*power;
+    fx.parts.push({kind:spark?"spark":"conf",x,y,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,g:spark?0.05:0.18,drag:spark?0.93:0.985,rot:Math.random()*6,vr:(Math.random()-0.5)*0.3,s:spark?3+Math.random()*3:6+Math.random()*6,c:colors[i%colors.length],life:spark?40+Math.random()*25:90+Math.random()*60});
+  }
+  fx.kick();
+}
+function oBurstAt(el,opts){
+  if(!el||!el.getBoundingClientRect)return;
+  const r=el.getBoundingClientRect();if(!r.width&&!r.height)return;
+  oBurst(r.left+r.width/2,r.top+r.height/2,opts);
+}
+// ── Today's theme (Dec 3): the calendar decides how Dash looks today.
+// Birthdays (Nyala calendar entries with "birthday" in the title) throw a
+// party, New Year's Day and Independence Day get fireworks, December snows,
+// November drops leaves and Halloween week turns spooky. Returns the theme
+// for the backdrop and the banners to show across the top.
+const FUN_HOLIDAY_ICON={"New Year's Day":"🎆","Independence Day":"🎆","Thanksgiving":"🦃","Christmas Day":"🎄","Juneteenth":"✊","Memorial Day":"🇺🇸","Veterans Day":"🇺🇸","Labor Day":"🛠"};
+function useFunToday(signedIn){
+  const [rows,setRows]=useState([]);
+  useEffect(()=>{if(!signedIn)return;let live=true;
+    sb("GET","calendar_events?select=title,start_date,category,repeats_yearly&category=eq.company&title=ilike.*birthday*&limit=500").then(r=>{if(live)setRows(Array.isArray(r)?r:[]);}).catch(()=>{});
+    return ()=>{live=false;};
+  },[signedIn]);
+  const now=new Date();const today=calYmd(now);const md=today.slice(5);
+  const bdays=rows.filter(r=>{const d=String(r.start_date||"").slice(0,10);return r.repeats_yearly?d.slice(5)===md:d===today;});
+  const hol=calBuiltIns(now.getFullYear()).filter(e=>e.category==="holiday"&&e.date===today);
+  const banners=[
+    ...bdays.map(b=>({key:"b-"+b.title,icon:"🎂",text:`Today is ${String(b.title).replace(/\s*birthday\s*$/i,"").replace(/'s$/i,"")}'s birthday! Wish them a great one.`,tone:"party"})),
+    ...hol.map(h=>({key:"h-"+h.title,icon:FUN_HOLIDAY_ICON[h.title]||"🎉",text:`Happy ${h.title}!`,tone:"holiday"})),
+  ];
+  const m=now.getMonth(),d=now.getDate();
+  const theme=bdays.length?"party"
+    :hol.some(h=>h.title==="New Year's Day"||h.title==="Independence Day")?"fireworks"
+    :m===11?"snow":(m===0&&d<=7)?"snow":m===10?"leaves":(m===9&&d>=24)?"spooky":"stars";
+  return {theme,banners};
+}
+// Banner strip at the top of every page; each one can be closed for the day.
+function FunBanners({banners}){
+  const today=calYmd(new Date());
+  const [hidden,setHidden]=useState(()=>{try{return JSON.parse(localStorage.getItem("o_fun_hide")||"{}");}catch(_e){return {};}});
+  const ref=useRef(null);
+  const shown=banners.filter(b=>hidden[b.key]!==today);
+  const hasParty=shown.some(b=>b.tone==="party");
+  useEffect(()=>{
+    if(!shown.length)return;
+    const k="o_fun_cel_"+today;
+    try{if(sessionStorage.getItem(k))return;}catch(_e){}
+    const t=setTimeout(()=>{try{sessionStorage.setItem(k,"1");}catch(_e){}oBurstAt(ref.current,{count:hasParty?110:70,power:1.3,force:true});},700);
+    return ()=>clearTimeout(t);
+  },[shown.length,hasParty,today]);
+  if(!shown.length)return null;
+  const hide=key=>{const n={...hidden,[key]:today};setHidden(n);try{localStorage.setItem("o_fun_hide",JSON.stringify(n));}catch(_e){}};
+  return <div ref={ref}>{shown.map(b=><div key={b.key} className="o-banner" style={{background:b.tone==="party"?"linear-gradient(90deg,#DB277733,#8B5CF633,#22D3EE33)":"linear-gradient(90deg,#22C55E2E,#5FC4CB2E)",border:`1px solid ${b.tone==="party"?"#F472B666":"#22C55E55"}`,color:C.text}}>
+    <span className="o-bounce" style={{fontSize:22}}>{b.icon}</span><span style={{flex:1}}>{b.text}</span>
+    <button onClick={()=>hide(b.key)} title="Hide for today" style={{background:"none",border:"none",color:C.sub,cursor:"pointer",fontSize:16}}>✕</button>
+  </div>)}</div>;
+}
+// The page backdrop: drifting aurora blobs, a particle field that drifts up,
+// twinkles, links into constellations (bold) and moves away from the cursor,
+// and a spotlight under the cursor. Also runs the card tilt and shine and
+// the click rings. Pauses while the tab is hidden.
+function VfxLayer({dark,theme="stars"}){
+  const mode=useVfx();
+  const bgRef=useRef(null),cvRef=useRef(null);
+  useEffect(()=>{
+    if(mode==="off")return;
+    const bg=bgRef.current,cv=cvRef.current;if(!bg||!cv)return;
+    const ctx=cv.getContext("2d");const bold=mode==="bold";
+    const falling=theme==="snow"||theme==="leaves";
+    const cols=theme==="snow"?(dark?["255,255,255","224,242,254","199,210,254"]:["148,163,184","125,211,252","143,214,219"])
+      :theme==="leaves"?["251,146,60","245,158,11","234,88,12","202,138,4"]
+      :theme==="spooky"?["251,146,60","167,139,250","52,211,153"]
+      :theme==="party"?["244,114,182","251,191,36","34,211,238","167,139,250","52,211,153"]
+      :dark?["95,196,203","34,211,238","167,139,250","52,211,153"]:["79,70,229","8,145,178","124,58,237"];
+    const d=Math.min(window.devicePixelRatio||1,1.5);let W=0,H=0;
+    const size=()=>{W=window.innerWidth;H=window.innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);};size();
+    const P=Array.from({length:bold?(falling?120:90):(falling?50:36)},()=>({x:Math.random()*W,y:Math.random()*H,r:(falling?1:0.6)+Math.random()*(bold?2.4:1.5)*(theme==="leaves"?1.8:1),vy:falling?(0.25+Math.random()*(bold?0.9:0.45)):-(0.08+Math.random()*(bold?0.45:0.2)),ph:Math.random()*6.28,rot:Math.random()*6.28,c:cols[Math.floor(Math.random()*cols.length)],a:(falling?0.45:0.25)+Math.random()*0.5}));
+    let mx=-9999,my=-9999,raf=0,pending=false,cur=null;
+    const fade=dark?1:0.6;
+    const clearCard=()=>{if(cur){cur.classList.remove("o-tilting");cur.style.removeProperty("--rx");cur.style.removeProperty("--ry");}};
+    const onMove=e=>{
+      mx=e.clientX;my=e.clientY;
+      if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;bg.style.setProperty("--mx",mx+"px");bg.style.setProperty("--my",my+"px");});}
+      const el=e.target&&e.target.closest?e.target.closest(".o-card,.o-glass"):null;
+      if(el!==cur){clearCard();cur=el;}
+      if(el){
+        const r=el.getBoundingClientRect();const px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height;
+        el.style.setProperty("--gx",(px*100).toFixed(1)+"%");el.style.setProperty("--gy",(py*100).toFixed(1)+"%");
+        if(el.classList.contains("o-card")){el.classList.add("o-tilting");el.style.setProperty("--rx",((0.5-py)*(bold?14:6)).toFixed(2)+"deg");el.style.setProperty("--ry",((px-0.5)*(bold?16:7)).toFixed(2)+"deg");}
+      }
+    };
+    const onLeave=()=>{mx=my=-9999;clearCard();cur=null;bg.style.setProperty("--mx","-999px");};
+    const onDown=e=>{
+      const b=e.target&&e.target.closest?e.target.closest("button,a,[role=button]"):null;if(!b)return;
+      const s=document.createElement("span");s.className="o-ring";s.style.left=e.clientX+"px";s.style.top=e.clientY+"px";
+      document.body.appendChild(s);setTimeout(()=>s.remove(),650);
+      if(bold)oBurst(e.clientX,e.clientY,{kind:"spark",count:9,power:0.6,force:true});
+    };
+    const draw=t=>{
+      ctx.clearRect(0,0,W,H);
+      for(const p of P){
+        p.y+=p.vy;p.x+=Math.sin(t/1800+p.ph)*(falling?0.45:0.15);p.rot+=0.01+p.r*0.002;
+        const dx=p.x-mx,dy=p.y-my,dd=dx*dx+dy*dy;
+        if(dd<14400){const f=(1-dd/14400)*(bold?1.8:0.8),dl=Math.sqrt(dd)+1;p.x+=dx/dl*f;p.y+=dy/dl*f;}
+        if(p.y<-10){p.y=H+10;p.x=Math.random()*W;}
+        if(p.y>H+10){p.y=-10;p.x=Math.random()*W;}
+        if(p.x<-10)p.x=W+10;else if(p.x>W+10)p.x=-10;
+        const tw=0.6+0.4*Math.sin(t/700+p.ph);
+        ctx.fillStyle=`rgba(${p.c},${(p.a*(falling?1:tw)*fade).toFixed(3)})`;ctx.beginPath();
+        if(theme==="leaves")ctx.ellipse(p.x,p.y,p.r*1.6,p.r*0.7,p.rot,0,6.283);else ctx.arc(p.x,p.y,p.r,0,6.283);
+        ctx.fill();
+      }
+      if(bold&&!falling){
+        ctx.lineWidth=0.6;
+        for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){
+          const a=P[i],b=P[j],dx=a.x-b.x,dy=a.y-b.y,dd=dx*dx+dy*dy;
+          if(dd<11000){ctx.strokeStyle=`rgba(${a.c},${(0.18*(1-dd/11000)*fade).toFixed(3)})`;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+        }
+      }
+      raf=requestAnimationFrame(draw);
+    };
+    const onVis=()=>{cancelAnimationFrame(raf);raf=document.hidden?0:requestAnimationFrame(draw);};
+    raf=requestAnimationFrame(draw);
+    // fireworks and party days: bursts go off across the top of the screen
+    let showT=null;
+    if(theme==="fireworks"||theme==="party"){
+      showT=setInterval(()=>{
+        if(document.hidden)return;
+        const x=W*(0.15+Math.random()*0.7),y=H*(0.12+Math.random()*0.3);
+        if(theme==="fireworks")oBurst(x,y,{kind:"spark",count:48,power:1.7,force:true,sound:false});
+        else oBurst(x,-10,{count:40,power:0.5,force:true,sound:false});
+      },bold?4500:11000);
+    }
+    window.addEventListener("resize",size);window.addEventListener("pointermove",onMove,{passive:true});
+    document.addEventListener("pointerleave",onLeave);window.addEventListener("pointerdown",onDown,{passive:true});
+    document.addEventListener("visibilitychange",onVis);
+    return ()=>{cancelAnimationFrame(raf);if(showT)clearInterval(showT);clearCard();window.removeEventListener("resize",size);window.removeEventListener("pointermove",onMove);document.removeEventListener("pointerleave",onLeave);window.removeEventListener("pointerdown",onDown);document.removeEventListener("visibilitychange",onVis);};
+  },[mode,dark,theme]);
+  if(mode==="off")return null;
+  const lo=dark?undefined:(mode==="bold"?0.16:0.08);
+  const blob=(bgc,pos,extra)=><div className="o-vfx-blob" style={{background:bgc,mixBlendMode:dark?"screen":"multiply",opacity:lo,...pos,...extra}}/>;
+  return <div ref={bgRef} className="o-vfx-bg" aria-hidden="true">
+    {blob(C.accent,{left:"-12vmax",top:"-14vmax"})}
+    {blob(C.teal,{right:"-16vmax",top:"18vh"},{animationDuration:"32s",animationDelay:"-8s"})}
+    {blob(C.purple||"#A78BFA",{left:"28vw",bottom:"-24vmax"},{animationDuration:"38s",animationDelay:"-15s"})}
+    <canvas ref={cvRef} className="o-vfx-particles"/>
+    <div className="o-vfx-spot"/>
+  </div>;
+}
+function VfxToggle(){
+  const mode=useVfx();
+  const next={bold:"tasteful",tasteful:"off",off:"bold"}[mode];
+  const label={bold:"Bold",tasteful:"Tasteful",off:"Off"}[mode];
+  return <button onClick={()=>{setVfx(next);if(next==="bold")setTimeout(()=>oBurst(window.innerWidth/2,window.innerHeight*0.45,{count:90,power:1.3,force:true}),60);}} title="Change visual effects: Bold, Tasteful or Off" style={{width:"100%",background:"none",border:`1px solid ${C.border}`,borderRadius:6,color:C.sub,cursor:"pointer",fontSize:12,padding:"7px",marginBottom:8}}>
+    ✨ Effects: {label}
+  </button>;
+}
+// Renders a formatted number ("$12,345", "45.2%", "1,204") counting up from
+// its previous value, with a short highlight glow when it changes after the
+// first render. Anything that isn't a single number is shown as given.
+const COUNT_RE=/^([^\d-]*)(-?[\d,]*\.?\d+)([^\d]*)$/;
+function CountUp({value}){
+  const str=value==null?"":String(value);
+  const m0=typeof value==="number"||typeof value==="string"?str.match(COUNT_RE):null;
+  const m=m0&&!/[A-Za-z]/.test(m0[1])?m0:null;   // "Dec 3", "Wk 49": labels, not metrics
+  const target=m?Number(m[2].replace(/,/g,"")):null;
+  const dec=m&&m[2].includes(".")?m[2].split(".")[1].length:0;
+  const comma=m?m[2].includes(","):false;
+  const prev=useRef(null);
+  const spanRef=useRef(null);
+  const [shown,setShown]=useState(target);
+  const [glow,setGlow]=useState(0);
+  useEffect(()=>{
+    if(target==null||!isFinite(target)){prev.current=target;return;}
+    const from=prev.current;
+    let sparkT=null;
+    if(from!=null&&from!==target){
+      setGlow(g=>g+1);
+      // live number went up: sparks fly off it as the count lands
+      if(isFinite(from)&&target>from)sparkT=setTimeout(()=>oBurstAt(spanRef.current,{kind:"spark",count:14,power:0.8,force:true}),560);
+    }
+    prev.current=target;
+    if(prefersReducedMotion()||from===target){setShown(target);return sparkT?()=>clearTimeout(sparkT):undefined;}
+    const start=from==null||!isFinite(from)?0:from;
+    let raf,t0;const dur=650;
+    const step=ts=>{if(t0==null)t0=ts;const k=Math.min(1,(ts-t0)/dur);const e=1-Math.pow(1-k,3);setShown(start+(target-start)*e);if(k<1)raf=requestAnimationFrame(step);};
+    raf=requestAnimationFrame(step);
+    return ()=>{cancelAnimationFrame(raf);if(sparkT)clearTimeout(sparkT);};
+  },[target]);
+  if(!m||target==null||!isFinite(target))return <>{value}</>;
+  const v=shown==null?target:shown;
+  const num=comma?v.toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec}):v.toFixed(dec);
+  return <span ref={spanRef} key={glow} className={glow?"o-glow":undefined}>{m[1]}{num}{m[3]}</span>;
+}
+// Shimmer placeholder shown while a page or panel loads.
+function Skeleton({kpis=0,rows=5}){
+  return <div aria-busy="true" aria-label="Loading">
+    {kpis>0&&<div style={{display:"flex",gap:12,marginBottom:16,flexWrap:"wrap"}}>{Array.from({length:kpis}).map((_,i)=><div key={i} className="o-skel" style={{flex:"1 1 160px",height:84}}/>)}</div>}
+    {Array.from({length:rows}).map((_,i)=><div key={i} className="o-skel" style={{height:14,marginBottom:10,width:`${[100,92,96,84,90,78][i%6]}%`}}/>)}
+  </div>;
+}
 function KPI({label,value,sub,color=C.accent}) {
-  return <div style={{...card,flex:1,minWidth:160}}><div style={{fontSize:11,color:C.sub,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:8}}>{label}</div><div style={{...mono,fontSize:24,fontWeight:700,color,marginBottom:sub?4:0}}>{value}</div>{sub&&<div style={{fontSize:12,color:C.dim}}>{sub}</div>}</div>;
+  return <div className="o-card" style={{...card,flex:1,minWidth:160}}><div style={{fontSize:11,color:C.sub,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:8}}>{label}</div><div style={{...mono,fontSize:24,fontWeight:700,color,marginBottom:sub?4:0}}><CountUp value={value}/></div>{sub&&<div style={{fontSize:12,color:C.dim}}>{sub}</div>}</div>;
 }
 function Badge({status}) {
   const map={Open:{bg:"#1C3E5A",text:C.accent},Overdue:{bg:"#4A1515",text:C.red},Paid:{bg:"#14302B",text:C.green},Sent:{bg:"#2D2A14",text:C.amber},Synced:{bg:"#1A2B1A",text:C.teal},Active:{bg:"#14302B",text:C.green},Inactive:{bg:"#2A2020",text:C.sub},Admin:{bg:"#2A1A4A",text:C.purple}};
@@ -1487,7 +1864,7 @@ function Table({cols,rows,emptyMsg="No entries yet.",expandedRow,renderExpanded,
       </th>;
     })}</tr></thead>
     <tbody>{sorted.length===0?<tr><td colSpan={cols.length} style={{textAlign:"center",padding:32,color:C.sub}}>{emptyMsg}</td></tr>:sorted.map((row,i)=>[<tr className="o-row" key={(row.id??row.key??i)+"_main"} style={{background:i%2===0?"transparent":"rgba(255,255,255,0.02)",...(rowStyle?rowStyle(row):{})}}>{cols.map(c=><td key={c.key} style={{padding:"10px 12px",color:C.text,textAlign:c.right?"right":"left",borderBottom:`1px solid rgba(255,255,255,0.04)`,whiteSpace:(c.right||c.nowrap)?"nowrap":"normal",overflowWrap:"anywhere",verticalAlign:"middle"}}>{c.render?c.render(row[c.key],row):(row[c.key]??"—")}</td>)}</tr>,
-      renderExpanded&&expandedRow===(row.id??row.key)?<tr key={(row.id??row.key??i)+"_exp"}><td colSpan={cols.length} style={{padding:0,borderBottom:`1px solid rgba(255,255,255,0.04)`}}>{renderExpanded(row)}</td></tr>:null])}
+      renderExpanded&&expandedRow===(row.id??row.key)?<tr key={(row.id??row.key??i)+"_exp"}><td colSpan={cols.length} style={{padding:0,borderBottom:`1px solid rgba(255,255,255,0.04)`}}><div className="o-exp">{renderExpanded(row)}</div></td></tr>:null])}
     </tbody></table></div>
   </div>;
 }
@@ -1571,7 +1948,7 @@ function BarChart({data,valueKey,labelKey,color=C.accent,height=160,formatValue}
         <div style={{fontWeight:700,color:C.text,marginBottom:2}}>{d[labelKey]}</div>
         <div style={{...mono,color:isNeg?C.red:color}}>{fmtVal(val)}</div>
       </div>}
-      <div style={{width:"100%",height:barH,background:`linear-gradient(180deg, ${isNeg?C.red:color}, ${isNeg?C.red:color}88)`,borderRadius:"4px 4px 0 0",opacity:hovered?1:0.9,boxShadow:hovered?`0 0 14px ${isNeg?C.red:color}66`:(d._hl?`0 0 0 1px ${C.accent}55`:"none"),transition:"box-shadow .15s ease, opacity .15s ease"}}/>
+      <div className="o-bar" style={{"--bar-c":isNeg?C.red:color,"--i":i,width:"100%",height:barH,background:`linear-gradient(180deg, ${isNeg?C.red:color}, ${isNeg?C.red:color}88)`,borderRadius:"4px 4px 0 0",opacity:hovered?1:0.9,boxShadow:hovered?`0 0 14px ${isNeg?C.red:color}66`:(d._hl?`0 0 0 1px ${C.accent}55`:"none"),transition:"box-shadow .15s ease, opacity .15s ease, height .35s ease",animationDelay:`${Math.min(i*15,450)}ms`}}/>
       <div style={{fontSize:9,color:hovered?C.text:(d._hl?C.accent:C.dim),fontWeight:d._hl?700:400,textAlign:"center",whiteSpace:"nowrap",overflow:"visible",height:12}}>{(hovered||i%labelEvery===0||d._hl)?d[labelKey]:""}</div>
     </div>;
   })}</div>;
@@ -3245,7 +3622,7 @@ function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,cl
       return "";
     };
     const selS={background:C.bg,border:`1px solid ${C.border}`,borderRadius:6,color:C.text,padding:"6px 8px",fontSize:11,maxWidth:260};
-    if(txns===null)return <div style={{color:C.sub}}>Loading…</div>;
+    if(txns===null)return <Skeleton rows={6}/>;
     const suggestedCount=txns.filter(t=>t.match_status==="suggested").length;
     const unmatchedCount=txns.filter(t=>t.match_status==="unmatched").length;
     return <div>
@@ -11142,7 +11519,7 @@ function Analysis({arRows,apRows,actuals,callgridCalls,clientCampaigns,publisher
     const buyers=byKey(pf,r=>r.destination_name,["total_pings","accepted","failed_acceptance","failed_tag_rules","min_revenue","missing_amount","invalid_number","duration_elapsed","ping_timeout","api_failed","rate_limited","suppressed"]).sort((a,b)=>b.total_pings-a.total_pings);
     const pubs=byKey(bf,r=>r.source_name,["total_pings","bids","won","rated","rejected","total_bid_amount","total_won_amount","rej_paused","rej_duplicate","rej_duplicate_bids","rej_failed_acceptance","rej_failed_tag_rules","rej_closed","rej_caller_id"]).sort((a,b)=>b.total_pings-a.total_pings);
     const pctChip=(a,b)=>{if(!(b>0))return <span style={{color:C.dim}}>—</span>;const v=a/b*100;const col=v>=25?C.green:v>=10?C.amber:C.red;return <span style={{...mono,fontWeight:700,color:col}}>{v.toFixed(1)}%</span>;};
-    if(pLoading)return <div style={{color:C.sub}}>Loading…</div>;
+    if(pLoading)return <Skeleton rows={6}/>;
     return <div>
       <div style={{display:"flex",gap:10,alignItems:"center",marginBottom:14,flexWrap:"wrap"}}>
         <Input type="date" value={pStart} onChange={e=>setPStart(e.target.value)} style={{width:150}}/>
@@ -12403,7 +12780,7 @@ function PingsBids(){
         <div style={{marginBottom:14}}><Btn outline onClick={load} style={{padding:"7px 12px",fontSize:12}}>↻ Refresh</Btn></div>
         <div style={{marginBottom:14}}><Btn outline onClick={exportSummary} style={{padding:"7px 12px",fontSize:12}}>⬇ Export</Btn></div>
       </div>
-      {loading?<div style={{color:C.dim,fontSize:13}}>Loading…</div>:
+      {loading?<Skeleton rows={5}/>:
        !entities.length?<div style={{...card,textAlign:"center",color:C.sub}}>No ping data in this range yet. Data collects going forward from v5; use the backfill loop for recent history.</div>:
        <div style={card}>
         <Table cols={metricCols("Buyer",true)}
@@ -14339,11 +14716,74 @@ function ComparisonDaysPanel({cls,me,onClose}){
   </div>;
 }
 
+// Record day: today already beats every day of the last 30 for revenue or
+// billable calls. Otherwise a meter shows how close today is to the best.
+function RecordBanner({rec,today}){
+  const ref=useRef(null);
+  const isRec=!!(rec&&(rec.revRec||rec.billRec));
+  useEffect(()=>{
+    if(!isRec)return;
+    const k="o_rec_"+today;
+    try{if(localStorage.getItem(k))return;}catch(_e){}
+    const t=setTimeout(()=>{try{localStorage.setItem(k,"1");}catch(_e){}oChime("record");
+      oBurstAt(ref.current,{count:140,power:1.5,force:true,sound:false});
+      setTimeout(()=>oBurst(window.innerWidth*0.25,window.innerHeight*0.3,{kind:"spark",count:50,power:1.7,force:true}),350);
+      setTimeout(()=>oBurst(window.innerWidth*0.75,window.innerHeight*0.25,{kind:"spark",count:50,power:1.7,force:true}),700);
+    },800);
+    return ()=>clearTimeout(t);
+  },[isRec,today]);
+  if(!rec)return null;
+  const dl=d=>calD(d).toLocaleDateString("en-US",{month:"short",day:"numeric"});
+  if(isRec){
+    const parts=[];
+    if(rec.revRec)parts.push(`${fmt$(rec.tRev)} revenue beats the 30-day best of ${fmt$(rec.bestRev.v)} (${dl(rec.bestRev.d)})`);
+    if(rec.billRec)parts.push(`${rec.tBill.toLocaleString()} billable calls beats ${rec.bestBill.v.toLocaleString()} (${dl(rec.bestBill.d)})`);
+    return <div ref={ref} className="o-banner o-gold" style={{background:"linear-gradient(90deg,#F59E0B40,#FBBF2426,#F59E0B40)",border:"1px solid #FBBF2488",color:C.text}}>
+      <span className="o-bounce" style={{fontSize:26}}>🏆</span>
+      <span style={{flex:1}}><span style={{fontSize:16,fontWeight:800}}>Record day!</span> <span style={{fontWeight:500}}>{parts.join(", and ")}.</span></span>
+    </div>;
+  }
+  const pace=rec.bestRev.v>0?Math.min(1,rec.tRev/rec.bestRev.v):0;
+  if(pace<0.35)return null;
+  return <div className="o-glass" style={{...card,padding:"12px 18px",marginBottom:12,display:"flex",alignItems:"center",gap:14,flexWrap:"wrap"}}>
+    <span style={{fontSize:13,fontWeight:700,color:C.text,whiteSpace:"nowrap"}}>🏁 Chasing the record</span>
+    <div className="o-meter" style={{flex:"1 1 200px"}}><div style={{width:`${(pace*100).toFixed(1)}%`}}/></div>
+    <span style={{fontSize:12,color:C.sub,whiteSpace:"nowrap"}}><span style={{...mono,color:C.text,fontWeight:700}}>{Math.round(pace*100)}%</span> of the 30-day best ({fmt$(rec.bestRev.v)}, {dl(rec.bestRev.d)})</span>
+  </div>;
+}
+// Gold, silver and bronze for today's top three by revenue.
+function Podium({title,rows}){
+  if(!rows.length)return null;
+  const order=[1,0,2].filter(i=>rows[i]);
+  const H={0:96,1:70,2:52},M={0:"🥇",1:"🥈",2:"🥉"},G={0:"linear-gradient(180deg,#FBBF24,#B45309)",1:"linear-gradient(180deg,#E5E7EB,#6B7280)",2:"linear-gradient(180deg,#FDBA74,#9A3412)"};
+  return <div className="o-glass" style={{...card,flex:"1 1 300px",minWidth:280}}>
+    <div style={{fontSize:14,fontWeight:700,color:C.text,marginBottom:10}}>{title}</div>
+    <div style={{display:"flex",alignItems:"flex-end",gap:10,height:H[0]+70}}>
+      {order.map((i,k)=><div key={i} style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"flex-end",height:"100%"}}>
+        <div style={{fontSize:i===0?26:20,lineHeight:1}}>{M[i]}</div>
+        <div title={rows[i].name} style={{fontSize:12,fontWeight:700,color:C.text,maxWidth:"100%",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",margin:"4px 0 2px"}}>{rows[i].name}</div>
+        <div style={{...mono,fontSize:12,color:C.sub,marginBottom:4}}><CountUp value={fmt$(rows[i].rev)}/></div>
+        <div className={"o-podium"+(i===0?" o-gold":"")} style={{width:"100%",height:H[i],background:G[i],borderRadius:"8px 8px 0 0",opacity:0.92,animationDelay:`${150+k*120}ms`,display:"flex",alignItems:"flex-start",justifyContent:"center",paddingTop:6,color:"#111827",fontWeight:800,fontSize:18}}>{i+1}</div>
+      </div>)}
+    </div>
+  </div>;
+}
 function StatCard({icon,label,value,pct,inverse}){
-  return <div style={{...card,flex:"1 1 200px",minWidth:190,padding:"16px 20px"}}>
+  const ref=useRef(null);
+  // a clear win vs the comparison (5%+ the good way) glows and, once per
+  // session, throws confetti
+  const win=pct!=null&&isFinite(pct)&&(inverse?pct<=-0.05:pct>=0.05);
+  useEffect(()=>{
+    if(!win)return;
+    const key="o_cel_"+label;
+    try{if(sessionStorage.getItem(key))return;}catch(_e){}
+    const t=setTimeout(()=>{try{sessionStorage.setItem(key,"1");}catch(_e){}oBurstAt(ref.current,{count:46,force:true});},900);
+    return ()=>clearTimeout(t);
+  },[win,label]);
+  return <div ref={ref} className={"o-card"+(win?" o-win":"")} style={{...card,flex:"1 1 200px",minWidth:190,padding:"16px 20px"}}>
     <div style={{display:"flex",alignItems:"center",gap:8,color:C.sub,fontSize:13,marginBottom:12}}><span style={{fontSize:15}}>{icon}</span>{label}</div>
     <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
-      <span style={{...mono,fontSize:24,fontWeight:700,color:C.text}}>{value}</span>
+      <span style={{...mono,fontSize:24,fontWeight:700,color:C.text}}><CountUp value={value}/></span>
       <DeltaPill pct={pct} inverse={inverse}/>
     </div>
   </div>;
@@ -14357,12 +14797,17 @@ function LineChart({data,valueKey,labelKey,color=C.accent,height=130,formatValue
   const line=pts.map(p=>`${p.x},${p.y}`).join(" ");
   const area=`0,100 ${line} 100,100`;
   const step=Math.max(1,Math.ceil(n/8));
+  const lastPt=pts[pts.length-1];
   return <div>
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{width:"100%",height,display:"block"}}>
+    <div className="o-line" style={{position:"relative","--line-c":color}}>
+    <svg className="o-reveal" viewBox="0 0 100 100" preserveAspectRatio="none" style={{width:"100%",height,display:"block"}}>
       <polygon points={area} fill={color+"26"}/>
       <polyline points={line} fill="none" stroke={color} strokeWidth="1.4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round"/>
+      <polyline className="o-streak" points={line} fill="none" stroke="#FFFFFF" strokeWidth="2.4" vectorEffect="non-scaling-stroke" pathLength="100" strokeDasharray="8 200" strokeLinecap="round" strokeLinejoin="round"/>
       {pts.map((p,i)=><circle key={i} cx={p.x} cy={p.y} r="1.1" fill={color}><title>{`${data[i][labelKey]}: ${formatValue?formatValue(vals[i]):vals[i].toLocaleString()}`}</title></circle>)}
     </svg>
+    {lastPt&&<span className="o-pulse" style={{left:lastPt.x+"%",top:(lastPt.y/100)*height,background:color}}/>}
+    </div>
     <div style={{display:"flex",justifyContent:"space-between",marginTop:4}}>
       {data.filter((_,i)=>i%step===0||i===n-1).map((d,i)=><span key={i} style={{fontSize:10,color:C.dim}}>{d[labelKey]}</span>)}
     </div>
@@ -14615,6 +15060,30 @@ function Dashboard({data}) {
   const byDate={};actuals.forEach(r=>{if(!byDate[r.date])byDate[r.date]=0;byDate[r.date]+=r.revenue||0;});
   const chartData=Object.keys(byDate).sort().slice(-14).map(date=>({labelKey:fmtShort(date),revenue:byDate[date]}));
   const secHdr=t=><div style={{fontSize:12,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.08em",margin:"26px 0 12px"}}>{t}</div>;
+  // ── Fun (Dec 3): record-day check against the best day of the last 30,
+  // company-wide, and today's scoreboard ──
+  const funRec=(()=>{
+    const byDay=new Map();
+    for(const c of allCalls){const d=dOf(c);if(!d||d>=today||d<dAgo(30))continue;const r=byDay.get(d)||{rev:0,bill:0};r.rev+=Number(c.revenue||0);if(isBillCall(c))r.bill++;byDay.set(d,r);}
+    if(byDay.size<7)return null;
+    let bR={v:0,d:null},bB={v:0,d:null};
+    for(const [d,r] of byDay){if(r.rev>bR.v)bR={v:r.rev,d};if(r.bill>bB.v)bB={v:r.bill,d};}
+    const tRev=callsToday.reduce((a,c)=>a+Number(c.revenue||0),0),tBill=callsToday.filter(isBillCall).length;
+    return {tRev,tBill,bestRev:bR,bestBill:bB,revRec:bR.d&&tRev>bR.v,billRec:bB.d&&tBill>bB.v};
+  })();
+  const funAgg=(rows,key)=>{const m=new Map();for(const c of rows){const k=String(c[key]||"").trim();if(!k)continue;const r=m.get(k)||{name:k,rev:0,pay:0,bill:0};r.rev+=Number(c.revenue||0);r.pay+=Number(c.payout||0);if(isBillCall(c))r.bill++;m.set(k,r);}return [...m.values()];};
+  const funBuyers=funAgg(callsToday,"target_name").filter(r=>r.rev>0).sort((a,b)=>b.rev-a.rev).slice(0,3);
+  const funPubs=funAgg(callsToday,"publisher_name").filter(r=>r.rev>0).sort((a,b)=>b.rev-a.rev).slice(0,3);
+  // biggest mover vs the same baseline as the rest of Overview: the average
+  // of the previous 7 normal days of the same kind (holidays, pauses and
+  // outages skipped) through this hour
+  const funMover=(()=>{
+    const pk=cmpCls.pickDays(7);const days=new Set(pk.days);const nb=Math.max(1,pk.days.length);
+    const base=allCalls.filter(c=>days.has(dOf(c))&&(()=>{const h=hourOf(c.call_datetime);return h==null||h<=nowHour;})());
+    const prev=new Map(funAgg(base,"target_name").map(r=>[r.name,r.rev/nb]));
+    let best=null;for(const r of funAgg(callsToday,"target_name")){const pv=prev.get(r.name)||0;const dl=r.rev-pv;if(dl>0&&(!best||dl>best.dl))best={name:r.name,dl,prev:pv,n:nb};}
+    return best;
+  })();
 
   return <div>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:4}}>
@@ -14626,6 +15095,7 @@ function Dashboard({data}) {
     </div>
     <div style={{fontSize:12,color:C.sub,marginBottom:14}}>{ovNote.replace(/\.$/,"")}. <button onClick={()=>setCmpOpen(!cmpOpen)} style={{background:"none",border:"none",color:C.accent,cursor:"pointer",fontSize:12,padding:0,textDecoration:"underline"}}>{cmpOpen?"Hide comparison days":`Comparison days (${cmpCls.leftOut().length} left out)`}</button></div>
     {cmpOpen&&<ComparisonDaysPanel cls={cmpCls} me={cmpMe} onClose={()=>setCmpOpen(false)}/>}
+    <RecordBanner rec={funRec} today={today}/>
     <div style={{display:"flex",gap:12,flexWrap:"wrap",marginBottom:12}}>
       <StatCard icon="☎" label="Total Calls" value={ovCur.calls.toLocaleString()} pct={pDelta(ovCur.calls,ovPrev.calls)}/>
       <StatCard icon="✓" label="Billable Calls" value={ovCur.bill.toLocaleString()} pct={pDelta(ovCur.bill,ovPrev.bill)}/>
@@ -14635,29 +15105,29 @@ function Dashboard({data}) {
       <StatCard icon="✂" label="Cut Pre-Bill" value={ovCur.cut.toLocaleString()} pct={pDelta(ovCur.cut,ovPrev.cut)} inverse/>
     </div>
     <div style={{display:"flex",gap:12,flexWrap:"wrap",alignItems:"stretch",marginBottom:4}}>
-      <div style={{...card,flex:2,minWidth:380}}>
+      <div className="o-glass" style={{...card,flex:2,minWidth:380}}>
         <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:4}}>
           <div style={{fontSize:14,fontWeight:700,color:C.text}}>Total revenue</div>
         </div>
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:12}}>
-          <span style={{...mono,fontSize:26,fontWeight:700,color:C.text}}>{fmt$(ovCur.rev)}</span>
+          <span style={{...mono,fontSize:26,fontWeight:700,color:C.text}}><CountUp value={fmt$(ovCur.rev)}/></span>
           <DeltaPill pct={pDelta(ovCur.rev,ovPrev.rev)}/>
         </div>
         <BarChart data={ovB} valueKey="rev" labelKey="label" color={C.amber} height={210} formatValue={v=>fmt$(v)}/>
       </div>
       <div style={{flex:1.2,minWidth:300,display:"flex",flexDirection:"column",gap:12}}>
-        <div style={{...card,flex:1}}>
+        <div className="o-glass" style={{...card,flex:1}}>
           <div style={{fontSize:14,fontWeight:700,color:C.text,marginBottom:4}}>Total profit</div>
           <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
-            <span style={{...mono,fontSize:20,fontWeight:700,color:C.text}}>{fmt$(ovCur.rev-ovCur.pay)}</span>
+            <span style={{...mono,fontSize:20,fontWeight:700,color:C.text}}><CountUp value={fmt$(ovCur.rev-ovCur.pay)}/></span>
             <DeltaPill pct={pDelta(ovCur.rev-ovCur.pay,ovPrev.rev-ovPrev.pay)}/>
           </div>
           <BarChart data={ovB} valueKey="margin" labelKey="label" color={C.green} height={90} formatValue={v=>fmt$(v)}/>
         </div>
-        <div style={{...card,flex:1}}>
+        <div className="o-glass" style={{...card,flex:1}}>
           <div style={{fontSize:14,fontWeight:700,color:C.text,marginBottom:4}}>Calls</div>
           <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
-            <span style={{...mono,fontSize:20,fontWeight:700,color:C.text}}>{ovCur.calls.toLocaleString()}</span>
+            <span style={{...mono,fontSize:20,fontWeight:700,color:C.text}}><CountUp value={ovCur.calls.toLocaleString()}/></span>
             <DeltaPill pct={pDelta(ovCur.calls,ovPrev.calls)}/>
           </div>
           <LineChart data={ovB} valueKey="calls" labelKey="label" color={C.accent} height={90}/>
@@ -14665,9 +15135,20 @@ function Dashboard({data}) {
       </div>
     </div>
 
+    {(funBuyers.length>0||funPubs.length>0)&&<>{secHdr("Today's scoreboard")}
+    <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
+      <Podium title="Top buyers" rows={funBuyers}/>
+      <Podium title="Top publishers" rows={funPubs}/>
+      {funMover&&<div className="o-glass" style={{...card,flex:"1 1 220px",minWidth:220,display:"flex",flexDirection:"column",justifyContent:"center",gap:6}}>
+        <div style={{fontSize:11,color:C.sub,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em"}}>🚀 Biggest mover</div>
+        <div style={{fontSize:17,fontWeight:700,color:C.text}}>{funMover.name}</div>
+        <div style={{...mono,fontSize:22,fontWeight:700,color:C.green}}>+<CountUp value={fmt$(funMover.dl)}/></div>
+        <div style={{fontSize:12,color:C.sub}}>vs its average of {fmt$(funMover.prev)} by this hour over the last {funMover.n} normal days</div>
+      </div>}
+    </div></>}
     {attn.length>0&&<>{secHdr("Needs attention")}
     <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
-      {attn.map((x,i)=><div key={i} style={{...card,flex:1,minWidth:260,maxWidth:420,borderLeft:`3px solid ${x.c}`,padding:"14px 18px"}}>
+      {attn.map((x,i)=><div key={i} className="o-glass" style={{...card,flex:1,minWidth:260,maxWidth:420,borderLeft:`3px solid ${x.c}`,padding:"14px 18px"}}>
         <div style={{fontSize:11,color:x.c,fontWeight:700,textTransform:"uppercase",marginBottom:4}}>{x.t}</div>
         <div style={{...mono,fontSize:20,color:C.text}}>{x.v}</div>
         <div style={{fontSize:12,color:C.sub,marginTop:6}}>{x.s}</div>
@@ -14859,7 +15340,7 @@ function NotificationPrefsModal({email,onClose}){
       </div>
       <div style={{fontSize:11,color:C.dim,margin:"4px 0 12px"}}>Email alerts go to {email}. Changes apply to future alerts only; each event is sent once per recipient.</div>
       {rows===false&&<div style={{fontSize:12,color:C.red}}>Preferences table not found — run the notification prefs migration.</div>}
-      {rows===null&&<div style={{fontSize:12,color:C.sub}}>Loading…</div>}
+      {rows===null&&<Skeleton rows={4}/>}
       {Array.isArray(rows)&&KINDS.map(([k,label,desc])=><label key={k} style={{display:"flex",gap:10,alignItems:"flex-start",padding:"9px 0",borderBottom:`1px solid ${C.border}`,cursor:busy?"wait":"pointer"}}>
         <input type="checkbox" checked={on(k)} disabled={busy} onChange={()=>toggle(k)} style={{marginTop:2}}/>
         <span><span style={{fontSize:12.5,fontWeight:700,color:C.text}}>{label}</span>
@@ -16321,7 +16802,7 @@ function CRM({clients,publishers,clientCampaigns,publisherCampaigns,currentUser}
   </div>:null;
   const selS={background:C.bg,border:`1px solid ${C.border}`,borderRadius:6,color:C.text,padding:"7px 10px",fontSize:12};
 
-  if(loading)return <div style={{color:C.sub}}>Loading…</div>;
+  if(loading)return <Skeleton rows={6}/>;
   const tab=["accounts","offers","agreements","sales","onboarding","history","matching"].includes(view)?view:"accounts";
   const viewToggle=<div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{[["accounts","Accounts"],["offers","Offers & Campaigns"],["agreements","Agreements"],["matching","Supply & Demand"],["sales","Sales Pipeline"],["onboarding","Onboarding"],["history","Completed History"]].map(([id,l])=>
     <button key={id} onClick={()=>setView(id)} style={{background:tab===id?C.accent:"transparent",border:`1px solid ${tab===id?C.accent:C.border}`,borderRadius:6,color:tab===id?C.accentFg:C.sub,padding:"6px 14px",fontSize:12,fontWeight:600,cursor:"pointer"}}>{l}</button>)}</div>;
@@ -17637,7 +18118,7 @@ function Agents({callgridCalls,user}) {
   const totalHeld=agents.filter(a=>a.active).reduce((s,a)=>s+balanceOf(a),0);
   const statusChip=st=><span style={{fontSize:10,fontWeight:700,padding:"2px 8px",borderRadius:10,background:st==="OK"?C.green+"22":st==="LOW"?C.amber+"22":C.red+"22",color:st==="OK"?C.green:st==="LOW"?C.amber:C.red}}>{st==="OK"?"OK":st==="LOW"?"LOW BALANCE":"EMPTY"}</span>;
 
-  if(loading)return <div style={{color:C.sub}}>Loading…</div>;
+  if(loading)return <Skeleton rows={6}/>;
   return <div>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
       <div style={{display:"flex",gap:16,alignItems:"center"}}>
@@ -17832,7 +18313,7 @@ function AccountStatus({clients,publishers,clientCampaigns,publisherCampaigns,cu
     setSaving(false);
   }
   const selS={background:C.bg,border:`1px solid ${C.border}`,borderRadius:6,color:C.text,padding:"7px 10px",fontSize:12};
-  if(loading)return <div style={{color:C.sub}}>Loading…</div>;
+  if(loading)return <Skeleton rows={6}/>;
   return <div>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6,flexWrap:"wrap",gap:10}}>
       <div style={{fontSize:14,fontWeight:700,color:C.text}}>Onboarding Status <span style={{fontSize:12,fontWeight:500,color:C.sub}}>— new-partner setup, live from HubSpot + CallGrid</span></div>
@@ -18164,7 +18645,7 @@ function HRPortal({user,isAdmin}) {
   const upcomingHols=hols.filter(h=>h.date>=today);
   const visDocs=isAdmin?docs:docs.filter(d=>d.active);
   const docCats=[...new Set(visDocs.map(d=>d.category||"General"))];
-  if(loading)return <div style={{color:C.sub}}>Loading…</div>;
+  if(loading)return <Skeleton rows={6}/>;
   return <div>
     <div style={{display:"flex",gap:8,marginBottom:16,flexWrap:"wrap",alignItems:"center"}}>
       {[["timeoff","Time Off"],["holidays","Holidays"],["docs","Documents"],["news",`Announcements${news.length?` (${news.length})`:""}`]].map(([id,l])=>
@@ -18402,7 +18883,7 @@ function Integrations({onRefresh}) {
   }
   async function dismissError(errRow){await sb("PATCH",`integration_log?id=eq.${errRow.id}`,{resolved:true});await load();}
   const fmtTime=ts=>{const d=new Date(ts);return d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})+(d.toDateString()!==new Date().toDateString()?` · ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})}`:"");};
-  if(loading)return <div style={{color:C.sub}}>Loading…</div>;
+  if(loading)return <Skeleton rows={6}/>;
   return <div>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
       <h1 style={{fontSize:22,fontWeight:800,margin:0}}>Integrations</h1>
@@ -21118,11 +21599,12 @@ function AccountAlerts({user,onViewCalls,openCalls,onCount}){
       const body={email:myEmail,muted_metrics:next.muted_metrics,min_severity:next.min_severity,updated_at:new Date().toISOString()};
       const r=await fetch(`${SUPABASE_URL}/rest/v1/alert_view_prefs`,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${JSON.parse(sessionStorage.getItem("nyala_session")||"{}").access_token||SUPABASE_ANON_KEY}`,Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(body)});
       if(!r.ok)throw new Error(await r.text());
+      oToast("Alert settings saved");
     }catch(e){alert(`Could not save your alert settings: ${e?.message||e}`);}
   }
   async function addNote(n){
     if(!String(n.note||"").trim())return false;
-    try{await sb("POST","account_notes",{...n,note:n.note.trim(),author:myEmail});await loadNotes();return true;}
+    try{await sb("POST","account_notes",{...n,note:n.note.trim(),author:myEmail});await loadNotes();oToast("Note saved for tomorrow's brief");return true;}
     catch(e){alert(`Could not save the note: ${e?.message||e}`);return false;}
   }
   const load=React.useCallback(async()=>{
@@ -21203,9 +21685,9 @@ function AccountAlerts({user,onViewCalls,openCalls,onCount}){
     </div>}
     <div style={{fontSize:11,color:C.dim,marginBottom:6}}>One card per problem per day; it updates in place instead of repeating. Checked every 15 minutes against the last 7 normal like-days (holidays and very light days left out).{!anyMine&&myFirst?` No open alerts on accounts managed by ${myFirst[0].toUpperCase()+myFirst.slice(1)}.`:""}</div>
     {err&&<div style={{fontSize:12,color:C.red}}>Could not load account alerts: {err}</div>}
-    {rows===null&&<div style={{fontSize:12,color:C.sub}}>Loading…</div>}
+    {rows===null&&<Skeleton rows={4}/>}
     {rows&&!list.length&&!err&&<div style={{fontSize:12,color:C.green}}>Nothing open here.</div>}
-    {list.map(r=><div key={r.id} style={{borderTop:`1px solid ${C.border}`,borderLeft:`4px solid ${sevC(r.severity)}`,padding:"9px 12px",marginTop:6}}>
+    {list.map((r,i)=><div key={r.id} className={r.severity==="critical"?"o-crit":"o-alert-in"} style={{animationDelay:`${Math.min(i*40,600)}ms`,borderTop:`1px solid ${C.border}`,borderLeft:`4px solid ${sevC(r.severity)}`,padding:"9px 12px",marginTop:6}}>
       <div style={{display:"flex",alignItems:"center",gap:7,flexWrap:"wrap",marginBottom:4}}>
         <span style={chip(sevC(r.severity))}>{String(r.severity).toUpperCase()}</span>
         <span style={{fontWeight:700,fontSize:13.5,color:C.text}}>{r.subject}</span>
@@ -22632,6 +23114,7 @@ export default function App() {
   function toggleTheme(){const next=!isDark;setIsDark(next);localStorage.setItem("nyala_theme",next?"dark":"light");}
   const [user,setUser]=useState(null);
   const [token,setToken]=useState(null);
+  const funToday=useFunToday(!!token);
   const [nav,setNav]=useState(()=>localStorage.getItem("nyala_nav")||"dashboard");
   function goNav(n){setNav(n);localStorage.setItem("nyala_nav",n);}
   const [analysisModule,setAnalysisModule]=usePersistentState("analysis_module","analysis");
@@ -22894,14 +23377,15 @@ export default function App() {
     {id:"people",label:"People",icon:"⊕"},
   ];
   const visibleNav=NAV_BY_ROLE[myRole]?navItems.filter(i=>NAV_BY_ROLE[myRole].includes(i.id)):navItems;
-  return <div key={isDark?"dark":"light"} style={{display:"flex",minHeight:"100vh",background:pageBg(),color:C.text,fontFamily:"'Inter','Segoe UI',system-ui,sans-serif"}}>
+  return <div key={isDark?"dark":"light"} style={{display:"flex",minHeight:"100vh",background:pageBg(),color:C.text,fontFamily:"'Inter','Segoe UI',system-ui,sans-serif",position:"relative",zIndex:0}}>
+    <VfxLayer dark={isDark} theme={funToday.theme}/>
     <div style={{width:220,background:`linear-gradient(180deg, ${C.surface}, ${C.bg})`,borderRight:`1px solid ${C.border}`,display:"flex",flexDirection:"column",flexShrink:0,position:"sticky",top:0,height:"100vh",overflowY:"auto"}}>
       <div style={{padding:"24px 20px 20px",borderBottom:`1px solid ${C.border}`}}>
-        <div style={{display:"flex",alignItems:"center",gap:8}}><BrandWord size={24}/></div>
+        <div className="o-logo" style={{display:"flex",alignItems:"center",gap:8}}><BrandWord size={24}/></div>
         <div style={{fontSize:11,color:C.sub,marginTop:2}}>Operations Dashboard</div>
       </div>
       <nav style={{flex:1,padding:"12px 8px"}}>
-        {visibleNav.map(item=><button key={item.id} onClick={()=>goNav(item.id)} style={{display:"flex",alignItems:"center",gap:10,width:"100%",padding:"9px 12px",borderRadius:8,marginBottom:2,background:nav===item.id?`linear-gradient(90deg, ${C.accent}26, transparent)`:"transparent",border:"1px solid transparent",boxShadow:nav===item.id?`inset 3px 0 0 ${C.accent}`:"none",color:nav===item.id?C.accent:C.sub,fontSize:13,fontWeight:nav===item.id?600:400,cursor:"pointer",textAlign:"left"}}><span style={{fontSize:14,opacity:0.8}}>{item.icon}</span>{item.label}</button>)}
+        {visibleNav.map(item=><button key={item.id} className={"o-nav"+(nav===item.id?" on":"")} onClick={()=>goNav(item.id)} style={{display:"flex",alignItems:"center",gap:10,width:"100%",padding:"9px 12px",borderRadius:8,marginBottom:2,background:nav===item.id?`linear-gradient(90deg, ${C.accent}26, transparent)`:"transparent",border:"1px solid transparent",boxShadow:nav===item.id?`inset 3px 0 0 ${C.accent}`:"none",color:nav===item.id?C.accent:C.sub,fontSize:13,fontWeight:nav===item.id?600:400,cursor:"pointer",textAlign:"left"}}><span className="o-nav-ic" style={{fontSize:14,opacity:0.8}}>{item.icon}</span>{item.label}</button>)}
       </nav>
       <div style={{padding:"12px 12px 20px",borderTop:`1px solid ${C.border}`}}>
         <div style={{fontSize:11,color:C.sub,marginBottom:8,overflow:"hidden",textOverflow:"ellipsis"}}>{user.email}</div>
@@ -22914,6 +23398,8 @@ export default function App() {
         <button onClick={toggleTheme} style={{width:"100%",background:"none",border:`1px solid ${C.border}`,borderRadius:6,color:C.sub,cursor:"pointer",fontSize:12,padding:"7px",marginBottom:8,display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
           {isDark?"☀ Light Mode":"🌙 Dark Mode"}
         </button>
+        <VfxToggle/>
+        <SfxToggle/>
         <button onClick={()=>{setPwForm({newPassword:"",confirm:""});setPwError("");setShowPwModal(true);}} style={{width:"100%",background:"none",border:`1px solid ${C.border}`,borderRadius:6,color:C.sub,cursor:"pointer",fontSize:12,padding:"7px",marginBottom:8}}>
           🔑 Change Password
         </button>
@@ -22928,9 +23414,11 @@ export default function App() {
       {FEATURES.askClaude&&<AskClaude/>}
       <div style={{flex:1,overflow:"auto"}}>
       <div style={{maxWidth:"100%",padding:"20px 28px"}}>
-        {loading&&<div style={{color:C.sub,marginBottom:16,fontSize:13}}>Loading…</div>}
+        {loading&&<div style={{marginBottom:16}}><Skeleton kpis={4} rows={6}/></div>}
         {!loading&&callsLoading&&<div style={{color:C.dim,marginBottom:16,fontSize:12}}>Loading call history in the background — call-based numbers fill in shortly…</div>}
+        <FunBanners banners={funToday.banners}/>
         <ErrorBoundary key={nav}>
+        <div className="o-page">
         {nav==="dashboard"&&<Dashboard data={data}/>}
         {nav==="sotu"&&<StateOfUnion data={data} user={user}/>}
         {nav==="alerts"&&<AlertsPage user={user} data={data} onViewCalls={(side,name)=>{
@@ -22994,6 +23482,7 @@ export default function App() {
             {mod==="hr"&&<HRPortal user={user} isAdmin={myRole==="admin"}/>}
           </div>;
         })()}
+        </div>
         </ErrorBoundary>
       </div>
       </div>
