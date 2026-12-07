@@ -31,8 +31,15 @@ function _xlColLetter(n){let s="";n++;while(n>0){const m=(n-1)%26;s=String.fromC
 function _xlEsc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 const _XLSX_STYLES=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00"/><numFmt numFmtId="165" formatCode="yyyy-mm-dd"/></numFmts><fonts count="6"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF888888"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFDC2626"/><name val="Calibri"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F1F35"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2E8C96"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3F4F6"/></patternFill></fill></fills><borders count="3"><border><left/><right/><top/><bottom/></border><border><left style="thin"><color rgb="FFDDDDDD"/></left><right style="thin"><color rgb="FFDDDDDD"/></right><top style="thin"><color rgb="FFDDDDDD"/></top><bottom style="thin"><color rgb="FFDDDDDD"/></bottom></border><border><left style="thin"><color rgb="FFDDDDDD"/></left><right style="thin"><color rgb="FFDDDDDD"/></right><top style="double"><color rgb="FF282828"/></top><bottom style="thin"><color rgb="FFDDDDDD"/></bottom></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="12"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="164" fontId="3" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="164" fontId="5" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="3" fillId="4" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="164" fontId="3" fillId="4" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 // Style indices for callers: TITLE=1 HEADER=2 CURRENCY=3 BOLD=4 CURRENCY_BOLD=5 SUBTLE=6 CURRENCY_RED=7 BORDERED=8
-const XS={TITLE:1,HEADER:2,CUR:3,BOLD:4,CURBOLD:5,SUBTLE:6,CURRED:7,CELL:8,TOTBOLD:9,TOTCUR:10};
-function _xlSheet(rows,merges,colWidths){
+const XS={TITLE:1,HEADER:2,CUR:3,BOLD:4,CURBOLD:5,SUBTLE:6,CURRED:7,CELL:8,TOTBOLD:9,TOTCUR:10,DATE:11};
+// date cell: ISO "YYYY-MM-DD" → Excel serial with a real date number format,
+// so exported dates sort and filter as dates, not text
+function xlDate(ds){
+  const m=String(ds||"").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(!m)return {v:String(ds||""),s:XS.CELL};
+  return {v:Math.round(Date.UTC(+m[1],+m[2]-1,+m[3])/86400000)+25569,t:"n",s:XS.DATE};
+}
+function _xlSheet(rows,merges,colWidths,opts){
   let body="";
   rows.forEach((row,ri)=>{
     let cells="";
@@ -7253,7 +7260,7 @@ function TVBooking({tvCampaigns,tvCampaignClients,tvCampaignNetworks,tvBookings,
           <Field label="Notes" span><Input value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/></Field>
         </div>
         <div style={{display:"flex",gap:10,justifyContent:"flex-end",marginTop:16}}>
-          <Btn outline color={C.sub} onClick={()=>{setShowModal(false);setEditing(null);setForm(empty);setLiDraft([]);}}>Cancel</Btn>
+          <Btn outline color={C.sub} onClick={()=>{setShowModal(false);setEditing(null);setForm(empty);}}>Cancel</Btn>
           <Btn onClick={save} disabled={saving||!form.name}>{saving?"Saving…":editing?"Save Changes":"Create Campaign"}</Btn>
         </div>
       </Modal>}
@@ -7317,7 +7324,7 @@ function TVBooking({tvCampaigns,tvCampaignClients,tvCampaignNetworks,tvBookings,
           <Field label="Notes" span><Input value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/></Field>
         </div>
         <div style={{display:"flex",gap:10,justifyContent:"flex-end",marginTop:16}}>
-          <Btn outline color={C.sub} onClick={()=>{setShowModal(false);setEditing(null);setForm(empty);setLiDraft([]);}}>Cancel</Btn>
+          <Btn outline color={C.sub} onClick={()=>{setShowModal(false);setEditing(null);setForm(empty);}}>Cancel</Btn>
           <Btn onClick={save} disabled={saving||!form.name}>{saving?"Saving…":editing?"Save Changes":"Add Network"}</Btn>
         </div>
       </Modal>}
@@ -11180,7 +11187,7 @@ function TVPerformanceView({tvBuyLines,tvCampaigns,callgridCalls,clientCampaigns
     </div>
   </div>;
 }
-function Analysis({arRows,apRows,actuals,callgridCalls,clientCampaigns,publisherCampaigns,campaignLinks,settings,globalFilters,clients,publishers,tvBookings,tvCampaigns,tvCreatives,networks}) {
+function Analysis({arRows,apRows,actuals,callgridCalls,clientCampaigns,publisherCampaigns,campaignLinks,settings,globalFilters,clients,publishers,tvBookings,tvCampaigns,tvCreatives,networks,tvBuyLines}) {
   // Analysis-specific date filters
   const [dateA1,setDateA1]=useState("");
   const [dateA2,setDateA2]=useState("");
@@ -16289,6 +16296,8 @@ function SalesPipelineV2({pros,acctNames,contracts,me,user}){
   const BASE_STAGES=[["new","New Prospect Opportunities",C.sub],["discovery","Discovery Call Scheduled",C.teal],["intake_requested","Intake Requested",C.amber],["intake_submitted","Intake Submitted",C.purple],["onboarding","Onboarding",C.accent],["live","Live",C.green]];
   const [hsStages,setHsStages]=useState(null); // [{id,label,key}]
   const [hsErr,setHsErr]=useState(null);
+  const [hsOwners,setHsOwners]=useState([]); // HubSpot users [{id,name,email}]
+  const [groupBy,setGroupBy]=usePersistentState("sp2_group","none"); // table view: none | company | vertical
   const VERTICALS=["Final Expense","Medicare","ACA","SSDI","Auto Insurance","Home Insurance","Home Services","Ping/Post Leads","Term Life","Other"];
   const [opps,setOpps]=useState(null);
   const [msaActs,setMsaActs]=useState([]);
@@ -16306,7 +16315,8 @@ function SalesPipelineV2({pros,acctNames,contracts,me,user}){
   const [sort,setSort]=usePersistentState("sp2_sort","created_desc");
   const [detail,setDetail]=useState(null); // opportunity id
   const [addOpen,setAddOpen]=useState(false);
-  const [add,setAdd]=useState({company_name:"",contact_name:"",contact_email:"",partner_type:"Buyer",vertical:"",offer_text:"",prospect_crm_id:null,account_crm_id:null});
+  const ADD0={company_name:"",contact_name:"",contact_email:"",partner_type:"Buyer",vertical:"",offer_text:"",prospect_crm_id:null,account_crm_id:null,owner:"",notes:"",exp_daily:"",exp_monthly:"",offers:[""]};
+  const [add,setAdd]=useState(ADD0);
   const [busy,setBusy]=useState(false);
   const [calc,setCalc]=useState({calls:"",rate:"",days:"5",weeks:"4"});
   const [actForm,setActForm]=useState({action:"",pending_on:"Counterparty",owner:""});
@@ -16331,7 +16341,7 @@ function SalesPipelineV2({pros,acctNames,contracts,me,user}){
     if(!r.ok||j.error||j.saved===false)throw new Error(j.error||`HTTP ${r.status}`);
     return j;
   }
-  useEffect(()=>{(async()=>{try{const j=await obWrite({meta:"deal_options"});if(Array.isArray(j.pipeline_stages)&&j.pipeline_stages.length)setHsStages(j.pipeline_stages);}catch(e){setHsErr(String(e?.message||e));}})();},[]);
+  useEffect(()=>{(async()=>{try{const j=await obWrite({meta:"deal_options"});if(Array.isArray(j.pipeline_stages)&&j.pipeline_stages.length)setHsStages(j.pipeline_stages);if(Array.isArray(j.owners))setHsOwners(j.owners);}catch(e){setHsErr(String(e?.message||e));}})();},[]);
   const PAL=[C.teal,C.amber,C.purple,C.accent,C.sub];
   const STAGES=React.useMemo(()=>{
     const base=hsStages?hsStages.filter(x=>x.key!=="closed_lost").map((x,i)=>[x.key,x.label,x.key==="live"?C.green:x.key==="new"?C.sub:x.key==="onboarding"?C.accent:PAL[i%PAL.length]]):BASE_STAGES;
@@ -16377,7 +16387,11 @@ function SalesPipelineV2({pros,acctNames,contracts,me,user}){
   const actsFor=o=>{const aid=acctIdOf(o);const nm=String(o.company_name||"").toLowerCase();
     return openActs.filter(a=>(aid&&a.account_crm_id===aid)||(a.prospect_crm_id&&a.prospect_crm_id===o.prospect_crm_id)||String(a.company_name||"").toLowerCase()===nm);};
   const msaFlag=o=>actsFor(o).some(a=>hoursOf(a)>=72);
-  const potential=o=>o.forecast?.monthly!=null?Number(o.forecast.monthly):null;
+  const potential=o=>o.forecast?.monthly!=null?Number(o.forecast.monthly):(o.hs_expected_monthly!=null?Number(o.hs_expected_monthly):null);
+  // 48h with no activity on an open card: the newest of HubSpot's Last
+  // Activity Date on the deal, a dashboard edit, or the card's creation
+  const lastTouch=o=>[o.hs_last_activity,o.updated_at,o.created_at].filter(Boolean).map(x=>new Date(x).getTime()).reduce((a2,x)=>Math.max(a2,x),0)||null;
+  const staleHrs=o=>{if(["live","closed_lost"].includes(effStage(o)))return null;const t=lastTouch(o);if(!t)return null;const h=Math.floor((Date.now()-t)/36e5);return h>=48?h:null;};
 
   async function patchOpp(o,changes,event){
     await sb("PATCH",`sales_opportunities?id=eq.${o.id}`,{...changes,updated_at:new Date().toISOString()});
@@ -16399,25 +16413,39 @@ function SalesPipelineV2({pros,acctNames,contracts,me,user}){
     }
     catch(e){alert(`Could not move: ${e?.message||e}`);}
   }
+  // Add Opportunity: one HubSpot deal per offer line (Prospecting, no Campaign
+  // Ref yet), all on the same company (created in HubSpot when it is new);
+  // owner, sales notes and the expected figures go on each deal. Publisher
+  // opportunities stay on the dashboard (only FourJ's is a publisher).
   async function createOpp(){
-    if(!add.company_name.trim()||!add.offer_text.trim()){alert("Company and offer details are required.");return;}
+    const offers=(add.offers||[]).map(x=>String(x||"").trim()).filter(Boolean);
+    if(!add.company_name.trim()||!offers.length){alert("Company and at least one offer are required.");return;}
     setBusy(true);
+    const made=[];
     try{
-      const id=crypto.randomUUID();
-      // a buyer opportunity is a HubSpot deal (Prospecting, no Campaign Ref
-      // yet); the company is created in HubSpot when it isn't there
-      let hs=null;
-      if(add.partner_type!=="Publisher"){
-        hs=await obWrite({record_type:"buyer_campaign",create:true,pipeline_only:true,account_crm_id:add.account_crm_id||add.prospect_crm_id||null,
-          changes:{name:`${add.company_name.trim()} – ${add.offer_text.trim()}`.slice(0,200),company_name:add.company_name.trim(),notes:add.offer_text.trim()}});
+      let coId=add.account_crm_id||add.prospect_crm_id||null;
+      for(const offer of offers){
+        const id=crypto.randomUUID();
+        let hs=null;
+        if(add.partner_type!=="Publisher"){
+          hs=await obWrite({record_type:"buyer_campaign",create:true,pipeline_only:true,account_crm_id:coId,
+            changes:{name:`${add.company_name.trim()} – ${offer}`.slice(0,200),company_name:add.company_name.trim(),owner:add.owner||"",
+              notes:[offer,add.notes.trim()].filter(Boolean).join("\n\n"),expected_daily_calls:add.exp_daily,expected_monthly_revenue:add.exp_monthly}});
+          coId=coId||hs.company_crm_id;
+        }
+        const linkAcct=add.account_crm_id||(hs&&!add.prospect_crm_id?hs.company_crm_id:null);
+        await sb("POST","sales_opportunities",{id,company_name:add.company_name.trim(),prospect_crm_id:add.prospect_crm_id,account_crm_id:linkAcct,
+          partner_type:add.partner_type,vertical:add.vertical||null,offer_text:offer,contact_name:add.contact_name||null,contact_email:add.contact_email||null,
+          sales_owner:(hs&&hs.owner_name)||add.owner||me||null,stage:hs?hs.stage_key:"new",hs_stage:hs?hs.stage_label:null,hubspot_deal_id:hs?hs.crm_id:null,
+          hs_expected_daily:add.exp_daily===""?null:Number(add.exp_daily),hs_expected_monthly:add.exp_monthly===""?null:Number(add.exp_monthly),
+          source:hs?"hubspot_sync":"manual",created_by:me});
+        // history never fails a saved opportunity
+        try{await sb("POST","sales_opp_events",{opp_id:id,actor:me,event:"created",new_value:hs?hs.stage_key:"new",note:add.notes.trim()?`sales notes: ${add.notes.trim()}`.slice(0,500):null});}catch(_e){}
+        made.push(offer);
       }
-      await sb("POST","sales_opportunities",{id,company_name:add.company_name.trim(),prospect_crm_id:add.prospect_crm_id,account_crm_id:add.account_crm_id||(hs&&!add.prospect_crm_id?hs.company_crm_id:null),
-        partner_type:add.partner_type,vertical:add.vertical||null,offer_text:add.offer_text.trim(),contact_name:add.contact_name||null,contact_email:add.contact_email||null,
-        sales_owner:me||null,stage:hs?hs.stage_key:"new",hs_stage:hs?hs.stage_label:null,hubspot_deal_id:hs?hs.crm_id:null,source:hs?"hubspot_sync":"manual",created_by:me});
-      await sb("POST","sales_opp_events",{opp_id:id,actor:me,event:"created",new_value:"new"});
-      setAddOpen(false);setAdd({company_name:"",contact_name:"",contact_email:"",partner_type:"Buyer",vertical:"",offer_text:"",prospect_crm_id:null,account_crm_id:null});
+      setAddOpen(false);setAdd(ADD0);
       await load();
-    }catch(e){alert(`Could not create: ${e?.message||e}`);}
+    }catch(e){alert(`Could not create${made.length?` all offers (${made.length} of ${offers.length} saved: ${made.join(", ")})`:""}: ${e?.message||e}`);if(made.length)await load();}
     setBusy(false);
   }
   async function softDelete(o){
@@ -16608,6 +16636,7 @@ function SalesPipelineV2({pros,acctNames,contracts,me,user}){
       </select>
       <label style={{display:"flex",gap:5,alignItems:"center",fontSize:11,color:C.sub,cursor:"pointer"}}><input type="checkbox" checked={showLost} onChange={e=>setShowLost(e.target.checked)}/>Closed Lost</label>
       <div style={{marginLeft:"auto",display:"flex",gap:6}}>
+        {mode!=="board"&&<select value={groupBy} onChange={e=>setGroupBy(e.target.value)} style={selS} title="Group the table: By Company or By Vertical"><option value="none">By Offer</option><option value="company">By Company</option><option value="vertical">By Vertical</option></select>}
         <button onClick={()=>setMode(mode==="board"?"table":"board")} style={{background:"none",border:`1px solid ${C.border}`,borderRadius:6,color:C.sub,padding:"6px 12px",fontSize:11,cursor:"pointer"}}>{mode==="board"?"Table view":"Board view"}</button>
         <button onClick={exportCsv} style={{background:"none",border:`1px solid ${C.border}`,borderRadius:6,color:C.sub,padding:"6px 12px",fontSize:11,cursor:"pointer"}}>⬇ Excel report</button>
         <button onClick={saveView} style={{background:"none",border:`1px solid ${C.border}`,borderRadius:6,color:C.sub,padding:"6px 12px",fontSize:11,cursor:"pointer"}}>Save view</button>
@@ -16672,6 +16701,7 @@ function SalesPipelineV2({pros,acctNames,contracts,me,user}){
           {id==="onboarding"&&acctIdOf(o)&&<div style={{fontSize:10.5,color:C.green,marginTop:2}}>→ {acctById.get(acctIdOf(o))||"account linked"}</div>}
           {p&&id!=="onboarding"&&p.intake_status&&p.intake_status!=="Not Requested"&&<div style={{fontSize:10,color:C.sub,marginTop:2}}>Company intake: {p.intake_status}</div>}
           {o.next_follow_up&&<div style={{fontSize:10.5,color:o.next_follow_up<=new Date().toISOString().slice(0,10)?C.red:C.amber,marginTop:2}}>Follow up {fmtDay(o.next_follow_up)}</div>}
+          {staleHrs(o)!=null&&<div style={{marginTop:3}} title="No activity for 48 hours or more: no HubSpot activity logged on the deal and no edit here">{chipS(`⚠ NO ACTIVITY ${staleHrs(o)>=96?Math.floor(staleHrs(o)/24)+"D":staleHrs(o)+"H"}`,C.amber)}</div>}
         </div>;})}
       </div>)}
     </div>
@@ -16680,7 +16710,12 @@ function SalesPipelineV2({pros,acctNames,contracts,me,user}){
         <thead><tr>{["Company","Offer","Type","Vertical","Owner","Contact","Stage","Potential/mo","Follow-up","Created","MSA",""].map(h=><th key={h} style={{padding:"6px 8px",borderBottom:`2px solid ${C.border}`,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.05em",color:C.sub,textAlign:"left",whiteSpace:"nowrap"}}>{h}</th>)}</tr></thead>
         <tbody>
         {[...sorted,...(showLost?[]:[])].length===0&&<tr><td style={{padding:10,color:C.dim,fontSize:12}} colSpan={12}>Nothing matches.</td></tr>}
-        {sorted.map(o=>{const st=effStage(o);return <tr key={o.id} style={{cursor:"pointer"}} onClick={()=>setDetail(o.id)}>
+        {(groupBy==="none"?sorted:(()=>{const gk=o=>groupBy==="company"?(o.company_name||"(no company)"):(o.vertical||"(no vertical)");
+          const groups=new Map();for(const o of sorted){const k=gk(o);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(o);}
+          return [...groups.entries()].sort((a2,b2)=>a2[0].localeCompare(b2[0])).flatMap(([k,rows])=>[{__group:k,rows},...rows]);})()).map(o=>{
+          if(o.__group!=null){const pot=o.rows.reduce((a2,x)=>a2+(potential(x)||0),0);return <tr key={"g:"+o.__group}><td colSpan={12} style={{padding:"9px 8px 5px",borderBottom:`1px solid ${C.border}`,fontSize:11.5,fontWeight:800,color:C.accent,background:"rgba(255,255,255,0.02)"}}>
+            {o.__group} <span style={{fontWeight:400,color:C.sub,fontSize:10.5}}>· {o.rows.length} offer{o.rows.length===1?"":"s"}{pot?` · potential ${fmt$(pot)}/mo`:""} · {[...new Set(o.rows.map(x=>STAGE_LABEL[effStage(x)]))].join(", ")}</span></td></tr>;}
+          const st=effStage(o);return <tr key={o.id} style={{cursor:"pointer"}} onClick={()=>setDetail(o.id)}>
           <td style={{padding:"7px 8px",borderBottom:`1px solid ${C.border}`,fontSize:12,fontWeight:700}}>{o.company_name}</td>
           <td style={{padding:"7px 8px",borderBottom:`1px solid ${C.border}`,fontSize:11.5,maxWidth:260}}>{String(o.offer_text||"").slice(0,90)}</td>
           <td style={{padding:"7px 8px",borderBottom:`1px solid ${C.border}`}}>{o.partner_type?chipS(o.partner_type,o.partner_type==="Buyer"?C.teal:C.purple):"—"}</td>
@@ -16702,7 +16737,7 @@ function SalesPipelineV2({pros,acctNames,contracts,me,user}){
     {addOpen&&<div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:3000,display:"flex",alignItems:"center",justifyContent:"center"}} onClick={()=>setAddOpen(false)}>
       <div style={{...card,width:460,maxWidth:"94vw",maxHeight:"88vh",overflowY:"auto"}} onClick={e=>e.stopPropagation()}>
         <div style={{fontSize:15,fontWeight:700,marginBottom:4}}>Add Opportunity</div>
-        <div style={{fontSize:10.5,color:C.dim,marginBottom:12}}>Six quick inputs. Picking an existing company links it — no duplicate prospects or accounts are created, and nothing is written to HubSpot from this form.</div>
+        <div style={{fontSize:10.5,color:C.dim,marginBottom:12}}>Each offer line becomes its own HubSpot deal in Buyer Acquisition (Prospecting), on the same company. Picking an existing company links it; a new name creates the company in HubSpot. Publisher opportunities stay on the dashboard.</div>
         {editRow("Company",<div style={{flex:1,position:"relative"}}>
           <input value={add.company_name} onChange={e=>setAdd(f=>({...f,company_name:e.target.value,prospect_crm_id:null,account_crm_id:null}))} placeholder="Search or type a company…" style={{...selS,width:"100%",boxSizing:"border-box"}}/>
           {sug.length>0&&!add.prospect_crm_id&&!add.account_crm_id&&<div style={{position:"absolute",top:"100%",left:0,right:0,background:C.card||C.bg,border:`1px solid ${C.border}`,borderRadius:6,zIndex:10}}>
@@ -16715,9 +16750,20 @@ function SalesPipelineV2({pros,acctNames,contracts,me,user}){
         {editRow("Contact email",<input value={add.contact_email} onChange={e=>setAdd(f=>({...f,contact_email:e.target.value}))} style={inS}/>)}
         {editRow("Partner type",<select value={add.partner_type} onChange={e=>setAdd(f=>({...f,partner_type:e.target.value}))} style={inS}><option>Buyer</option><option>Publisher</option></select>)}
         {editRow("Vertical",<select value={add.vertical} onChange={e=>setAdd(f=>({...f,vertical:e.target.value}))} style={inS}><option value="">—</option>{VERTICALS.map(v=><option key={v}>{v}</option>)}</select>)}
+        {add.partner_type!=="Publisher"&&editRow("Sales owner",<select value={add.owner} onChange={e=>setAdd(f=>({...f,owner:e.target.value}))} style={inS} title="Deal owner in HubSpot"><option value="">Me (default)</option>{hsOwners.map(u=><option key={u.id} value={u.name}>{u.name}</option>)}</select>)}
+        {editRow("Calls / day",<input value={add.exp_daily} onChange={e=>setAdd(f=>({...f,exp_daily:e.target.value.replace(/[^0-9.]/g,"")}))} placeholder="expected" style={inS}/>)}
+        {editRow("Revenue / mo",<input value={add.exp_monthly} onChange={e=>setAdd(f=>({...f,exp_monthly:e.target.value.replace(/[^0-9.]/g,"")}))} placeholder="expected, $" style={inS}/>)}
         <div style={{marginBottom:10}}>
-          <div style={{fontSize:10.5,color:C.sub,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.04em",marginBottom:4}}>Offer details / expected call volume</div>
-          <textarea value={add.offer_text} onChange={e=>setAdd(f=>({...f,offer_text:e.target.value}))} rows={3} placeholder={'e.g. "FE CTV $50/30s, around 100 calls/day"'} style={{...selS,width:"100%",boxSizing:"border-box",resize:"vertical"}}/>
+          <div style={{fontSize:10.5,color:C.sub,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.04em",marginBottom:4}}>Offers (one deal each)</div>
+          {(add.offers||[""]).map((ofr,i)=><div key={i} style={{display:"flex",gap:6,marginBottom:6}}>
+            <input value={ofr} onChange={e=>{const v=e.target.value;setAdd(f=>({...f,offers:f.offers.map((x,j)=>j===i?v:x)}));}} placeholder={'e.g. "FE CTV $50/30s, around 100 calls/day"'} style={{...selS,flex:1,boxSizing:"border-box"}}/>
+            {(add.offers||[]).length>1&&<button onClick={()=>setAdd(f=>({...f,offers:f.offers.filter((_,j)=>j!==i)}))} title="Remove this offer" style={{background:"none",border:`1px solid ${C.border}`,borderRadius:6,color:C.red,cursor:"pointer",padding:"0 9px"}}>✕</button>}
+          </div>)}
+          <button onClick={()=>setAdd(f=>({...f,offers:[...(f.offers||[]),""]}))} style={{background:"none",border:`1px dashed ${C.border}`,borderRadius:6,color:C.teal,cursor:"pointer",fontSize:11,padding:"4px 10px"}}>+ Another offer</button>
+        </div>
+        <div style={{marginBottom:10}}>
+          <div style={{fontSize:10.5,color:C.sub,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.04em",marginBottom:4}}>Sales notes</div>
+          <textarea value={add.notes} onChange={e=>setAdd(f=>({...f,notes:e.target.value}))} rows={3} placeholder="Context, who you spoke to, next steps (saved to each deal's description)" style={{...selS,width:"100%",boxSizing:"border-box",resize:"vertical"}}/>
         </div>
         <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
           <button onClick={()=>setAddOpen(false)} style={{background:"none",border:`1px solid ${C.border}`,borderRadius:6,color:C.sub,padding:"7px 14px",fontSize:12,cursor:"pointer"}}>Cancel</button>
@@ -16743,7 +16789,8 @@ function SalesPipelineV2({pros,acctNames,contracts,me,user}){
             {editRow("Offer",<textarea value={detailOpp.offer_text||""} onChange={e=>setOpps(rows=>rows.map(x=>x.id===detailOpp.id?{...x,offer_text:e.target.value}:x))} onBlur={e=>patchOpp(detailOpp,{offer_text:e.target.value},{event:"edit",note:"offer_text"})} rows={2} style={{...inS,resize:"vertical"}}/>)}
             {editRow("Contact",<input value={detailOpp.contact_name||""} onChange={e=>setOpps(rows=>rows.map(x=>x.id===detailOpp.id?{...x,contact_name:e.target.value}:x))} onBlur={e=>patchOpp(detailOpp,{contact_name:e.target.value||null})} style={inS}/>)}
             {editRow("Email",<input value={detailOpp.contact_email||""} onChange={e=>setOpps(rows=>rows.map(x=>x.id===detailOpp.id?{...x,contact_email:e.target.value}:x))} onBlur={e=>patchOpp(detailOpp,{contact_email:e.target.value||null})} style={inS}/>)}
-            {editRow("Sales owner",<input value={detailOpp.sales_owner||""} onChange={e=>setOpps(rows=>rows.map(x=>x.id===detailOpp.id?{...x,sales_owner:e.target.value}:x))} onBlur={e=>patchOpp(detailOpp,{sales_owner:e.target.value||null})} style={inS}/>)}
+            {detailOpp.hubspot_deal_id&&hsOwners.length?editRow("Sales owner",<select value={detailOpp.sales_owner||""} onChange={async e=>{const v=e.target.value;try{await obWrite({record_type:"buyer_campaign",crm_id:detailOpp.hubspot_deal_id,changes:{owner:v}});await patchOpp(detailOpp,{sales_owner:v||null},{event:"owner_change",old_value:detailOpp.sales_owner||null,new_value:v||null,note:"deal owner saved to HubSpot"});}catch(err){alert(`Could not change the owner: ${err?.message||err}`);}}} style={inS} title="The deal owner in HubSpot"><option value="">— unassigned —</option>{hsOwners.map(u=><option key={u.id} value={u.name}>{u.name}</option>)}{detailOpp.sales_owner&&!hsOwners.some(u=>u.name===detailOpp.sales_owner)&&<option value={detailOpp.sales_owner}>{detailOpp.sales_owner}</option>}</select>)
+              :editRow("Sales owner",<input value={detailOpp.sales_owner||""} onChange={e=>setOpps(rows=>rows.map(x=>x.id===detailOpp.id?{...x,sales_owner:e.target.value}:x))} onBlur={e=>patchOpp(detailOpp,{sales_owner:e.target.value||null})} style={inS}/>)}
             {editRow("Vertical",<select value={detailOpp.vertical||""} onChange={e=>patchOpp(detailOpp,{vertical:e.target.value||null})} style={inS}><option value="">—</option>{VERTICALS.map(v=><option key={v}>{v}</option>)}</select>)}
             {editRow("Discovery",<input type="datetime-local" value={detailOpp.discovery_at?String(detailOpp.discovery_at).slice(0,16):""} onChange={e=>patchOpp(detailOpp,{discovery_at:e.target.value?new Date(e.target.value).toISOString():null})} style={inS}/>)}
             {editRow("Follow-up",<input type="date" value={detailOpp.next_follow_up||""} onChange={e=>patchOpp(detailOpp,{next_follow_up:e.target.value||null})} style={inS}/>)}
@@ -16994,8 +17041,8 @@ function CRM({clients,publishers,clientCampaigns,publisherCampaigns,currentUser}
   if(tab==="offers"){
     const rows=obCamps.filter(c=>{
       if(ocSide!=="All"&&c.side!==ocSide.toLowerCase())return false;
-      if(ocOffer!=="All"&&(c.offer_status||"—")!==ocOffer)return false;
-      if(ocCamp!=="All"&&(c.campaign_status||"—")!==ocCamp)return false;
+      if(ocOffer!=="All"&&(c.side!=="buyer"||(c.offer_status||"—")!==ocOffer))return false;
+      if(ocCamp!=="All"&&(c.side!=="publisher"||(c.campaign_status||"—")!==ocCamp))return false;
       if(ocOwner!=="All"&&(c.follow_up_owner||c.owner_name||"—")!==ocOwner)return false;
       const q=ocQ.trim().toLowerCase();
       if(q&&![c.account_name,c.name,c.callgrid_campaign,c.endpoint_name,c.vertical].some(v=>String(v||"").toLowerCase().includes(q)))return false;
@@ -17008,8 +17055,8 @@ function CRM({clients,publishers,clientCampaigns,publisherCampaigns,currentUser}
       <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",marginBottom:10}}>
         <div style={{width:220}}><Input placeholder="Search account / campaign…" value={ocQ} onChange={e=>setOcQ(e.target.value)}/></div>
         <select value={ocSide} onChange={e=>setOcSide(e.target.value)} style={selS}><option>All</option><option>Buyer</option><option>Publisher</option></select>
-        <select value={ocOffer} onChange={e=>setOcOffer(e.target.value)} style={selS}><option>All</option>{distinctOf(obCamps,"offer_status").map(v=><option key={v}>{v}</option>)}</select>
-        <select value={ocCamp} onChange={e=>setOcCamp(e.target.value)} style={selS}><option>All</option>{distinctOf(obCamps,"campaign_status").map(v=><option key={v}>{v}</option>)}</select>
+        <select value={ocOffer} onChange={e=>setOcOffer(e.target.value)} style={selS}><option value="All">Offer status (buyer): All</option>{distinctOf(obCamps.filter(c=>c.side==="buyer"),"offer_status").map(v=><option key={v}>{v}</option>)}</select>
+        <select value={ocCamp} onChange={e=>setOcCamp(e.target.value)} style={selS}><option value="All">Campaign status (publisher): All</option>{distinctOf(obCamps.filter(c=>c.side==="publisher"),"campaign_status").map(v=><option key={v}>{v}</option>)}</select>
         <select value={ocOwner} onChange={e=>setOcOwner(e.target.value)} style={selS}><option>All</option>{[...new Set(obCamps.map(c=>c.follow_up_owner||c.owner_name).filter(Boolean))].sort().map(v=><option key={v}>{v}</option>)}</select>
       </div>
       <div style={{display:"flex",gap:12,marginBottom:14,flexWrap:"wrap"}}>
@@ -17021,24 +17068,23 @@ function CRM({clients,publishers,clientCampaigns,publisherCampaigns,currentUser}
       </div>
       <div style={{...card,overflowX:"auto"}}>
         <table style={{borderCollapse:"collapse",width:"100%",minWidth:1100}}>
-          <thead><tr><th style={thS}></th><th style={thS}>Account</th><th style={thS}>Offer / campaign</th><th style={thS}>Side</th><th style={thS}>Offer status</th><th style={thS}>Campaign status</th><th style={thS}>IO</th><th style={thS}>Rate</th><th style={thS} title="Nyala Margin (per call) from the HubSpot deal; FourJ's cost per call underneath">Margin</th><th style={thS}>Terms</th><th style={thS}>Owner</th></tr></thead>
+          <thead><tr><th style={thS}></th><th style={thS}>Account</th><th style={thS}>Offer / campaign</th><th style={thS}>Side</th><th style={thS}>Status</th><th style={thS}>IO</th><th style={thS}>Rate</th><th style={thS} title="Nyala Margin (per call) from the HubSpot deal; FourJ's cost per call underneath">Margin</th><th style={thS}>Terms</th><th style={thS}>Owner</th></tr></thead>
           <tbody>
-          {shown.length===0&&<tr><td style={{...tdS,color:C.dim}} colSpan={11}>Nothing matches.</td></tr>}
+          {shown.length===0&&<tr><td style={{...tdS,color:C.dim}} colSpan={10}>Nothing matches.</td></tr>}
           {shown.map(c=>{const id=c.crm_id;const rateBad=c.io_rate!=null&&c.rate!=null&&Number(c.io_rate)!==Number(c.rate);return <React.Fragment key={id}>
           <tr>
             <td style={tdS}><button onClick={()=>setOcOpen(ocOpen===id?null:id)} style={{background:"none",border:"none",color:C.accent,cursor:"pointer",fontSize:11}}>{ocOpen===id?"▾":"▸"}</button></td>
             <td style={{...tdS,fontWeight:700}}>{c.account_name||"—"}</td>
             <td style={tdS}>{c.name}<div style={{fontSize:10,color:C.dim}}>{c.callgrid_campaign||""}</div></td>
             <td style={tdS}>{c.side==="buyer"?<span style={{color:C.teal,fontSize:11,fontWeight:700}}>Buyer</span>:<span style={{color:C.purple,fontSize:11,fontWeight:700}}>Publisher</span>}</td>
-            <td style={tdS}>{obChip(c.offer_status)}</td>
-            <td style={tdS}>{obChip(c.campaign_status)}</td>
+            <td style={tdS} title={c.side==="buyer"?"Offer Status (buyer offers)":"Campaign Status (publisher campaigns)"}>{obChip(c.side==="buyer"?c.offer_status:c.campaign_status)}</td>
             <td style={tdS}>{obChip(c.io_status)}{c.io_date_signed&&<span style={{fontSize:11,color:C.sub}}> {fmtDay(c.io_date_signed)}</span>}{c.io_workdrive_link&&<a href={c.io_workdrive_link} target="_blank" rel="noreferrer" style={{color:C.accent,fontSize:11,marginLeft:4}}>📄</a>}</td>
             <td style={{...tdS,...mono,color:rateBad?C.amber:C.text}}>{c.rate!=null?`$${c.rate}`:c.io_rate!=null?`$${c.io_rate} (IO)`:"—"}{rateBad?" ⚠":""}</td>
             <td style={{...tdS,...mono}} title={c.cost_per_call!=null?`FourJ's cost $${Number(c.cost_per_call).toFixed(2)}/call`:"No FourJ's cost on the deal"}>{c.margin_per_call!=null?<span style={{color:Number(c.margin_per_call)<0?C.red:C.green,fontWeight:600}}>${Number(c.margin_per_call).toFixed(2)}</span>:<span style={{color:C.dim}}>—</span>}{c.cost_per_call!=null&&<div style={{fontSize:10,color:C.dim}}>cost ${Number(c.cost_per_call).toFixed(2)}</div>}</td>
             <td style={{...tdS,fontSize:11,color:C.sub}}>{c.payment_terms||c.synced_payment_terms||c.io_payment_terms||"—"}</td>
             <td style={{...tdS,fontSize:11}}>{c.follow_up_owner||c.owner_name||"—"}</td>
           </tr>
-          {ocOpen===id&&<tr><td style={{padding:"10px 16px 14px 34px",borderBottom:`1px solid ${C.border}`,background:"rgba(255,255,255,0.02)"}} colSpan={11}>
+          {ocOpen===id&&<tr><td style={{padding:"10px 16px 14px 34px",borderBottom:`1px solid ${C.border}`,background:"rgba(255,255,255,0.02)"}} colSpan={10}>
             <IoCompareGrid c={c}/>
             <div style={{display:"flex",gap:16,flexWrap:"wrap",marginTop:10,fontSize:11,color:C.sub}}>
               {c.side==="buyer"&&c.buyer_cpa_goal&&<span style={{color:C.teal,fontWeight:700}}>CPA Goal: {c.buyer_cpa_goal}</span>}
@@ -17046,7 +17092,7 @@ function CRM({clients,publishers,clientCampaigns,publisherCampaigns,currentUser}
               {c.lead_type&&<span>Lead type: {c.lead_type}</span>}
               {c.traffic_type&&<span>Traffic: {c.traffic_type}</span>}
               {c.endpoint_name&&<span>{c.side==="buyer"?"Destination":"Source"}: {c.endpoint_name}</span>}
-              {c.io_states&&<span>IO states: {String(c.io_states).slice(0,120)}</span>}
+              <ObStatesLine c={c}/>
               {c.next_action&&<span>Next action: {c.next_action}</span>}
               {c.follow_up_date&&<span style={{color:C.amber}}>Follow up {fmtDay(c.follow_up_date)}</span>}
             </div>
@@ -21840,6 +21886,38 @@ function AlertsPage({user,data,onViewCalls}){
   const [prefBusy,setPrefBusy]=useState(false);
   const pcDrive=useRef(null);
   const myEmail=(user?.email||"").toLowerCase();
+  // ── flag progress + resolution tracking (Nov 17): one review per flag,
+  // covering engine alerts ('alert:<id>') and Profit Coach cards
+  // ('pc:<normalized title>'), with an append-only log kept for the record ──
+  const [flagRevs,setFlagRevs]=useState(new Map());
+  const [flagLogs,setFlagLogs]=useState({});
+  const [archiveOpen,setArchiveOpen]=useState(false);
+  const [archOpenKey,setArchOpenKey]=useState(null);
+  const loadFlagRevs=React.useCallback(async()=>{
+    try{const r=await sbAll("flag_reviews?select=*");setFlagRevs(new Map((r||[]).map(x=>[x.flag_key,x])));}
+    catch(_e){/* pre-migration */}
+  },[]);
+  useEffect(()=>{loadFlagRevs();},[loadFlagRevs]);
+  async function loadFlagLog(key){
+    try{const rows=await sb("GET",`flag_review_log?flag_key=eq.${encodeURIComponent(key)}&select=*&order=at.desc&limit=50`);
+      setFlagLogs(l=>({...l,[key]:rows||[]}));}catch(_e){setFlagLogs(l=>({...l,[key]:[]}));}
+  }
+  async function saveFlagRev(key,meta,patch,logNote){
+    const now=new Date().toISOString();
+    const ex=flagRevs.get(key);
+    const row={status:patch.status!==undefined?patch.status:(ex?.status||"In Progress"),
+      resolution:patch.resolution!==undefined?(patch.resolution||null):(ex?.resolution??null),
+      updated_by:myEmail||null,updated_at:now};
+    try{
+      if(ex)await sb("PATCH",`flag_reviews?flag_key=eq.${encodeURIComponent(key)}`,row);
+      else await sb("POST","flag_reviews",{flag_key:key,...meta,...row,created_by:myEmail||null,created_at:now});
+      await sb("POST","flag_review_log",{flag_key:key,status:row.status,note:logNote||null,actor:myEmail||null});
+      setFlagRevs(m=>{const n=new Map(m);n.set(key,{...(ex||{flag_key:key,...meta}),...row});return n;});
+      setFlagLogs(l=>({...l,[key]:[{id:`local${Date.now()}`,flag_key:key,status:row.status,note:logNote||null,actor:myEmail,at:now},...(l[key]||[])]}));
+    }catch(e){alert(`Could not save: ${e?.message||e}\n\nIf this persists, the flag_reviews migration has not run yet.`);}
+  }
+  const pcKey=it=>"pc:"+String(it.title||"").trim().toLowerCase().replace(/\s+/g," ").slice(0,180);
+  const frColor=s=>s==="Resolved"?C.green:s==="Dismissed"?C.dim:C.amber;
 
   // the coach reports its lists after every render (60s fast reports), and
   // posts up the card title when someone clicks a recommendation
@@ -21959,7 +22037,38 @@ function AlertsPage({user,data,onViewCalls}){
       if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
     }
   };
-  const refreshAll=()=>{if(pcDrive.current)pcDrive.current({refresh:true});loadExtra();};
+  const refreshAll=()=>{if(pcDrive.current)pcDrive.current({refresh:true});loadExtra();loadFlagRevs();};
+  function exportAlerts(){
+    const items=[...now.map(it=>({...it,bucket:"Right now"})),...week.map(it=>({...it,bucket:"This week"}))];
+    pageExport(`Alerts_Profit_Coach_${new Date().toISOString().slice(0,10)}`,"Alerts & Profit Coach",
+      [
+        ["Red flags right now",flags],
+        ...tiles.map(t=>["  "+t.label,t.n]),
+        ["Tracked flag reviews (all time)",flagRevs.size],
+      ],
+      ["Tile counts show what the coach and the alert engine currently detect. The Flag Archive tab carries every resolution with who recorded it and when.",
+       items.length?"":"Coach items were still loading when exported — reopen the page and export again for the coach lists."],
+      [
+        {name:"Coach Items",cols:[
+          {label:"Bucket",key:"bucket"},{label:"Category",key:"cat"},{label:"Item",key:"title"},{label:"Who",key:"who"},
+          {label:"Risk flag",get:it=>it.risk?"FLAG":""},{label:"Severity",key:"sev"},
+          {label:"Review status",get:it=>flagRevs.get(pcKey(it))?.status||""},
+          {label:"Resolution",get:it=>flagRevs.get(pcKey(it))?.resolution||""},
+        ],rows:items},
+        {name:"Open Engine Alerts",cols:[
+          {label:"Metric",key:"metric"},{label:"Severity",key:"severity"},{label:"Subject",key:"subject"},{label:"Message",key:"message"},
+          {label:"Fired (ET)",get:a2=>a2.fired_at?fmtT(a2.fired_at):""},
+          {label:"Review status",get:a2=>flagRevs.get("alert:"+a2.id)?.status||""},
+          {label:"Resolution",get:a2=>flagRevs.get("alert:"+a2.id)?.resolution||""},
+        ],rows:extra},
+        {name:"Flag Archive",cols:[
+          {label:"Updated",get:rv=>String(rv.updated_at||"").slice(0,16).replace("T"," ")},
+          {label:"Source",get:rv=>rv.kind==="engine"?"Alert engine":"Profit Coach"},
+          {label:"Flag",key:"title"},{label:"Who / category",get:rv=>rv.who||rv.category||""},
+          {label:"Status",key:"status"},{label:"Resolution",key:"resolution"},{label:"By",key:"updated_by"},
+        ],rows:[...flagRevs.values()].sort((a2,b2)=>String(b2.updated_at||"").localeCompare(String(a2.updated_at||"")))},
+      ].filter(sh=>sh.rows.length));
+  }
   const openCalls=flag=>{
     try{localStorage.setItem("ci_jump",JSON.stringify({flag:flag||null,t:Date.now()}));}catch(e){}
     setCallsKey(k=>k+1);setShowCalls(true);
@@ -21974,7 +22083,15 @@ function AlertsPage({user,data,onViewCalls}){
       </div>
       <div style={{fontSize:12.5,color:C.text,lineHeight:1.55,marginBottom:6}}>{a.message}</div>
       {pb&&<div style={{fontSize:12.5,color:C.text,lineHeight:1.55,marginBottom:8}}><span style={{color:C.accent,fontWeight:700}}>Fix now: </span>{pb.steps.slice(0,2).join(" Then: ")}</div>}
-      <Btn outline color={C.green} onClick={()=>ackExtra(a.id)} style={{padding:"3px 11px",fontSize:11.5}}>✓ Ack — handled</Btn>
+      {(()=>{const key="alert:"+a.id;const rv=flagRevs.get(key);
+        const meta={kind:"engine",title:(a.subject||a.metric||"").slice(0,200),category:a.metric,who:null};
+        return <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
+          {rv&&<span style={chipS(frColor(rv.status))} title={rv.resolution||""}>{String(rv.status).toUpperCase()}{rv.updated_by?` · ${rv.updated_by}`:""}</span>}
+          {!rv&&<Btn outline color={C.amber} onClick={()=>saveFlagRev(key,meta,{status:"In Progress"},"started handling")} style={{padding:"3px 11px",fontSize:11.5}}>▶ Start handling</Btn>}
+          {rv&&rv.status==="In Progress"&&<Btn outline color={C.sub} onClick={()=>{const n2=prompt("Progress update (kept in the log):");if(n2)saveFlagRev(key,meta,{},n2);}} style={{padding:"3px 11px",fontSize:11.5}}>+ Update</Btn>}
+          <Btn outline color={C.green} onClick={()=>{const n2=prompt("What was the resolution? (kept for the record)");if(n2==null)return;saveFlagRev(key,meta,{status:"Resolved",resolution:n2||null},"resolved");ackExtra(a.id);}} style={{padding:"3px 11px",fontSize:11.5}}>✓ Resolved…</Btn>
+          <Btn outline color={C.dim} onClick={()=>{const n2=prompt("Why dismiss? (kept for the record)");if(n2==null)return;saveFlagRev(key,meta,{status:"Dismissed",resolution:n2||null},"dismissed");ackExtra(a.id);}} style={{padding:"3px 11px",fontSize:11.5}}>✕ Dismiss…</Btn>
+        </div>;})()}
     </div>;
   };
 
@@ -21983,6 +22100,8 @@ function AlertsPage({user,data,onViewCalls}){
     <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:2}}>
       <h2 style={{fontSize:20,fontWeight:700,margin:0,color:C.text}}>Alerts & Profit Coach</h2>
       <div style={{display:"flex",gap:8,marginLeft:"auto",alignItems:"center"}}>
+        <Btn outline color={C.sub} onClick={exportAlerts} style={{padding:"5px 12px",fontSize:12}}>⬇ Excel</Btn>
+        <Btn outline color={archiveOpen?C.accent:C.sub} onClick={()=>setArchiveOpen(!archiveOpen)} style={{padding:"5px 12px",fontSize:12}}>🗂 Flag archive{flagRevs.size?` (${flagRevs.size})`:""}</Btn>
         <Btn outline color={C.sub} onClick={refreshAll} style={{padding:"5px 12px",fontSize:12}}>↻ Refresh</Btn>
         <Btn outline color={showSettings?C.accent:C.sub} onClick={()=>{const nv=!showSettings;setShowSettings(nv);if(nv&&myPref===undefined)loadMyPref();}} style={{padding:"5px 12px",fontSize:12}}>⚙ My email alerts</Btn>
       </div>
@@ -22007,6 +22126,33 @@ function AlertsPage({user,data,onViewCalls}){
       </div>}
       {myPref&&<div style={{fontSize:11,color:C.dim,marginTop:8}}>These control which alert emails go to you. The page itself always shows everything.</div>}
     </div>}
+
+    {archiveOpen&&(()=>{
+      const rows=[...flagRevs.values()].sort((a2,b2)=>String(b2.updated_at||"").localeCompare(String(a2.updated_at||"")));
+      return <div style={{...card,marginBottom:16,overflowX:"auto"}}>
+        <div style={{fontSize:12,fontWeight:800,color:C.text,marginBottom:2}}>Flag archive — every tracked flag, its resolution and full history</div>
+        <div style={{fontSize:10.5,color:C.dim,marginBottom:8}}>Kept permanently, including flags the coach no longer detects and alerts already acknowledged. Click a row for its progress log.</div>
+        {rows.length===0&&<div style={{fontSize:12,color:C.dim}}>Nothing tracked yet. Use ▶ Start handling or ✓ Resolved on any flag on this page.</div>}
+        {rows.length>0&&<table style={{borderCollapse:"collapse",width:"100%",minWidth:900}}>
+          <thead><tr>{["Updated","Source","Flag","Who / category","Status","Resolution","By"].map(h=><th key={h} style={{padding:"5px 8px",borderBottom:`2px solid ${C.border}`,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.05em",color:C.sub,textAlign:"left"}}>{h}</th>)}</tr></thead>
+          <tbody>{rows.map(rv=><React.Fragment key={rv.flag_key}>
+            <tr onClick={()=>{const k=rv.flag_key;if(archOpenKey!==k&&flagLogs[k]===undefined)loadFlagLog(k);setArchOpenKey(archOpenKey===k?null:k);}} style={{cursor:"pointer",background:archOpenKey===rv.flag_key?`${C.accent}12`:"transparent"}}>
+              <td style={{padding:"6px 8px",borderBottom:`1px solid ${C.border}`,fontSize:11,color:C.sub,whiteSpace:"nowrap"}}>{String(rv.updated_at||"").slice(0,16).replace("T"," ")}</td>
+              <td style={{padding:"6px 8px",borderBottom:`1px solid ${C.border}`,fontSize:11}}>{rv.kind==="engine"?"Alert engine":"Profit Coach"}</td>
+              <td style={{padding:"6px 8px",borderBottom:`1px solid ${C.border}`,fontSize:12,fontWeight:600,maxWidth:300,overflow:"hidden",textOverflow:"ellipsis"}}>{rv.title||rv.flag_key}</td>
+              <td style={{padding:"6px 8px",borderBottom:`1px solid ${C.border}`,fontSize:11,color:C.sub}}>{rv.who||rv.category||"—"}</td>
+              <td style={{padding:"6px 8px",borderBottom:`1px solid ${C.border}`}}><span style={chipS(frColor(rv.status))}>{String(rv.status).toUpperCase()}</span></td>
+              <td style={{padding:"6px 8px",borderBottom:`1px solid ${C.border}`,fontSize:11.5,maxWidth:300,overflow:"hidden",textOverflow:"ellipsis"}}>{rv.resolution||"—"}</td>
+              <td style={{padding:"6px 8px",borderBottom:`1px solid ${C.border}`,fontSize:11,color:C.sub}}>{rv.updated_by||"—"}</td>
+            </tr>
+            {archOpenKey===rv.flag_key&&<tr><td colSpan={7} style={{padding:"4px 10px 10px 22px",borderBottom:`1px solid ${C.border}`}}>
+              {flagLogs[rv.flag_key]===undefined&&<span style={{fontSize:11,color:C.sub}}>Loading history…</span>}
+              {(flagLogs[rv.flag_key]||[]).map(l2=><div key={l2.id} style={{fontSize:10.5,color:C.sub,marginBottom:2}}>{String(l2.at||"").slice(0,16).replace("T"," ")} · {l2.status?<b style={{color:frColor(l2.status)}}>{l2.status}</b>:null}{l2.note?` — ${l2.note}`:""}{l2.actor?` (${l2.actor})`:""}</div>)}
+              {flagLogs[rv.flag_key]&&!flagLogs[rv.flag_key].length&&<span style={{fontSize:11,color:C.dim}}>No log entries.</span>}
+            </td></tr>}
+          </React.Fragment>)}</tbody>
+        </table>}
+      </div>;})()}
 
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(172px,1fr))",gap:10,marginBottom:14}}>
       {tiles.map(t=>{
@@ -22039,6 +22185,26 @@ function AlertsPage({user,data,onViewCalls}){
         <Btn outline style={{padding:"3px 10px",fontSize:11,marginLeft:"auto"}} onClick={()=>clickTile(selTile)}>✕ Clear</Btn>
       </div>
       {selTile.engine&&exOf(selTile.id).map(renderExtraCard)}
+      {!selTile.engine&&(()=>{
+        const items=selTile.id==="fixnow"?now:weekCat(selTile.id);
+        if(!items.length)return null;
+        return <div style={{marginTop:10}}>
+          <div style={{fontSize:10.5,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:4}}>Track each item — status and resolution stay on record even after the coach stops flagging it</div>
+          {items.map((it,i)=>{const key=pcKey(it);const rv=flagRevs.get(key);
+            const meta={kind:"coach",title:String(it.title||"").slice(0,200),category:String(it.cat||selTile.label||"").slice(0,80),who:it.who?String(it.who).slice(0,120):null};
+            return <div key={key+i} style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",padding:"6px 0",borderTop:`1px solid ${C.border}`}}>
+              {it.risk?<span>🚩</span>:null}
+              <span style={{fontSize:12.5,color:C.text,flex:"1 1 320px"}}>{it.title}{it.who?<span style={{color:C.sub}}> · {it.who}</span>:null}</span>
+              {rv&&<span style={chipS(frColor(rv.status))} title={rv.resolution||""}>{String(rv.status).toUpperCase()}</span>}
+              {rv&&rv.resolution&&<span style={{fontSize:11,color:C.sub,maxWidth:240,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}} title={rv.resolution}>{rv.resolution}</span>}
+              {!rv&&<Btn outline color={C.amber} onClick={()=>saveFlagRev(key,meta,{status:"In Progress"},"started handling")} style={{padding:"2px 9px",fontSize:10.5}}>▶ Start</Btn>}
+              {rv&&rv.status==="In Progress"&&<Btn outline color={C.sub} onClick={()=>{const n2=prompt("Progress update (kept in the log):");if(n2)saveFlagRev(key,meta,{},n2);}} style={{padding:"2px 9px",fontSize:10.5}}>+ Update</Btn>}
+              {rv&&["Resolved","Dismissed"].includes(rv.status)&&<Btn outline color={C.amber} onClick={()=>saveFlagRev(key,meta,{status:"In Progress"},"reopened")} style={{padding:"2px 9px",fontSize:10.5}}>↩ Reopen</Btn>}
+              <Btn outline color={C.green} onClick={()=>{const n2=prompt("What was the resolution? (kept for the record)");if(n2==null)return;saveFlagRev(key,meta,{status:"Resolved",resolution:n2||null},"resolved");}} style={{padding:"2px 9px",fontSize:10.5}}>✓ Resolved…</Btn>
+              <Btn outline color={C.dim} onClick={()=>{const n2=prompt("Why dismiss? (kept for the record)");if(n2==null)return;saveFlagRev(key,meta,{status:"Dismissed",resolution:n2||null},"dismissed");}} style={{padding:"2px 9px",fontSize:10.5}}>✕ Dismiss…</Btn>
+            </div>;})}
+          <div style={{fontSize:10,color:C.dim,marginTop:6}}>The tile counts always show what the coach currently detects: an item marked Resolved that still appears means the fix has not reached the data yet.</div>
+        </div>;})()}
     </div>}
 
     {showCalls&&<div id="pc-calls" style={{marginBottom:16}}>
@@ -22124,6 +22290,11 @@ function AskClaude(){
 // shows as missing, never today's date. Offers qualify only when they're
 // actually in flight (offer status set and not Complete, an onboarding
 // campaign status, or an unsigned IO) — historical signed IOs stay out.
+// FALLBACK picklists only. The live lists come from HubSpot's own field schema
+// (ob_field_meta.picklist, refreshed hourly by zoho-onboarding-sync v2.6) via
+// obPick() below, so an edit dropdown can never offer a value HubSpot does not
+// have. These fallbacks were copied from the Nov 18 HubSpot schema probe and are
+// used only until the picklist column has been synced.
 const OB_PICK={
   intake:["Not Requested","Requested","Submitted"],
   pros_msa:["Not Started","Redlining - Not Signed","Sent for Signature","Signed"],
@@ -22131,10 +22302,43 @@ const OB_PICK={
   partner:["Prospective Buyer","Prospective Publisher","Both","Undetermined"],
   acct_buyer:["Intake Form Submitted (Prospect)","Onboarding – Using Their Documents","Onboarding – Sent MSA","Onboarding – MSA Redlining","Onboarding – MSA Executed","Active","Paused","Collections/Blacklisted","Buyer Ended Relationship"],
   acct_pub:["Intake Form Submitted (Prospect)","Onboarding – Sent MSA","Onboarding – MSA Redlining","Onboarding – MSA Executed","Active","Paused","Blacklisted","Publisher Ended Relationship"],
-  owners:["Adam Thayer","Jordi Mehmood","Chuck Hoskovec"],
+  owners:["Adam Thayer","Jordi Mehmood","Chuck Hoskovec"], // fallback only: the live list is your HubSpot users
+  acct_mgr:["Adam Thayer","Jordi Mehmood","Chuck Hoskovec"],
+  closed_deal:["Adam Thayer","Jordi Mehmood","Chuck Hoskovec"],
+  camp_pub:["Pending IO","Awaiting Paperwork","Pending Setup","Ready to Launch","Live","Active","Paused","Ended"],
   offer:["Not Started","Awaiting Details","Pending Paperwork","IO Out for Signature","Ready for Setup","Ready for Launch","Complete"],
   io:["Draft","Sent","Signed","Replaced","Expired"],
 };
+// dashboard picklist key → HubSpot module + field whose live picklist wins
+const OB_PICK_SRC={
+  // HubSpot property options stored by hubspot-sync (module Accounts =
+  // companies, Deals = deals, Owners = your HubSpot users). Fields that are
+  // free text in HubSpot have no options and fall back to OB_PICK.
+  intake:["Accounts","intake_status"],pros_msa:["Accounts","msa_status"],
+  pros_contract:["Accounts","contract_status"],partner:["Accounts","partner_type"],
+  acct_buyer:["Accounts","buyer_account_status"],acct_pub:["Accounts","publisher_account_status"],
+  acct_mgr:["Owners","all"],closed_deal:["Owners","all"],
+  offer:["Deals","dealstage"],io:["Deals","io_status"],
+  camp_pub:["Deals","campaign_status"],
+};
+// States for an offer, from the two existing sources only (HubSpot has no
+// non-contractual States field): the contractual IO State Coverage wins;
+// otherwise the "Proposed states: ..." line that Add Offer writes into the
+// campaign notes. Never guessed.
+function obStatesOf(c){
+  const io=String(c?.io_states||"").trim();
+  if(io)return {text:io,kind:"IO"};
+  const m=String(c?.campaign_notes||"").match(/Proposed states:\s*([^\n]+)/i);
+  if(m&&m[1].trim())return {text:m[1].trim(),kind:"Proposed"};
+  return {text:"",kind:""};
+}
+function ObStatesLine({c,color}){
+  const s=obStatesOf(c);
+  return <span title={s.kind==="IO"?"IO State Coverage (contractual, from the signed IO)":s.kind==="Proposed"?"Proposed states from the campaign notes (not contractual)":"No states recorded in HubSpot"}>
+    States: {s.text?<span style={{color:color||"inherit"}}>{s.text.length>160?s.text.slice(0,160)+"…":s.text}</span>:<span style={{opacity:0.6}}>not recorded</span>}
+    {s.kind&&<span style={{fontSize:9.5,opacity:0.75}}> ({s.kind==="IO"?"IO, contractual":"proposed"})</span>}
+  </span>;
+}
 function OnboardingPage({user}){
   const [pros,setPros]=useState(null);
   const [accts,setAccts]=useState([]);
@@ -22163,8 +22367,20 @@ function OnboardingPage({user}){
   const [fTraffic,setFTraffic]=usePersistentState("ob_f_traffic","All");
   const [fOfferSt,setFOfferSt]=usePersistentState("ob_f_offer","All");
   const [fIoSt,setFIoSt]=usePersistentState("ob_f_io","All");
-  const [fOwnerOb,setFOwnerOb]=usePersistentState("ob_f_owner","All");
+  // Filters: Account Manager (the HubSpot company owner) and Closed the Deal
+  // (the company's Closed the Deal field).
+  const [fMgr,setFMgr]=usePersistentState("ob_f_mgr","All");
+  const [fClosed,setFClosed]=usePersistentState("ob_f_closed","All");
   const [fLead,setFLead]=usePersistentState("ob_f_lead","All");
+  const [filtersOpen,setFiltersOpen]=useState(false);
+  const [infoOpen,setInfoOpen]=useState(false);
+  const [removedOpen,setRemovedOpen]=useState(false);
+  const [completedOpen,setCompletedOpen]=useState(false);
+  const [picks,setPicks]=useState({});           // "Module|Api_Name" → live HubSpot picklist
+  const [obHist,setObHist]=useState([]);          // onboarding_history (go-live engine)
+  const [statusLog,setStatusLog]=useState([]);    // account status changes from ob_change_log
+  const [activePeriod,setActivePeriod]=usePersistentState("ob_active_period","90");
+  const [openActive,setOpenActive]=useState(null);
   const [vertSort,setVertSort]=usePersistentState("ob_vert_sort","rate");
   const [openAcct,setOpenAcct]=useState(null);   // "<side>:<account crm_id>" → offers under the account
   const [openVert,setOpenVert]=useState({});     // vertical group → collapsed?
@@ -22194,6 +22410,9 @@ function OnboardingPage({user}){
     }
     return fallback?["select",fallback]:["text",null];
   };
+  // live HubSpot picklist for a dashboard key (hubspot-sync stores property
+  // options in ob_field_meta); Omnisure's list only for free-text fields
+  const obPick=key=>{const src=OB_PICK_SRC[key];const live=src&&picks[`${src[0]}|${src[1]}`];return live&&live.length?live:OB_PICK[key];};
   const CODE_COLS=new Set(["rate","billable_duration","vertical","lead_type","traffic_type"]);
   const [histFor,setHistFor]=useState(null);     // {recordType, crmId, name} → change history modal
   const [histRows2,setHistRows2]=useState(null);
@@ -22213,6 +22432,14 @@ function OnboardingPage({user}){
         sbAll("ob_campaign_matches?select=*").catch(()=>[]),
       ]);
       setPros(p||[]);setAccts((a||[]).filter(x=>x.is_partner!==false));setCamps(c||[]);setContracts(k||[]);setOvs(o||[]);setAgLinks(al||[]);setCMatches(cm2||[]);setErr("");
+      // secondary data: never blocks the report if a table or column is missing
+      const [fm,hi,sl]=await Promise.all([
+        sbAll("ob_field_meta?picklist=not.is.null&select=module,api_name,picklist").catch(()=>[]),
+        sbAll("onboarding_history?kind=eq.account&select=*&order=completed_at.desc").catch(()=>[]),
+        sbAll("ob_change_log?record_type=eq.account&field=in.(buyer_account_status,publisher_account_status)&select=crm_id,field,old_value,new_value,changed_at,changed_by&order=changed_at.asc").catch(()=>[]),
+      ]);
+      const pm={};for(const r of (fm||[]))if(Array.isArray(r.picklist)&&r.picklist.length)pm[`${r.module}|${r.api_name}`]=r.picklist;
+      setPicks(pm);setObHist(hi||[]);setStatusLog(sl||[]);
     }catch(e){setErr(String(e?.message||e));setPros([]);}
   },[]);
   useEffect(()=>{load();},[load]);
@@ -22359,75 +22586,109 @@ function OnboardingPage({user}){
     return {t:"—",d:null,link:null};
   };
   const ioDocOf=c=>conByCamp.get(c.crm_id)||(c.dashboard_id?conByCamp.get("dash:"+c.dashboard_id):null);
+  // ── Status truth per side (Nov 19 onboarding doc, section 3) ──
+  // Buyer Offers are read by Offer Status + IO Status. Publisher Campaigns are
+  // read by Campaign Status + IO Status. The other side's field is never
+  // shown, filtered or used to decide placement, and nothing is inferred
+  // across fields (a signed IO never means live, live never means a signed IO).
+  const stKeyOf=c=>c.side==="buyer"?"offer_status":"campaign_status";
+  const stOf=c=>c[stKeyOf(c)]||"";
+  const stPick=side=>side==="buyer"?obPick("offer"):obPick("camp_pub");
+  const stLabel=side=>side==="buyer"?"Offer status":side==="publisher"?"Campaign status":"Offer / campaign status";
+  const FIN_B=/^(Complete|Live|Ended)$/i;
+  const FIN_P=/^(Active|Live|Ended)$|Blacklist|ended relationship/i;
+  const finished=c=>(c.side==="buyer"?FIN_B:FIN_P).test(stOf(c));
+  const isPaused=c=>/^Paused$/i.test(stOf(c));
+  const readyLaunch=c=>/^Ready (for|to) Launch$/i.test(stOf(c));
+  const IO_OPEN=/^(Draft|Sent|IO Ready for Setup|Making IO - Setup Ready|Awaiting Their Signature|Awaiting Our Signature)$/i;
+  // ── Move to Completed (section 1): display only ──
+  // A manual_complete override on "account:<side>" or "<side>_campaign". It
+  // lives in ob_overrides, so the hourly HubSpot sync never touches it, and it
+  // changes no status anywhere: MSA, IO, account and live truth stay as they
+  // are in HubSpot and CallGrid.
+  const mc=(t,id)=>ov(t,id,"manual_complete")?.value==="true";
+  const offerMC=c=>mc(c.side+"_campaign",c.crm_id);
+  const offerDone=c=>finished(c)||offerMC(c);
   // ── New Offers eligibility ──
-  // An offer needs attention while it is actually in flight: a human set an
-  // Offer Status (not Complete), the campaign is explicitly pending an IO, the
-  // IO Status is Draft/Sent, or a NEWLY INTRODUCED signed/sent IO agreement is
-  // linked to this exact campaign in HubSpot Contracts & Agreements. The
-  // agreement rule is chronology-gated (agreement created on/after the cutoff)
-  // so the 66 historical "Onboarding - IO Signed" records and the October
-  // backloaded agreements never requalify. Account status is irrelevant here:
-  // an Active account never hides a qualifying new offer.
+  // An offer is in flight while its own side's status says work is open, its
+  // IO is still out, or a NEWLY INTRODUCED signed/sent IO agreement is linked
+  // to this exact campaign in HubSpot Contracts & Agreements. The agreement rule
+  // is chronology-gated (agreement created on/after the cutoff) so historical
+  // records and the October backloaded agreements never requalify. Paused
+  // stays visible with a Paused tag (Adam, Nov 23).
   const OB_NEW_AGREEMENT_CUTOFF="2026-11-07";
   const isNewAgreement=k=>!!k&&/IO/i.test(k.document_type||"")&&["Sent","Signed"].includes(k.status||"")&&String(k.created_time||"")>=OB_NEW_AGREEMENT_CUTOFF;
   const newAgreementOf=c=>{const d=ioDocOf(c);return isNewAgreement(d)?d:null;};
-  const needsAttention=c=>
-    (c.offer_status&&c.offer_status!=="Complete")
-    ||/^Pending IO/.test(c.campaign_status||"")
-    ||["Draft","Sent"].includes(c.io_status||"")
-    ||!!newAgreementOf(c);
-  const graduated=c=>c.offer_status==="Complete"||c.campaign_status==="Active";
+  const PUB_FLIGHT=/^(Pending IO|Awaiting Paperwork|Pending Setup|Ready to Launch)/i;
+  const statusOpen=c=>c.side==="buyer"?(!!c.offer_status&&!finished(c)):(PUB_FLIGHT.test(c.campaign_status||"")||(isPaused(c)&&!!c.offer_origin));
+  const needsAttention=c=>statusOpen(c)||IO_OPEN.test(c.io_status||"")||!!newAgreementOf(c);
   // why a row is on the report (automatic rule vs manual override) — shown as
   // a tooltip, and as a chip when a new agreement is the only reason
   const whyShown=c=>{
     if(inc(c.side+"_campaign",c.crm_id)==="true")return "manually included";
-    if(c.offer_status&&c.offer_status!=="Complete")return `offer status: ${c.offer_status}`;
-    if(/^Pending IO/.test(c.campaign_status||""))return c.campaign_status;
-    if(["Draft","Sent"].includes(c.io_status||""))return `IO ${c.io_status}`;
+    if(statusOpen(c))return `${stLabel(c.side).toLowerCase()}: ${stOf(c)}`;
+    if(IO_OPEN.test(c.io_status||""))return `IO ${c.io_status}`;
     if(newAgreementOf(c))return "new signed agreement";
     if(kept(c.side+"_campaign",c.crm_id))return "pinned to stay active";
     return "";
   };
+  // ── Placement (sections 2 and 4) ──
+  // An account is in onboarding on a side while its HubSpot status for that side
+  // says Intake/Onboarding (or it was manually included), until the go-live
+  // engine or a person moves it out. While it is, ALL of its offers on that
+  // side live under the account and nowhere else. Once it exits, its
+  // unfinished offers appear in New Offers with their origin unchanged.
+  const onbAcct=(x,side)=>{
+    if(mc("account:"+side,x.crm_id))return false;
+    const st=x[side==="buyer"?"buyer_account_status":"publisher_account_status"]||"";
+    const i=inc("account:"+side,x.crm_id);
+    return i!=="false"&&(i==="true"||st.startsWith("Intake")||st.startsWith("Onboarding"));};
 
   const ql=q.trim().toLowerCase();
   const hit=(...xs)=>!ql||xs.some(x=>String(x||"").toLowerCase().includes(ql));
   const sideData=side=>{
-    const pt=side==="buyer"?["Prospective Buyer","Both","Undetermined"]:["Prospective Publisher","Both","Undetermined"];
-    const prospects=(pros||[]).filter(p=>
-      inc("prospect",p.crm_id)!=="false"
-      &&(inc("prospect",p.crm_id)==="true"||((!p.linked_account_crm_id)&&pt.includes(p.partner_type||"Undetermined")))
-      &&hit(p.name,p.primary_contact,p.next_action));
+    // Partner Type is read by meaning, not exact text: Nov 18, three HubSpot
+    // prospects carried "Buyer" (not on HubSpot's own picklist, set outside the
+    // dashboard), and exact matching made them vanish from BOTH sides. Both /
+    // Undetermined / blank / anything unrecognized shows on both sides, so a
+    // prospect can never silently disappear.
+    const onSide=p=>{const v=String(p.partner_type||"").toLowerCase();
+      if(/both/.test(v))return true;
+      const b=/buyer/.test(v),pb=/publisher/.test(v);
+      if(b&&!pb)return side==="buyer";
+      if(pb&&!b)return side==="publisher";
+      return true;};
+    // include/exclude is per SIDE (record type "prospect:buyer" /
+    // "prospect:publisher"), like accounts: removing a Both/Undetermined
+    // prospect from one side never hides it on the other. A legacy
+    // side-less "prospect" override (before Nov 18) still applies to both.
+    const prospects=(pros||[]).filter(p=>{
+      const i=inc("prospect:"+side,p.crm_id)??inc("prospect",p.crm_id);
+      return i!=="false"
+        &&(i==="true"||((!p.linked_account_crm_id)&&onSide(p)))
+        &&hit(p.name,p.primary_contact,p.next_action)
+        &&prosFilter(p);});
     const stKey=side==="buyer"?"buyer_account_status":"publisher_account_status";
-    const onboarding=accts.filter(x=>{
-      const st=x[stKey]||"";
-      const auto=st.startsWith("Intake")||st.startsWith("Onboarding");
-      const i=inc("account:"+side,x.crm_id);
-      return i!=="false"&&(i==="true"||auto)&&hit(x.name,st);
-    });
+    // membership first (never depends on search or filters), then what to show
+    const onbIds=new Set(accts.filter(x=>onbAcct(x,side)).map(x=>x.crm_id));
+    const onboarding=accts.filter(x=>onbIds.has(x.crm_id)&&hit(x.name,x[stKey]||"")&&acctFilter(x,side));
     const offers=camps.filter(c=>{
       if(c.side!==side)return false;
-      const i=inc(c.side+"_campaign",c.crm_id);
+      if(onbIds.has(c.account_crm_id))return false; // lives under its onboarding account only
+      const rt=c.side+"_campaign";
+      const i=inc(rt,c.crm_id);
       if(i==="false")return false;
-      const grad=graduated(c);
-      if(i!=="true"&&!(needsAttention(c)&&!grad))
-        {if(!(showDone&&c.offer_status==="Complete")&&!kept(c.side+"_campaign",c.crm_id))return false;}
-      if(grad&&!kept(c.side+"_campaign",c.crm_id)&&!showDone&&i!=="true")return false;
-      return hit(c.account_name,c.name,c.offer_status,c.next_action);
+      if(offerDone(c)){
+        if(kept(rt,c.crm_id)&&!offerMC(c)){/* reopened exception: stays visible */}
+        else if(!showDone)return false;
+        // "Show completed": manual completions, manual includes, and offers
+        // that went through tracked onboarding (a buyer Offer Status, or an
+        // Offer Origin). Never every campaign that has ever been Active.
+        else if(!(offerMC(c)||i==="true"||(c.side==="buyer"?!!c.offer_status:!!c.offer_origin)))return false;
+      }else if(i!=="true"&&!needsAttention(c)&&!kept(rt,c.crm_id))return false;
+      return hit(c.account_name,c.name,stOf(c),c.next_action);
     });
-    // newly introduced signed/sent IO agreements with NO campaign link on
-    // either side: surfaced for human matching. Read-only by design — writing
-    // the campaign link onto the HubSpot agreement is gated for approval, so the
-    // match itself is made in HubSpot for now.
-    const review=contracts.filter(k=>{
-      if(!isNewAgreement(k))return false;
-      if(k.buyer_campaign_crm_id||k.publisher_campaign_crm_id)return false;
-      if(junctionLinked.has(k.crm_id))return false; // linked via Agreement Campaign Links
-      const ps=String(k.partner_side||"").toLowerCase();
-      if(ps&&!ps.startsWith(side.slice(0,3)))return false; // side unknown → shows on both
-      if(inc("contract",k.crm_id)==="false")return false;
-      return hit(k.account_name,k.name);
-    });
-    return {prospects,onboarding,offers,review};
+    return {prospects,onboarding,offers,onbIds};
   };
 
   // ── Nov 16 items 1+6: offer views, filters, vertical grouping ──
@@ -22448,15 +22709,49 @@ function OnboardingPage({user}){
     if(/ssdi|disab/.test(x))return "SSDI";
     return "Other / Unclassified";};
   const VERT_CATS=["Final Expense","Medicare","ACA / U65","Auto","Home","SSDI","Other / Unclassified"];
-  const offerFilter=c=>{
+  // ── Filters (Nov 18 rework) ──
+  // One rule everywhere: a row shows only when it matches EVERY active filter,
+  // and a row that lacks the attribute does not match (blanks are never
+  // guessed). Before this, the filters only touched the in-flight offers
+  // table, so in By Account view prospects and accounts ignored them and the
+  // dropdowns looked broken.
+  //   account-level: Account Manager (Buyer/Publisher Account Owner for the
+  //     side), Closed the Deal  → accounts directly, offers via their account,
+  //     prospects via Who Closed the Deal (prospects have no account manager)
+  //   offer-level: Vertical, Traffic, Lead type, Offer status, IO status
+  //     → offers directly; an account matches when at least one of its offers
+  //     on that side matches
+  const acctById=React.useMemo(()=>new Map(accts.map(x=>[x.crm_id,x])),[accts]);
+  const mgrOf=(x,_side)=>x?x.owner_name||null:null;   // Nyala: the HubSpot company owner, both sides
+  const UNASSIGNED="(not set)";
+  const eqF=(f,v)=>f==="All"||(f===UNASSIGNED?!v:String(v||"")===f);
+  const offerOnly=c=>{
     if(fVert2!=="All"&&normVert(c.vertical)!==fVert2)return false;
-    if(fTraffic!=="All"&&String(c.traffic_type||"—")!==fTraffic)return false;
-    if(fOfferSt!=="All"&&String(c.offer_status||"—")!==fOfferSt)return false;
-    if(fIoSt!=="All"&&String(c.io_status||"—")!==fIoSt)return false;
-    if(fOwnerOb!=="All"&&String(c.follow_up_owner||c.owner_name||"—")!==fOwnerOb)return false;
-    if(fLead!=="All"&&String(c.lead_type||"—")!==fLead)return false;
+    if(fTraffic!=="All"&&String(c.traffic_type||"")!==fTraffic)return false;
+    if(fOfferSt!=="All"&&stOf(c)!==fOfferSt)return false;
+    if(fIoSt!=="All"&&String(c.io_status||"")!==fIoSt)return false;
+    if(fLead!=="All"&&String(c.lead_type||"")!==fLead)return false;
     return true;};
-  const filtersOn=fVert2!=="All"||fTraffic!=="All"||fOfferSt!=="All"||fIoSt!=="All"||fOwnerOb!=="All"||fLead!=="All";
+  const offerLevelOn=fVert2!=="All"||fTraffic!=="All"||fOfferSt!=="All"||fIoSt!=="All"||fLead!=="All";
+  const acctLevelOn=fMgr!=="All"||fClosed!=="All";
+  const offerFilter=c=>{
+    if(!offerOnly(c))return false;
+    if(acctLevelOn){const x=acctById.get(c.account_crm_id);
+      if(!eqF(fMgr,mgrOf(x,c.side)))return false;
+      if(!eqF(fClosed,x?.closed_the_deal))return false;}
+    return true;};
+  const acctFilter=(x,side)=>{
+    if(!eqF(fMgr,mgrOf(x,side)))return false;
+    if(!eqF(fClosed,x.closed_the_deal))return false;
+    if(offerLevelOn&&!camps.some(c=>c.side===side&&c.account_crm_id===x.crm_id&&offerOnly(c)))return false;
+    return true;};
+  const prosFilter=p=>{
+    if(fMgr!=="All"&&fMgr!==UNASSIGNED)return false; // prospects carry no account manager
+    if(!eqF(fClosed,p.who_closed))return false;
+    if(offerLevelOn)return false;                    // prospects have no offers yet
+    return true;};
+  const filtersOn=offerLevelOn||acctLevelOn;
+  const clearFilters=()=>{setFVert2("All");setFTraffic("All");setFOfferSt("All");setFIoSt("All");setFMgr("All");setFClosed("All");setFLead("All");};
   // the onboarding offer universe for a side: every offer on an account that
   // is itself on the onboarding list, plus the in-flight new offers
   const offerScope=side=>{
@@ -22464,7 +22759,7 @@ function OnboardingPage({user}){
     const acctIds=new Set(D.onboarding.map(x=>x.crm_id));
     const m=new Map();
     for(const c of D.offers)m.set(c.crm_id,c);
-    for(const c of camps)if(c.side===side&&acctIds.has(c.account_crm_id)&&hit(c.account_name,c.name))m.set(c.crm_id,c);
+    for(const c of camps)if(c.side===side&&acctIds.has(c.account_crm_id)&&(showDone||!offerDone(c))&&hit(c.account_name,c.name))m.set(c.crm_id,c);
     return [...m.values()].filter(offerFilter);
   };
   async function saveNewOffer(){
@@ -22487,7 +22782,7 @@ function OnboardingPage({user}){
   }
 
   const chip=(t,c)=><span style={{fontSize:10,fontWeight:700,color:c||C.sub,border:`1px solid ${c||C.border}`,borderRadius:4,padding:"1px 6px",whiteSpace:"nowrap"}}>{t}</span>;
-  const stC=v=>{const x=String(v||"");return x==="Active"||x==="Signed"||x==="Complete"||x==="Submitted"||x.includes("Executed")?C.green:x.startsWith("Onboarding")||x.startsWith("Pending")||x==="Sent"||x.includes("Signature")||x.includes("Redlining")||x.includes("Documents")||x.startsWith("Ready")?C.amber:x.includes("Blacklist")||x.includes("Ended")||x.includes("ended")||x==="Expired"||x==="Terminated"?C.red:C.sub;};
+  const stC=v=>{const x=String(v||"");return x==="Active"||x==="Live"||x==="Signed"||x==="Complete"||x==="Submitted"||x.includes("Executed")?C.green:x.startsWith("Onboarding")||x.startsWith("Pending")||x==="Sent"||x.includes("Signature")||x.includes("Redlining")||x.includes("Documents")||x.startsWith("Ready")||x.startsWith("Awaiting")||x==="Paused"?C.amber:x.includes("Blacklist")||x.includes("Ended")||x.includes("ended")||x==="Expired"||x==="Terminated"?C.red:C.sub;};
   const cellBtn=(key,recordType,crmId,col,val,type,options,display)=>{
     const editing=edit?.key===key;
     if(editing)return <span style={{display:"inline-flex",gap:4,alignItems:"center"}}>
@@ -22541,32 +22836,61 @@ function OnboardingPage({user}){
   </div>;
   const cap=(list,key)=>showAll[key]?list:list.slice(0,20);
   const wd=link=>link?<a href={link} target="_blank" rel="noreferrer" style={{color:C.accent,fontSize:11}}>📄 Document</a>:null;
-  const removeBtn=(t,id)=><button title="Remove from this report (kept in HubSpot)" onClick={()=>{if(confirm("Remove this row from the onboarding report? The HubSpot record is untouched and you can re-add it later."))setPin(t,id,"report_include","false","removed from report");}} style={{background:"none",border:"none",color:C.dim,cursor:"pointer",fontSize:11}}>✕</button>;
+  const removeBtn=(t,id,side)=>{const where=side?` ${side==="buyer"?"Buyer":"Publisher"} onboarding`:" onboarding report";
+    return <button title={`Remove from${where} only (kept in HubSpot; restore any time from "Removed")`} onClick={()=>{if(confirm(`Remove this row from${where}?${side?` It stays on the ${side==="buyer"?"Publisher":"Buyer"} side if it appears there.`:""}\n\nThe HubSpot record is untouched. Restore it any time from "Removed" at the top of the page.`))setPin(t,id,"report_include","false",`removed from${where}`);}} style={{background:"none",border:"none",color:C.dim,cursor:"pointer",fontSize:11}}>✕</button>;};
+  // the same two people fields everywhere an offer is listed, read from the
+  // offer's account (HubSpot): Account Manager = HubSpot company owner
+  // (both sides), Closed the Deal = the account's Closed The Deal
+  const acctPeople=c=>{const x=acctById.get(c.account_crm_id);if(!x)return null;const m=mgrOf(x,c.side);
+    return <div style={{fontSize:10,fontWeight:400,color:C.sub,marginTop:2,lineHeight:1.35}}>
+      <div>Acct Mgr: {m||<span style={{color:C.dim}}>not set</span>}</div>
+      <div>Closed the Deal: {x.closed_the_deal||<span style={{color:C.dim}}>not set</span>}</div>
+    </div>;};
 
   const originChip=c=>c.offer_origin?chip(c.offer_origin==="Initial Onboarding"?"INITIAL OFFER":"NEW OFFER",c.offer_origin==="Initial Onboarding"?C.teal:C.purple):null;
   const outChips=c=>{const doc=ioDocOf(c);const out=[];
-    if(c.offer_status==="Ready for Launch"&&!(doc&&doc.status==="Signed"))out.push(["NO EXECUTED IO",C.red]);
-    if(c.offer_status==="Ready for Launch"&&!cMatches.some(m=>["Confirmed","Ready for Launch","Live"].includes(m.match_stage)&&(m.buyer_campaign_crm_id===c.crm_id||m.publisher_campaign_crm_id===c.crm_id)))out.push(["NO CONFIRMED MATCH",C.amber]);
+    if(readyLaunch(c)&&!(doc&&doc.status==="Signed"))out.push(["NO EXECUTED IO",C.red]);
+    if(readyLaunch(c)&&!cMatches.some(m=>["Confirmed","Ready for Launch","Live"].includes(m.match_stage)&&(m.buyer_campaign_crm_id===c.crm_id||m.publisher_campaign_crm_id===c.crm_id)))out.push(["NO CONFIRMED MATCH",C.amber]);
     if(c.rate==null&&c.io_rate==null)out.push(["NO RATE",C.sub]);
     if(!c.payment_terms&&!c.io_payment_terms&&!c.synced_payment_terms)out.push(["NO TERMS",C.sub]);
     return out;};
+  // Move to Completed / Undo, for one offer or one account on one side
+  const cBtn={background:"none",border:`1px solid ${C.border}`,borderRadius:4,cursor:"pointer",fontSize:10,color:C.sub,padding:"1px 6px",whiteSpace:"nowrap"};
+  const completeOfferBtn=c=>{const rt=c.side+"_campaign";
+    if(offerMC(c))return <button title="Marked completed by hand (display only). Click to bring it back to the active onboarding views." onClick={()=>setPin(rt,c.crm_id,"manual_complete",null)} style={{...cBtn,borderColor:C.accent,color:C.accent}}>Undo completed</button>;
+    if(finished(c))return null;
+    return <button title={`Move this offer to Completed on the onboarding views only. Nothing changes in HubSpot or CallGrid: ${stLabel(c.side)}, IO Status and live status stay exactly as they are.`}
+      onClick={()=>{const note=prompt(`Move "${c.name||"this offer"}" to Completed?\n\nDisplay only: nothing changes in HubSpot or CallGrid. Undo it any time from "Completed" at the top of the page.\n\nOptional note:`,"");if(note==null)return;setPin(rt,c.crm_id,"manual_complete","true",note||"moved to completed");}} style={cBtn}>✓ Complete</button>;};
+  const completeAcctBtn=(x,side)=>{const sd=side==="buyer"?"Buyer":"Publisher";
+    return <button title={`Move this account to Completed on ${sd} onboarding only. Nothing changes in HubSpot: account status, MSA and IO stay exactly as they are. Its unfinished offers move to New Offers.`}
+      onClick={()=>{const note=prompt(`Move "${x.name}" to Completed on ${sd} onboarding?\n\nDisplay only: nothing changes in HubSpot (account status, MSA and IO stay as they are). Any unfinished ${side} offers on this account move to New Offers. Undo it any time from "Completed" at the top of the page.\n\nOptional note:`,"");if(note==null)return;setPin("account:"+side,x.crm_id,"manual_complete","true",note||"moved to completed");}} style={cBtn}>✓ Complete</button>;};
+  // Campaign Setup Status / Comments, read-only. On Nyala hubspot-sync builds
+  // them from the deal: status = Routing / Platform, Technical Integration and
+  // Test Call statuses; comments = Onboarding Notes. Edit them in HubSpot.
+  const setupCells=c=><React.Fragment>
+    <td style={td} title="From the HubSpot deal: Routing / Platform, Technical Integration and Test Call statuses (edit in HubSpot)">{c.campaign_setup_status?chip(c.campaign_setup_status,stC(c.campaign_setup_status)):<span style={{color:C.dim}}>—</span>}</td>
+    <td style={{...td,fontSize:11,color:C.sub,maxWidth:220,whiteSpace:"pre-wrap",wordBreak:"break-word"}} title="The HubSpot deal's Onboarding Notes (edit in HubSpot)">{c.campaign_setup_comments||<span style={{color:C.dim}}>—</span>}</td>
+  </React.Fragment>;
+  const stChips=c=><React.Fragment>{isPaused(c)&&<div style={{marginTop:3}}>{chip("PAUSED",C.amber)}</div>}{offerMC(c)&&<div style={{marginTop:3}} title="Moved to Completed by hand. Display only; the status shown is still what HubSpot says.">{chip("COMPLETED (MANUAL)",C.green)}</div>}</React.Fragment>;
   // shared offers table for the By Offer and By Vertical views (and the
   // per-account drill-down). Preliminary offers are editable in place;
   // IO/CallGrid-controlled values are display-only with the reason on hover.
   const offersTable=(tkey,list,showSide,presorted)=>{
     const laO=c=>lastAct(c.side+"_campaign",c.crm_id,c,false).d||"";
     const a0=sorts[tkey];
-    const sorted2=(presorted&&!a0)?list:applySort(tkey,list,{side:c=>c.side,account:c=>String(c.account_name||"").toLowerCase(),name:c=>String(c.name||"").toLowerCase(),vert:c=>normVert(c.vertical),rate:c=>c.rate??c.io_rate??-1,offer:c=>c.offer_status||"",io:c=>c.io_status||"",fup:c=>c.follow_up_date||"",act:laO},laO);
-    const nCols=showSide?13:12;
+    const sorted2=(presorted&&!a0)?list:applySort(tkey,list,{side:c=>c.side,account:c=>String(c.account_name||"").toLowerCase(),name:c=>String(c.name||"").toLowerCase(),vert:c=>normVert(c.vertical),rate:c=>c.rate??c.io_rate??-1,offer:c=>stOf(c),io:c=>c.io_status||"",setup:c=>c.campaign_setup_status||"",fup:c=>c.follow_up_date||"",act:laO},laO);
+    const nCols=showSide?16:15;
+    const tSides=new Set(list.map(c=>c.side));
+    const stHead=stLabel(tSides.size===1?[...tSides][0]:null);
     return <table style={{borderCollapse:"collapse",width:"100%",minWidth:1100}}>
-      <thead><tr>{SH(tkey,null,"")}{showSide?SH(tkey,"side","Side"):null}{SH(tkey,"account","Account")}{SH(tkey,"name","Offer / campaign")}{SH(tkey,"vert","Vertical")}{SH(tkey,null,"Traffic")}{SH(tkey,"rate","Rate / dur")}{SH(tkey,null,"Terms")}{SH(tkey,"offer","Offer status")}{SH(tkey,"io","IO status")}{SH(tkey,"fup","Follow-up")}{SH(tkey,"act","Last act")}{SH(tkey,null,"Outstanding")}</tr></thead>
+      <thead><tr>{SH(tkey,null,"")}{showSide?SH(tkey,"side","Side"):null}{SH(tkey,"account","Account")}{SH(tkey,"name","Offer / campaign")}{SH(tkey,"vert","Vertical")}{SH(tkey,null,"Traffic")}{SH(tkey,"rate","Rate / dur")}{SH(tkey,null,"Terms")}{SH(tkey,"offer",stHead)}{SH(tkey,"io","IO status")}{SH(tkey,"setup","Setup status")}{SH(tkey,null,"Setup comments")}{SH(tkey,"fup","Follow-up")}{SH(tkey,"act","Last act")}{SH(tkey,null,"Outstanding")}{SH(tkey,null,"")}</tr></thead>
       <tbody>
       {sorted2.length===0&&<tr><td style={{...td,color:C.dim}} colSpan={nCols}>No offers match the filters.</td></tr>}
       {sorted2.map(c=>{const id=c.crm_id;const rt=c.side+"_campaign";const pre=prelim(c);const doc=ioDocOf(c);return <React.Fragment key={tkey+id}>
         <tr>
           <td style={td}><button onClick={()=>setOpenRow(openRow===id?null:id)} style={{background:"none",border:"none",color:C.accent,cursor:"pointer",fontSize:11}}>{openRow===id?"▾":"▸"}</button></td>
           {showSide?<td style={td}>{chip(c.side==="buyer"?"BUYER":"PUB",c.side==="buyer"?C.teal:C.purple)}</td>:null}
-          <td style={{...td,fontWeight:700}}>{c.account_name||"—"}</td>
+          <td style={{...td,fontWeight:700}}>{c.account_name||"—"}{acctPeople(c)}</td>
           <td style={td}>{cellBtn(`${tkey}n${id}`,rt,id,"name",c.name,"text",null,c.name||"—")}<div style={{marginTop:2}}>{originChip(c)}</div></td>
           <td style={td}>{pre?cellBtn(`${tkey}v${id}`,rt,id,"vertical",c.vertical,...selOf(c,"vertical"),<span style={{color:c.vertical?C.text:C.dim}}>{c.vertical||"set…"}</span>):(c.vertical||"—")}<div style={{fontSize:9.5,color:C.dim}}>{normVert(c.vertical)}</div></td>
           <td style={td}>{pre?cellBtn(`${tkey}tt${id}`,rt,id,"traffic_type",c.traffic_type,...selOf(c,"traffic_type",["Inbound","Transfer"]),chip(c.traffic_type||"—",C.sub)):chip(c.traffic_type||"—",C.sub)}</td>
@@ -22574,11 +22898,13 @@ function OnboardingPage({user}){
             ?<span>{cellBtn(`${tkey}r${id}`,rt,id,"rate",c.rate,"text",null,<span style={{color:c.rate!=null?C.teal:C.dim,fontWeight:700}}>{c.rate!=null?`$${c.rate}`:(String(c.traffic_type||"").includes("RTB")?"RTB":"rate…")}</span>)}{" "}{cellBtn(`${tkey}bd${id}`,rt,id,"billable_duration",c.billable_duration,"text",null,<span style={{color:c.billable_duration!=null?C.text:C.dim}}>{c.billable_duration!=null?`/:${c.billable_duration}`:"dur…"}</span>)}</span>
             :<span title="Rate and duration are IO / Configuration controlled once the campaign has an executed IO or is live in CallGrid">{c.rate!=null?`$${c.rate}`:(c.io_rate!=null?`$${c.io_rate}`:"—")}{c.billable_duration!=null?` /:${c.billable_duration}`:(c.io_duration!=null?` /:${c.io_duration}`:"")}</span>}</td>
           <td style={td}>{pre?cellBtn(`${tkey}pt${id}`,rt,id,"payment_terms",c.payment_terms,...selOf(c,"payment_terms",PAY_TERMS),chip(c.payment_terms||c.io_payment_terms||"—",C.sub)):<span title="Payment terms come from the verified IO once one is signed">{chip(c.payment_terms||c.io_payment_terms||c.synced_payment_terms||"—",C.sub)}</span>}</td>
-          <td style={td}>{cellBtn(`${tkey}o${id}`,rt,id,"offer_status",c.offer_status,...selOf(c,"offer_status",OB_PICK.offer),chip(c.offer_status||"—",stC(c.offer_status)))}</td>
-          <td style={td}>{cellBtn(`${tkey}i${id}`,rt,id,"io_status",c.io_status,"select",OB_PICK.io,chip(c.io_status||(doc?doc.status:"—"),stC(c.io_status||doc?.status)))}</td>
+          <td style={td}>{cellBtn(`${tkey}o${id}`,rt,id,stKeyOf(c),stOf(c),...selOf(c,stKeyOf(c),stPick(c.side)),chip(stOf(c)||"—",stC(stOf(c))))}{stChips(c)}</td>
+          <td style={td}>{cellBtn(`${tkey}i${id}`,rt,id,"io_status",c.io_status,"select",obPick("io"),chip(c.io_status||(doc?doc.status:"—"),stC(c.io_status||doc?.status)))}</td>
+          {setupCells(c)}
           <td style={td}>{cellBtn(`${tkey}fu${id}`,rt,id,"follow_up_date",c.follow_up_date,"date",null,c.follow_up_date?<span style={{color:C.amber,fontSize:11}}>{fmtD(c.follow_up_date)}</span>:<span style={{color:C.dim,fontSize:11}}>set…</span>)}</td>
           <td style={{...td,fontSize:11,color:C.sub}}>{fmtD(lastAct(rt,id,c,false).d)}</td>
           <td style={td}>{outChips(c).map(([t,co],i)=><div key={i} style={{marginBottom:2}}>{chip("⚠ "+t,co)}</div>)}</td>
+          <td style={td}>{completeOfferBtn(c)}</td>
         </tr>
         {openRow===id&&<tr><td style={{padding:0,borderBottom:"none"}} colSpan={nCols}>{offerDetail(c)}</td></tr>}
       </React.Fragment>;})}
@@ -22607,7 +22933,7 @@ function OnboardingPage({user}){
         {c.vertical&&<span>Vertical: {c.vertical}</span>}
         {c.lead_type&&<span>Lead type: {c.lead_type}</span>}
         {c.traffic_type&&<span>Traffic: {c.traffic_type}</span>}
-        {c.io_states&&<span>IO states: {String(c.io_states).slice(0,120)}</span>}
+        <ObStatesLine c={c}/>
         {c.callgrid_campaign&&<span>CallGrid: {c.callgrid_campaign}</span>}
       </div>
       {(()=>{const pre=prelim(c);const rt=c.side+"_campaign";const id2=c.crm_id;
@@ -22641,8 +22967,8 @@ function OnboardingPage({user}){
     const laA=x=>lastAct("account",x.crm_id,x,true).d||"";
     const laO=c=>lastAct(c.side+"_campaign",c.crm_id,c,false).d||"";
     const P=applySort(gk("p"),D.prospects,{partner:p=>String(p.name||"").toLowerCase(),intake:p=>p.intake_status||"",msa:p=>p.msa_status||"",contract:p=>p.contract_status||"",closed:p=>p.who_closed||"",act:laP,days:laP},laP);
-    const A=applySort(gk("a"),D.onboarding,{account:x=>String(x.name||"").toLowerCase(),status:x=>x[stKey0]||"",closed:x=>x.closed_the_deal||"",act:laA,days:laA},laA);
-    const O=applySort(gk("o"),D.offers.filter(offerFilter),{account:c=>String(c.account_name||"").toLowerCase(),name:c=>String(c.name||"").toLowerCase(),offer:c=>c.offer_status||"",io:c=>c.io_status||c.io_date_signed||"",fup:c=>c.follow_up_owner||"",act:laO,days:laO},laO);
+    const A=applySort(gk("a"),D.onboarding,{account:x=>String(x.name||"").toLowerCase(),status:x=>x[stKey0]||"",mgr:x=>mgrOf(x,side)||"",closed:x=>x.closed_the_deal||"",act:laA,days:laA},laA);
+    const O=applySort(gk("o"),D.offers.filter(offerFilter),{account:c=>String(c.account_name||"").toLowerCase(),name:c=>String(c.name||"").toLowerCase(),offer:c=>stOf(c),io:c=>c.io_status||c.io_date_signed||"",setup:c=>c.campaign_setup_status||"",fup:c=>c.follow_up_owner||"",act:laO,days:laO},laO);
     // item 3: one consistent tint per side across prospects, accounts and
     // offers — a translucent overlay, so it stays subtle in light AND dark mode
     const tint=isB?"rgba(96,150,255,0.07)":"rgba(110,200,140,0.07)";
@@ -22651,53 +22977,56 @@ function OnboardingPage({user}){
 
       {grpHd("Prospects — pre-intake",cap(P,gk("p")).length,P.length,gk("p"))}
       <table style={{borderCollapse:"collapse",width:"100%",minWidth:980}}>
-        <thead><tr>{SH(gk("p"),"partner","Partner")}{SH(gk("p"),"intake","Intake")}{SH(gk("p"),"msa","MSA")}{SH(gk("p"),"contract","Contract")}{SH(gk("p"),"closed","Closed by")}{SH(gk("p"),"act","Last activity")}{SH(gk("p"),"days","Days")}{SH(gk("p"),null,"Next action / notes")}{SH(gk("p"),null,"")}</tr></thead>
+        <thead><tr>{SH(gk("p"),"partner","Partner")}{SH(gk("p"),"intake","Intake")}{SH(gk("p"),"msa","MSA")}{SH(gk("p"),"closed","Closed the Deal")}{SH(gk("p"),"act","Last activity")}{SH(gk("p"),"days","Days")}{SH(gk("p"),null,"Next action / notes")}{SH(gk("p"),null,"")}</tr></thead>
         <tbody>
-        {P.length===0&&<tr><td style={{...td,color:C.dim}} colSpan={9}>None.</td></tr>}
+        {P.length===0&&<tr><td style={{...td,color:C.dim}} colSpan={8}>{filtersOn?"No prospects match the filters.":"None."}</td></tr>}
         {cap(P,gk("p")).map(p=>{const id=p.crm_id;return <tr key={id}>
           <td style={{...td,fontWeight:700}}>{p.name}<div style={{fontSize:10,color:C.dim}}>{p.primary_contact||""} {p.email||""}{p.campaign_details?` · ${String(p.campaign_details).slice(0,60)}`:""}</div>
+            <div style={{fontSize:10,fontWeight:500,marginTop:2}}>{cellBtn(`ppt${side}${id}`,"prospect",id,"partner_type",p.partner_type,"select",obPick("partner"),<span title="Partner Type in HubSpot decides which side(s) this prospect appears on: Both and Undetermined show on Buyer and Publisher">{chip(p.partner_type||"Undetermined",p.partner_type&&!obPick("partner").includes(p.partner_type)?C.amber:C.sub)}{p.partner_type&&!obPick("partner").includes(p.partner_type)&&<span style={{color:C.amber,marginLeft:4}} title={`"${p.partner_type}" is not one of HubSpot's Partner Type values (${obPick("partner").join(", ")}). Click the chip to set a valid one.`}>⚠ not a HubSpot value</span>}</span>)}</div>
             {(p.suggested_account_crm_id&&["auto_matched","needs_review"].includes(p.match_status||""))&&(()=>{const acc=accts.find(x=>x.crm_id===p.suggested_account_crm_id);return <div style={{marginTop:4,fontSize:11,fontWeight:500,color:C.amber,display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
               <span>{p.match_status==="auto_matched"?"Became an account:":"Possible account match:"} <b>{acc?acc.name:p.suggested_account_crm_id}</b></span>
               <button onClick={()=>{if(confirm(`Link this prospect to the account "${acc?acc.name:p.suggested_account_crm_id}"? This saves Linked CRM Account to HubSpot and graduates the prospect off this report.`))matchProspect(p,"confirm");}} style={{background:C.green,border:"none",borderRadius:4,color:"#fff",cursor:"pointer",fontSize:10,fontWeight:700,padding:"2px 8px"}}>Confirm & link</button>
               <button onClick={()=>matchProspect(p,"dismiss")} style={{background:"none",border:`1px solid ${C.border}`,borderRadius:4,color:C.sub,cursor:"pointer",fontSize:10,padding:"2px 8px"}}>Not a match</button>
             </div>;})()}
           </td>
-          <td style={td}>{cellBtn(`pi${id}`,"prospect",id,"intake_status",p.intake_status,"select",OB_PICK.intake,chip(p.intake_status||"—",stC(p.intake_status)))}</td>
-          <td style={td}>{cellBtn(`pm${id}`,"prospect",id,"msa_status",p.msa_status,"select",OB_PICK.pros_msa,chip(p.msa_status||"—",stC(p.msa_status)))}</td>
-          <td style={td}>{cellBtn(`pc${id}`,"prospect",id,"contract_status",p.contract_status,"select",OB_PICK.pros_contract,chip(p.contract_status||"—",stC(p.contract_status)))} {wd(p.workdrive_contract_link)}</td>
-          <td style={td}>{cellBtn(`pw${id}`,"prospect",id,"who_closed",p.who_closed,"select",OB_PICK.owners,<span>{p.who_closed||<span style={{color:C.dim}}>set…</span>}</span>)}</td>
+          <td style={td}>{cellBtn(`pi${id}`,"prospect",id,"intake_status",p.intake_status,"select",obPick("intake"),chip(p.intake_status||"—",stC(p.intake_status)))}</td>
+          <td style={td}>{cellBtn(`pm${id}`,"prospect",id,"msa_status",p.msa_status,"select",obPick("pros_msa"),chip(p.msa_status||"—",stC(p.msa_status)))}</td>
+          <td style={td}>{cellBtn(`pw${id}`,"prospect",id,"who_closed",p.who_closed,"select",obPick("closed_deal"),<span>{p.who_closed||<span style={{color:C.dim}}>set…</span>}</span>)}</td>
           {actCell("prospect",id,p,true)}
           <td style={{...td,maxWidth:240}}>
             {cellBtn(`pn${id}`,"prospect",id,"next_action",p.next_action,"textarea",null,<span style={{color:p.next_action?C.text:C.dim}}>{p.next_action||"add next action…"}</span>)}
             <div style={{fontSize:10}}>{cellBtn(`pf${id}`,"prospect",id,"next_follow_up_date",p.next_follow_up_date,"date",null,p.next_follow_up_date?<span style={{color:C.amber}}>follow up {fmtD(p.next_follow_up_date)}</span>:<span style={{color:C.dim}}>set follow-up…</span>)}</div>
             {cellBtn(`po${id}`,"prospect",id,"onboarding_notes",p.onboarding_notes,"textarea",null,<div style={{fontSize:10,color:p.onboarding_notes?C.sub:C.dim}}>{p.onboarding_notes?String(p.onboarding_notes).slice(0,80):"notes…"}</div>)}
           </td>
-          <td style={td}>{removeBtn("prospect",id)}</td>
+          <td style={td}>{removeBtn("prospect:"+side,id,side)}</td>
         </tr>;})}
         </tbody>
       </table>
 
       {grpHd(isB?"Onboarding — new accounts":"Onboarding",cap(A,gk("a")).length,A.length,gk("a"))}
       <table style={{borderCollapse:"collapse",width:"100%",minWidth:980}}>
-        <thead><tr>{SH(gk("a"),"account","Account")}{SH(gk("a"),"status","Account status")}{SH(gk("a"),null,"MSA status / date")}{SH(gk("a"),null,"Paperwork")}{SH(gk("a"),"closed","Closed by")}{SH(gk("a"),"act","Last activity")}{SH(gk("a"),"days","Days")}{SH(gk("a"),null,"Notes")}{SH(gk("a"),null,"")}</tr></thead>
+        <thead><tr>{SH(gk("a"),"account","Account")}{SH(gk("a"),"status","Account status")}{SH(gk("a"),"mgr","Account Manager")}{SH(gk("a"),null,"MSA status / date")}{SH(gk("a"),"closed","Closed the Deal")}{SH(gk("a"),"act","Last activity")}{SH(gk("a"),"days","Days")}{SH(gk("a"),null,"Notes")}{SH(gk("a"),null,"")}</tr></thead>
         <tbody>
-        {A.length===0&&<tr><td style={{...td,color:C.dim}} colSpan={9}>None.</td></tr>}
-        {cap(A,gk("a")).map(x=>{const id=x.crm_id;const stCol=stKey0;const noteCol=isB?"buyer_notes":"publisher_notes";const msa=msaOf(id,side);
-          const aOff=camps.filter(c=>c.side===side&&c.account_crm_id===id);
+        {A.length===0&&<tr><td style={{...td,color:C.dim}} colSpan={9}>{filtersOn?"No onboarding accounts match the filters.":"None."}</td></tr>}
+        {cap(A,gk("a")).map(x=>{const id=x.crm_id;const stCol=stKey0;const mgrCol="owner_name";const noteCol=isB?"buyer_notes":"publisher_notes";const msa=msaOf(id,side);
+          const aAll=camps.filter(c=>c.side===side&&c.account_crm_id===id);
+          const aOff=showDone?aAll:aAll.filter(c=>!offerDone(c));
+          const aHid=aAll.length-aOff.length;
           const aOffF=aOff.filter(offerFilter);
           const aKey=side+":"+id;const aOpen=openAcct===aKey;
           return <React.Fragment key={id}><tr>
           <td style={{...td,fontWeight:700}}>
             <button onClick={()=>setOpenAcct(aOpen?null:aKey)} title="Show this account's offers" style={{background:"none",border:"none",color:C.accent,cursor:"pointer",fontSize:11,padding:"0 4px 0 0"}}>{aOpen?"▾":"▸"}</button>
-            {x.name} <span style={{fontSize:10,color:aOff.length?C.accent:C.dim,fontWeight:400}}>({aOff.length} offer{aOff.length===1?"":"s"})</span>
+            {x.name} <span style={{fontSize:10,color:aOff.length?C.accent:C.dim,fontWeight:400}}>({aOff.length} offer{aOff.length===1?"":"s"}{aHid?`, ${aHid} completed hidden`:""})</span>
             <div style={{fontSize:10,color:C.dim}}>{x.verticals||""}</div></td>
-          <td style={td}>{cellBtn(`as${id}`,"account",id,stCol,x[stCol],"select",isB?OB_PICK.acct_buyer:OB_PICK.acct_pub,chip(x[stCol]||"—",stC(x[stCol])))}</td>
+          <td style={td}>{cellBtn(`as${id}`,"account",id,stCol,x[stCol],"select",isB?obPick("acct_buyer"):obPick("acct_pub"),chip(x[stCol]||"—",stC(x[stCol])))}</td>
+          <td style={td}>{cellBtn(`am${side}${id}`,"account",id,mgrCol,x[mgrCol],"select",obPick("acct_mgr"),<span title="Company owner in HubSpot">{x[mgrCol]||<span style={{color:C.dim}}>assign…</span>}</span>)}</td>
           <td style={td}>{chip(msa.t,stC(msa.t))}{msa.d?<span style={{fontSize:11,color:C.sub}}> {fmtD(msa.d)}</span>:null} {wd(msa.link)}</td>
-          <td style={td}>{chip((isB?x.buyer_paperwork_status:x.publisher_paperwork_status)||x.overall_paperwork_status||"—",stC((isB?x.buyer_paperwork_status:x.publisher_paperwork_status)==="Complete"?"Complete":""))}</td>
-          <td style={td}>{cellBtn(`ao${id}`,"account",id,"closed_the_deal",x.closed_the_deal,"select",OB_PICK.owners,<span>{x.closed_the_deal||<span style={{color:C.dim}}>set…</span>}</span>)}</td>
+
+          <td style={td}>{cellBtn(`ao${id}`,"account",id,"closed_the_deal",x.closed_the_deal,"select",obPick("closed_deal"),<span>{x.closed_the_deal||<span style={{color:C.dim}}>set…</span>}</span>)}</td>
           {actCell("account",id,x,true)}
           <td style={{...td,maxWidth:240}}>{cellBtn(`an${id}`,"account",id,noteCol,x[noteCol],"textarea",null,<span style={{fontSize:11,color:x[noteCol]?C.sub:C.dim}}>{x[noteCol]?String(x[noteCol]).slice(0,90):"notes…"}</span>)}</td>
-          <td style={td}>{removeBtn("account:"+side,id)}</td>
+          <td style={{...td,whiteSpace:"nowrap"}}>{completeAcctBtn(x,side)} {removeBtn("account:"+side,id,side)}</td>
         </tr>
         {aOpen&&<tr><td style={{padding:"4px 8px 14px 26px",borderBottom:`1px solid ${C.border}`}} colSpan={9}>
           <div style={{display:"flex",alignItems:"center",gap:10,margin:"6px 0"}}>
@@ -22712,65 +23041,41 @@ function OnboardingPage({user}){
         </tbody>
       </table>
 
-      {D.review.length>0&&<React.Fragment>
-        <div style={{display:"flex",alignItems:"baseline",gap:10,margin:"16px 0 6px",flexWrap:"wrap"}}>
-          <div style={{fontSize:12,fontWeight:800,color:C.amber,letterSpacing:"0.05em",textTransform:"uppercase"}}>Agreements needing campaign match ({D.review.length})</div>
-          <div style={{fontSize:10,color:C.dim}}>signed/sent IOs with no linked {side} campaign — set the {isB?"Buyer":"Publisher"} Campaign on the agreement in HubSpot (Contracts & Agreements); linking from here is pending approval</div>
-        </div>
-        <table style={{borderCollapse:"collapse",width:"100%",minWidth:980}}>
-          <thead><tr><th style={th}>Agreement</th><th style={th}>Account</th><th style={th}>Status</th><th style={th}>Created</th><th style={th}>Likely campaign match</th><th style={th}></th></tr></thead>
-          <tbody>
-          {D.review.map(k=>{
-            const kt=new Set(String(k.name||"").toLowerCase().replace(/[^a-z0-9$ ]+/g," ").split(/\s+/).filter(w=>w.length>2&&!["the","and","pub","buyer","universal"].includes(w)));
-            const cands=camps.filter(c=>c.side===side&&c.account_crm_id===k.account_crm_id&&!graduated(c))
-              .map(c=>{let s=0;for(const w of String(c.name||"").toLowerCase().replace(/[^a-z0-9$ ]+/g," ").split(/\s+/))if(w.length>2&&kt.has(w))s++;return {c,s};})
-              .sort((a,b)=>b.s-a.s).slice(0,3);
-            return <tr key={k.crm_id}>
-              <td style={{...td,fontWeight:700,maxWidth:300}}>{k.name} {wd(k.workdrive_file_link||k.signed_pdf_link)}</td>
-              <td style={td}>{k.account_name||"—"}</td>
-              <td style={td}>{chip(k.status||"—",stC(k.status))}{k.signed_date?<span style={{fontSize:11,color:C.sub}}> {fmtD(k.signed_date)}</span>:null}</td>
-              <td style={{...td,fontSize:11,color:C.sub}}>{fmtD(String(k.created_time||"").slice(0,10))}</td>
-              <td style={td}>{cands.length===0?<span style={{color:C.dim,fontSize:11}}>no open {side} campaigns on this account</span>
-                :cands.map(({c,s})=><div key={c.crm_id} style={{fontSize:11,marginBottom:2}}>{s>0?"★ ":""}{c.name} {chip(c.offer_status||c.io_status||"no status",stC(c.offer_status))}</div>)}</td>
-              <td style={td}><button title="Not an onboarding item — hide from this report (the HubSpot agreement is untouched)" onClick={()=>{if(confirm("Hide this agreement from the onboarding report? It stays untouched in HubSpot."))setPin("contract",k.crm_id,"report_include","false","dismissed from match review");}} style={{background:"none",border:"none",color:C.dim,cursor:"pointer",fontSize:12}}>✕</button></td>
-            </tr>;})}
-          </tbody>
-        </table>
-      </React.Fragment>}
-
       {grpHd("New offers — in flight",cap(O,gk("o")).length,O.length,gk("o"))}
       <table style={{borderCollapse:"collapse",width:"100%",minWidth:1080}}>
-        <thead><tr>{SH(gk("o"),null,"")}{SH(gk("o"),"account","Account")}{SH(gk("o"),"name","Offer / campaign")}{SH(gk("o"),"offer","Offer status")}{SH(gk("o"),"io","IO status / date")}{SH(gk("o"),"fup","Follow-up")}{SH(gk("o"),"act","Last activity")}{SH(gk("o"),"days","Days")}{SH(gk("o"),null,"Next action")}{SH(gk("o"),null,"")}</tr></thead>
+        <thead><tr>{SH(gk("o"),null,"")}{SH(gk("o"),"account","Account")}{SH(gk("o"),"name","Offer / campaign")}{SH(gk("o"),"offer",stLabel(side))}{SH(gk("o"),"io","IO status / date")}{SH(gk("o"),"setup","Setup status")}{SH(gk("o"),null,"Setup comments")}{SH(gk("o"),"fup","Follow-up")}{SH(gk("o"),"act","Last activity")}{SH(gk("o"),"days","Days")}{SH(gk("o"),null,"Next action")}{SH(gk("o"),null,"")}</tr></thead>
         <tbody>
-        {O.length===0&&<tr><td style={{...td,color:C.dim}} colSpan={10}>Nothing in flight{showDone?"":" (completed offers are hidden — tick Show completed)"}.</td></tr>}
-        {cap(O,gk("o")).map(c=>{const id=c.crm_id;const rt=c.side+"_campaign";const doc=ioDocOf(c);const done=graduated(c);return <React.Fragment key={id}>
+        {O.length===0&&<tr><td style={{...td,color:C.dim}} colSpan={12}>Nothing in flight{showDone?"":" (completed offers are hidden — tick Show completed)"}.</td></tr>}
+        {cap(O,gk("o")).map(c=>{const id=c.crm_id;const rt=c.side+"_campaign";const doc=ioDocOf(c);const done=offerDone(c);return <React.Fragment key={id}>
         <tr style={done?{opacity:0.65}:undefined} title={whyShown(c)?`On the report because: ${whyShown(c)}`:undefined}>
           <td style={td}><button onClick={()=>setOpenRow(openRow===id?null:id)} style={{background:"none",border:"none",color:C.accent,cursor:"pointer",fontSize:11}}>{openRow===id?"▾":"▸"}</button></td>
-          <td style={{...td,fontWeight:700}}>{c.account_name||"—"} {done&&chip(c.campaign_status==="Active"?"LIVE":"COMPLETE",C.green)}</td>
-          <td style={td}>{cellBtn(`cn${id}`,rt,id,"name",c.name,"text",null,c.name)}<div style={{fontSize:10,color:C.dim}}>{c.callgrid_campaign||""}</div>{!done&&whyShown(c)==="new signed agreement"&&<div style={{marginTop:2}}>{chip("NEW SIGNED AGREEMENT",C.amber)}</div>}</td>
-          <td style={td}>{cellBtn(`co${id}`,rt,id,"offer_status",c.offer_status,...selOf(c,"offer_status",OB_PICK.offer),chip(c.offer_status||"—",stC(c.offer_status)))}
-            {c.offer_status==="Ready for Launch"&&!(doc&&doc.status==="Signed")&&<div style={{marginTop:3}} title="No executed IO document is linked to this campaign in Contracts & Agreements. A Signed text status alone is not proof. Match the agreement on the CRM Agreements tab — nothing is paused or changed automatically.">{chip("⚠ NO EXECUTED IO LINKED",C.red)}</div>}
-            {c.offer_status==="Ready for Launch"&&!cMatches.some(m=>["Confirmed","Ready for Launch","Live"].includes(m.match_stage)&&(m.buyer_campaign_crm_id===c.crm_id||m.publisher_campaign_crm_id===c.crm_id))&&<div style={{marginTop:3}} title="No confirmed buyer-publisher match exists for this campaign. Confirm one on the CRM Supply & Demand tab before launch.">{chip("⚠ NO CONFIRMED MATCH",C.amber)}</div>}
+          <td style={{...td,fontWeight:700}}>{c.account_name||"—"} {finished(c)&&chip(stOf(c).toUpperCase(),C.green)}{acctPeople(c)}</td>
+          <td style={td}>{cellBtn(`cn${id}`,rt,id,"name",c.name,"text",null,c.name)}<div style={{fontSize:10,color:C.dim}}>{c.callgrid_campaign||""}</div><div style={{marginTop:2}}>{originChip(c)}</div>{!done&&whyShown(c)==="new signed agreement"&&<div style={{marginTop:2}}>{chip("NEW SIGNED AGREEMENT",C.amber)}</div>}</td>
+          <td style={td}>{cellBtn(`co${id}`,rt,id,stKeyOf(c),stOf(c),...selOf(c,stKeyOf(c),stPick(c.side)),chip(stOf(c)||"—",stC(stOf(c))))}{stChips(c)}
+            {readyLaunch(c)&&!(doc&&doc.status==="Signed")&&<div style={{marginTop:3}} title="No executed IO document is linked to this campaign in Contracts & Agreements. A Signed text status alone is not proof. Match the agreement on the CRM Agreements tab — nothing is paused or changed automatically.">{chip("⚠ NO EXECUTED IO LINKED",C.red)}</div>}
+            {readyLaunch(c)&&!cMatches.some(m=>["Confirmed","Ready for Launch","Live"].includes(m.match_stage)&&(m.buyer_campaign_crm_id===c.crm_id||m.publisher_campaign_crm_id===c.crm_id))&&<div style={{marginTop:3}} title="No confirmed buyer-publisher match exists for this campaign. Confirm one on the CRM Supply & Demand tab before launch.">{chip("⚠ NO CONFIRMED MATCH",C.amber)}</div>}
           </td>
           <td style={td}>
-            {cellBtn(`ci${id}`,rt,id,"io_status",c.io_status,"select",OB_PICK.io,chip(c.io_status||(doc?doc.status:"—"),stC(c.io_status||doc?.status)))}
+            {cellBtn(`ci${id}`,rt,id,"io_status",c.io_status,"select",obPick("io"),chip(c.io_status||(doc?doc.status:"—"),stC(c.io_status||doc?.status)))}
             {" "}{cellBtn(`cd${id}`,rt,id,"io_date_signed",c.io_date_signed,"date",null,<span style={{fontSize:11,color:C.sub}}>{c.io_date_signed?fmtD(c.io_date_signed):(doc?.signed_date?fmtD(doc.signed_date):"set date…")}</span>)}
             {" "}{wd(c.io_workdrive_link||doc?.workdrive_file_link||doc?.signed_pdf_link)}
           </td>
+          {setupCells(c)}
           <td style={td}>{cellBtn(`cw${id}`,rt,id,"follow_up_owner",c.follow_up_owner,"select",OB_PICK.owners,<span>{c.follow_up_owner||<span style={{color:C.dim}}>assign…</span>}</span>)}</td>
           {actCell(rt,id,c,false)}
           <td style={{...td,maxWidth:240}}>
             {cellBtn(`ca${id}`,rt,id,"next_action",c.next_action,"textarea",null,<span style={{color:c.next_action?C.text:C.dim}}>{c.next_action||"add next action…"}</span>)}
             <div style={{fontSize:10}}>{cellBtn(`cf${id}`,rt,id,"follow_up_date",c.follow_up_date,"date",null,c.follow_up_date?<span style={{color:C.amber}}>follow up {fmtD(c.follow_up_date)}</span>:<span style={{color:C.dim}}>set follow-up…</span>)}</div>
           </td>
-          <td style={td}>
-            {done&&(kept(rt,id)
+          <td style={{...td,whiteSpace:"nowrap"}}>
+            {completeOfferBtn(c)}{" "}
+            {finished(c)&&!offerMC(c)&&(kept(rt,id)
               ?<button title="Reopened as a visible exception (who/when recorded). Click to return it to completed — the real live status was never changed." onClick={()=>setPin(rt,id,"keep_active",null)} style={{background:"none",border:`1px solid ${C.accent}`,borderRadius:4,cursor:"pointer",fontSize:10,color:C.accent,padding:"1px 6px"}}>reopened ✕</button>
               :<button title="Reopen: keep this completed item on the active report as a visible exception, with who/when and a reason recorded. The live status in HubSpot/CallGrid is not changed." onClick={()=>{const note=prompt("Why reopen this item? (recorded in the override log)","follow-up needed");if(note==null)return;setPin(rt,id,"keep_active","true",note||"reopened");}} style={{background:"none",border:`1px solid ${C.border}`,borderRadius:4,cursor:"pointer",fontSize:10,color:C.sub,padding:"1px 6px"}}>Reopen</button>)}
-            {removeBtn(rt,id)}
+            {removeBtn(rt,id,c.side)}
           </td>
         </tr>
-        {openRow===id&&<tr><td style={{padding:0,borderBottom:"none"}} colSpan={10}>{offerDetail(c)}</td></tr>}
+        {openRow===id&&<tr><td style={{padding:0,borderBottom:"none"}} colSpan={12}>{offerDetail(c)}</td></tr>}
         </React.Fragment>;})}
         </tbody>
       </table>
@@ -22823,6 +23128,165 @@ function OnboardingPage({user}){
         </div>;})}
     </div>;};
 
+  // ── Moved to Active (Nov 18) ──
+  // Accounts that went from Onboarding/Intake to Active on a side, with the
+  // onboarding history preserved. Evidence comes only from what is recorded:
+  //   1. onboarding_history account entries (go-live engine: first campaign
+  //      verified live in CallGrid), and
+  //   2. ob_change_log status transitions Onboarding/Intake → Active (made on
+  //      the dashboard, or directly in HubSpot and detected by the hourly sync
+  //      from v2.6 on).
+  // The earliest piece of evidence per account and side is the "went active"
+  // date. Nothing is inferred from an account simply being Active today.
+  const movedActive=React.useMemo(()=>{
+    const m=new Map();
+    const add=(acctId,side,at,src,by)=>{if(!acctId||!side||!at)return;const k=side+":"+acctId;const ex=m.get(k);
+      const ev={at:String(at),src,by};
+      if(!ex)m.set(k,{acctId,side,at:ev.at,src,by,events:[ev]});
+      else{ex.events.push(ev);if(ev.at<ex.at){ex.at=ev.at;ex.src=src;ex.by=by;}}};
+    for(const h of obHist)if(h.kind==="account")add(h.account_crm_id,h.side,h.verified_live_at||h.completed_at,"verified live (first campaign live in CallGrid)","go-live engine");
+    for(const l of statusLog){
+      if(l.new_value!=="Active"||!/^(Onboarding|Intake)/i.test(l.old_value||""))continue;
+      add(l.crm_id,l.field==="buyer_account_status"?"buyer":"publisher",l.changed_at,`status changed: ${l.old_value} → Active`,l.changed_by);
+    }
+    return [...m.values()];
+  },[obHist,statusLog]);
+  // Nyala: deals taking billable calls in CallGrid (by deal code, last 14
+  // days) while their HubSpot stage is still before Closed Won – Live
+  const [cgLive,setCgLive]=useState(null);
+  const [liveBusy,setLiveBusy]=useState(null);
+  useEffect(()=>{if(obView!=="active"||cgLive)return;(async()=>{
+    const since=new Date(Date.now()-14*864e5).toISOString().slice(0,10);
+    try{const r=await sbAll(`callgrid_calls?date=gte.${since}&billable=is.true&deal_code=not.is.null&select=deal_code,date&order=inbound_call_id`);
+      const m=new Map();for(const c of r||[]){const e=m.get(c.deal_code)||{n:0,last:""};e.n++;if(c.date>e.last)e.last=c.date;m.set(c.deal_code,e);}setCgLive(m);}
+    catch(_e){setCgLive(new Map());}})();},[obView,cgLive]);
+  const liveLabel=(dealOpts?.pipeline_stages||[]).find(x=>x.key==="live")?.label||null;
+  const liveNotWon=React.useMemo(()=>!cgLive?[]:camps.filter(c=>c.side==="buyer"&&c.callgrid_campaign&&cgLive.get(c.callgrid_campaign)
+    &&!/closed\s*won|\blive\b/i.test(c.offer_status||"")&&!/closed\s*lost/i.test(c.offer_status||"")),[camps,cgLive]);
+  async function markLive(c){
+    if(!liveLabel){alert("HubSpot stages are not loaded yet; try again in a moment.");return;}
+    const g=cgLive.get(c.callgrid_campaign);
+    if(!confirm(`Move "${c.name}" to ${liveLabel} in HubSpot?\n\nIt took ${g.n} billable call${g.n===1?"":"s"} in CallGrid in the last 14 days (latest ${g.last}) but HubSpot still says "${c.offer_status||"no stage"}".`))return;
+    setLiveBusy(c.crm_id);
+    try{
+      const j=await writeCrmField("buyer_campaign",c.crm_id,{offer_status:liveLabel},{expected_old:{offer_status:c.offer_status??null}});
+      setCamps(cs=>cs.map(r=>r.crm_id===c.crm_id?{...r,...(j?.row||{offer_status:liveLabel})}:r));
+      flashToast(`${c.name}: ${liveLabel} ✓`);
+    }catch(e){alert(`Could not move it: ${e?.message||e}`);}
+    setLiveBusy(null);
+  }
+  const liveNotWonBox=()=>!liveNotWon.length?null:<div style={{...card,marginBottom:14,borderColor:C.amber+"88"}}>
+    <div style={{fontSize:13,fontWeight:800,color:C.amber,marginBottom:4}}>LIVE IN CALLGRID, NOT LIVE IN HUBSPOT ({liveNotWon.length})</div>
+    <div style={{fontSize:10.5,color:C.dim,marginBottom:8}}>Deals whose code took billable calls in the last 14 days while the HubSpot stage is still before {liveLabel||"Closed Won – Live"}. Move them so the pipeline, onboarding and reports agree.</div>
+    <table style={{borderCollapse:"collapse",width:"100%"}}>
+      <thead><tr>{["Deal","Account","Code","HubSpot stage","Billable calls (14d)","Latest call",""].map((h,i)=><th key={i} style={th}>{h}</th>)}</tr></thead>
+      <tbody>{liveNotWon.map(c=>{const g=cgLive.get(c.callgrid_campaign);return <tr key={c.crm_id}>
+        <td style={{...td,fontWeight:700}}>{c.name}</td>
+        <td style={td}>{c.account_name||"—"}</td>
+        <td style={{...td,fontFamily:"monospace",fontSize:11}}>{c.callgrid_campaign}</td>
+        <td style={td}>{chip(c.offer_status||"—",C.amber)}</td>
+        <td style={td}>{g.n}</td>
+        <td style={td}>{fmtD(g.last)}</td>
+        <td style={td}><Btn outline color={C.green} disabled={liveBusy===c.crm_id} onClick={()=>markLive(c)} style={{padding:"3px 10px",fontSize:11}}>{liveBusy===c.crm_id?"Saving…":`→ ${liveLabel||"Live"}`}</Btn></td>
+      </tr>;})}</tbody>
+    </table>
+  </div>;
+  const activeView=()=>{
+    const cutoff=activePeriod==="all"?"":new Date(Date.now()-Number(activePeriod)*864e5).toISOString();
+    const stK=s=>s==="buyer"?"buyer_account_status":"publisher_account_status";
+    const rows=movedActive.filter(r=>{
+      if(fSideOb!=="Both"&&fSideOb.toLowerCase()!==r.side)return false;
+      if(cutoff&&r.at<cutoff)return false;
+      const x=acctById.get(r.acctId);
+      if(!x)return true; // account deleted in HubSpot: keep the history row visible
+      return hit(x.name)&&acctFilter(x,r.side);
+    }).sort((a,b)=>b.at.localeCompare(a.at));
+    const daysIn=r=>{const x=acctById.get(r.acctId);const st=x?.created_time;if(!st)return null;const n=Math.round((new Date(r.at)-new Date(st))/864e5);return n<0?0:n;};
+    const histFor=r=>obHist.find(h=>h.kind==="account"&&h.account_crm_id===r.acctId&&h.side===r.side);
+    return <div style={{...card,marginBottom:20,overflowX:"auto"}}>
+      <div style={{display:"flex",alignItems:"baseline",gap:12,flexWrap:"wrap",marginBottom:6}}>
+        <div style={{fontSize:14,fontWeight:800,color:C.text,letterSpacing:"0.04em"}}>MOVED TO ACTIVE</div>
+        <span style={{fontSize:11,color:C.sub}}>{rows.length} account{rows.length===1?"":"s"}</span>
+        <div style={{display:"flex",border:`1px solid ${C.border}`,borderRadius:8,overflow:"hidden",marginLeft:"auto"}}>
+          {[["30","30 days"],["90","90 days"],["all","All time"]].map(([k,l])=><button key={k} onClick={()=>setActivePeriod(k)} style={{background:activePeriod===k?C.accent:"transparent",color:activePeriod===k?C.accentFg:C.sub,border:"none",padding:"4px 12px",fontSize:11,fontWeight:700,cursor:"pointer"}}>{l}</button>)}
+        </div>
+      </div>
+      <div style={{fontSize:10.5,color:C.dim,marginBottom:8}}>Accounts that moved from Onboarding to Active, newest first. "Went active" is the first recorded evidence: the go-live engine verifying the first live campaign, or an account status change to Active (dashboard edits since Nov 17; edits made directly in HubSpot from Nov 18). Earlier moves were not recorded and are not guessed. ▸ shows the onboarding history.</div>
+      <table style={{borderCollapse:"collapse",width:"100%",minWidth:1000}}>
+        <thead><tr>{["","Account","Side","Went active","How","Account Manager","Closed the Deal","Status now","Days in onboarding","Offers"].map((h,i)=><th key={i} style={th} title={h==="Days in onboarding"?"From the account's creation in HubSpot to going active":undefined}>{h}</th>)}</tr></thead>
+        <tbody>
+        {rows.length===0&&<tr><td style={{...td,color:C.dim}} colSpan={10}>{filtersOn||ql?"No accounts match the filters for this period.":"No recorded moves to Active in this period."}</td></tr>}
+        {rows.map(r=>{const x=acctById.get(r.acctId);const k=r.side+":"+r.acctId;const open3=openActive===k;const h=histFor(r);
+          const offs=camps.filter(c=>c.side===r.side&&c.account_crm_id===r.acctId);const dIn=daysIn(r);
+          return <React.Fragment key={k}><tr>
+            <td style={td}><button onClick={()=>setOpenActive(open3?null:k)} style={{background:"none",border:"none",color:C.accent,cursor:"pointer",fontSize:11}}>{open3?"▾":"▸"}</button></td>
+            <td style={{...td,fontWeight:700}}>{x?.name||h?.account_name||r.acctId}</td>
+            <td style={td}>{chip(r.side==="buyer"?"BUYER":"PUB",r.side==="buyer"?C.teal:C.purple)}</td>
+            <td style={{...td,whiteSpace:"nowrap"}}>{fmtD(r.at)}</td>
+            <td style={{...td,fontSize:11,color:C.sub,maxWidth:240}}>{r.src}{r.by?<div style={{fontSize:10,color:C.dim}}>by {r.by}</div>:null}</td>
+            <td style={td}>{mgrOf(x,r.side)||<span style={{color:C.dim}}>not set</span>}</td>
+            <td style={td}>{x?.closed_the_deal||<span style={{color:C.dim}}>not set</span>}</td>
+            <td style={td}>{chip(x?.[stK(r.side)]||"—",stC(x?.[stK(r.side)]))}
+              {x&&/^(Onboarding|Intake)/i.test(x[stK(r.side)]||"")&&<div style={{marginTop:3,fontSize:10,color:C.amber}} title="Went live (verified in CallGrid) but the account status in HubSpot still says onboarding. Update it in HubSpot or click it on the By Account view.">⚠ HubSpot status not updated</div>}</td>
+            <td style={{...td,...mono}}>{dIn==null?"—":dIn}</td>
+            <td style={{...td,fontSize:11}}>{offs.length}</td>
+          </tr>
+          {open3&&<tr><td colSpan={10} style={{padding:"8px 16px 14px 34px",borderBottom:`1px solid ${C.border}`,background:"rgba(255,255,255,0.02)"}}>
+            <div style={{fontSize:10,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:6}}>Onboarding history</div>
+            <div style={{display:"flex",gap:18,flexWrap:"wrap",fontSize:11.5,marginBottom:8}}>
+              <span><span style={{color:C.sub}}>Account created:</span> {fmtD(x?.created_time)}</span>
+              {h?.first_call_at&&<span><span style={{color:C.sub}}>First call:</span> {String(h.first_call_at).slice(0,16).replace("T"," ")} UTC</span>}
+              {h?.verified_live_at&&<span><span style={{color:C.sub}}>First detected live:</span> {String(h.verified_live_at).slice(0,16).replace("T"," ")} UTC</span>}
+              {h&&<span><span style={{color:C.sub}}>Docs:</span> {h.doc_flags?(h.doc_flags.cleared_at?"resolved":(h.doc_flags.classification||"flagged")):"verified"}</span>}
+              {(()=>{const msa=msaOf(r.acctId,r.side);return <span><span style={{color:C.sub}}>MSA:</span> {msa.t}{msa.d?` ${fmtD(msa.d)}`:""} {wd(msa.link)}</span>;})()}
+            </div>
+            <div style={{fontSize:11,color:C.sub,marginBottom:8}}>
+              {[...r.events].sort((a,b)=>a.at.localeCompare(b.at)).map((e,i)=><div key={i}>{fmtD(e.at)}: {e.src}{e.by?` (by ${e.by})`:""}</div>)}
+              {statusLog.filter(l=>l.crm_id===r.acctId&&l.field===stK(r.side)&&l.new_value!=="Active").map((l,i)=><div key={"s"+i}>{fmtD(l.changed_at)}: {l.old_value||"(blank)"} → {l.new_value||"(blank)"}{l.changed_by?` (by ${l.changed_by})`:""}</div>)}
+            </div>
+            {Array.isArray(h?.contracts)&&h.contracts.length>0&&<div style={{marginBottom:8}}>
+              <div style={{fontSize:10,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:4}}>Agreements at completion</div>
+              {h.contracts.map((k2,i)=><div key={i} style={{fontSize:11.5,marginBottom:2}}>{chip(k2.status||"—",stC(k2.status))} {k2.name} {k2.link&&<a href={k2.link} target="_blank" rel="noreferrer" style={{color:C.accent,fontSize:10}}>doc ↗</a>}</div>)}
+            </div>}
+            {offs.length>0&&<div style={{overflowX:"auto"}}>{offersTable("ma"+k,offs,false)}</div>}
+            {x&&<button onClick={()=>openHist("account",x.crm_id,x.name)} style={{marginTop:8,background:"none",border:`1px solid ${C.border}`,borderRadius:4,color:C.sub,cursor:"pointer",fontSize:10,padding:"2px 8px"}}>Account change history</button>}
+          </td></tr>}
+          </React.Fragment>;})}
+        </tbody>
+      </table>
+    </div>;
+  };
+
+  // ── Removed from report (Nov 18): every manual removal, restorable ──
+  const removedRows=React.useMemo(()=>ovs.filter(o=>o.field==="report_include"&&o.value==="false"&&o.set_by!=="go-live engine"),[ovs]);
+  const nameOfOv=o=>(o.record_type.startsWith("prospect")?(pros||[]).find(p=>p.crm_id===o.crm_id)?.name
+    :o.record_type.startsWith("account")?accts.find(a=>a.crm_id===o.crm_id)?.name
+    :o.record_type==="contract"?contracts.find(k=>k.crm_id===o.crm_id)?.name
+    :camps.find(c=>c.crm_id===o.crm_id)?.name)||o.crm_id;
+  const whereOfOv=o=>{const [kind,side]=o.record_type.split(":");
+    const sd=side||(kind.startsWith("buyer")?"buyer":kind.startsWith("publisher")?"publisher":"");
+    const what=kind==="prospect"?"Prospect":kind==="account"?"Account":kind==="contract"?"Agreement":"Offer";
+    return `${what} · ${sd?(sd==="buyer"?"Buyer":"Publisher"):"both sides"}`;};
+  async function restoreRemoved(o){
+    if(!confirm(`Restore "${nameOfOv(o)}" to the onboarding report (${whereOfOv(o)})?`))return;
+    try{
+      await sb("PATCH",`ob_overrides?id=eq.${o.id}`,{active:false,removed_by:myEmail,removed_at:new Date().toISOString()});
+      const o2=await sbAll("ob_overrides?active=eq.true&select=*");setOvs(o2||[]);
+      flashToast("Restored ✓");
+    }catch(e){alert(`Could not restore: ${e?.message||e}`);}
+  }
+
+  // ── Completed by hand (Nov 19 doc, section 1): listed and undoable ──
+  const completedRows=React.useMemo(()=>ovs.filter(o=>o.field==="manual_complete"&&o.value==="true"),[ovs]);
+  async function undoCompleted(o){
+    if(!confirm(`Bring "${nameOfOv(o)}" back to the active onboarding views (${whereOfOv(o)})?`))return;
+    try{
+      await sb("PATCH",`ob_overrides?id=eq.${o.id}`,{active:false,removed_by:myEmail,removed_at:new Date().toISOString()});
+      const o2=await sbAll("ob_overrides?active=eq.true&select=*");setOvs(o2||[]);
+      flashToast("Back in onboarding ✓");
+    }catch(e){alert(`Could not undo: ${e?.message||e}`);}
+  }
+
   // ── Item 5: comprehensive Excel export ──
   const PERIODS=[["this_week","This Week"],["last_week","Last Week"],["last7","Last 7 Days"],["this_month","This Month"],["last_month","Last Month"],["last30","Last 30 Days"],["qtd","Quarter to Date"],["custom","Custom Date Range"],["all","All Dates"]];
   const DATE_FIELDS=[["account_created","Account Created Date"],["prospect_created","Prospect Created Date"],["offer_created","Offer Created Date"],["last_activity","Last Activity Date"],["follow_up","Follow-Up Date"],["io_signed","IO Signed Date"]];
@@ -22867,9 +23331,9 @@ function OnboardingPage({user}){
       return out;};
     const offerOut=c=>{
       const out=[];const doc=ioDocOf(c);
-      if(c.offer_status==="Ready for Launch"&&!(doc&&doc.status==="Signed"))out.push(["No executed IO linked","Ready for Launch without a signed IO document"]);
-      if(c.offer_status==="Ready for Launch"&&!cMatches.some(m=>["Confirmed","Ready for Launch","Live"].includes(m.match_stage)&&(m.buyer_campaign_crm_id===c.crm_id||m.publisher_campaign_crm_id===c.crm_id)))out.push(["No confirmed match","no confirmed buyer-publisher pairing"]);
-      if(["Draft","Sent"].includes(c.io_status||""))out.push(["IO unsigned",`IO status ${c.io_status}`]);
+      if(readyLaunch(c)&&!(doc&&doc.status==="Signed"))out.push(["No executed IO linked","Ready for Launch without a signed IO document"]);
+      if(readyLaunch(c)&&!cMatches.some(m=>["Confirmed","Ready for Launch","Live"].includes(m.match_stage)&&(m.buyer_campaign_crm_id===c.crm_id||m.publisher_campaign_crm_id===c.crm_id)))out.push(["No confirmed match","no confirmed buyer-publisher pairing"]);
+      if(IO_OPEN.test(c.io_status||""))out.push(["IO unsigned",`IO status ${c.io_status}`]);
       if(c.rate==null&&c.io_rate==null)out.push(["Missing rate",""]);
       if(!c.payment_terms&&!c.io_payment_terms&&!c.synced_payment_terms)out.push(["Missing payment terms",""]);
       if(!c.vertical)out.push(["Missing vertical",""]);
@@ -22899,7 +23363,7 @@ function OnboardingPage({user}){
       const passA=x=>{
         if(!incAcct.has(x.crm_id))return false;
         if(aq&&!String(x.name||"").toLowerCase().includes(aq))return false;
-        if(exp.owner!=="All"&&(x[ownKey]||x.owner_name||"—")!==exp.owner)return false;
+        if(exp.owner!=="All"&&(x[ownKey]||"—")!==exp.owner)return false;
         if(exp.acctStatus!=="All"&&(x[stKey]||"—")!==exp.acctStatus)return false;
         if(exp.msa!=="All"){const s2=msaOf(x.crm_id,side).t;if(exp.msa==="Signed"?s2!=="Signed":s2==="Signed")return false;}
         return true;};
@@ -22911,9 +23375,9 @@ function OnboardingPage({user}){
         if(oq&&!String(c.name||"").toLowerCase().includes(oq))return false;
         if(exp.vert!=="All"&&normVert(c.vertical)!==exp.vert)return false;
         if(exp.traffic!=="All"&&String(c.traffic_type||"—")!==exp.traffic)return false;
-        if(exp.offerSt!=="All"&&String(c.offer_status||"—")!==exp.offerSt)return false;
+        if(exp.offerSt!=="All"&&(c.side!=="buyer"||String(c.offer_status||"—")!==exp.offerSt))return false;
         if(exp.io!=="All"&&String(c.io_status||"—")!==exp.io)return false;
-        if(exp.campSt!=="All"&&String(c.campaign_status||"—")!==exp.campSt)return false;
+        if(exp.campSt!=="All"&&(c.side!=="publisher"||String(c.campaign_status||"—")!==exp.campSt))return false;
         if(exp.fup==="Due or overdue"&&!(c.follow_up_date&&c.follow_up_date<=new Date().toISOString().slice(0,10)))return false;
         if(exp.fup==="Set"&&!c.follow_up_date)return false;
         if(exp.fup==="None"&&c.follow_up_date)return false;
@@ -22929,14 +23393,14 @@ function OnboardingPage({user}){
         const outs=[...acctOut(x,side),...offs.flatMap(c=>offerOut(c).map(([t,d2])=>[`${c.name}: ${t}`,d2]))];
         if(exp.outstandingOnly&&outs.length===0)continue;
         const lp=prosByAcct.get(x.crm_id);const msa=msaOf(x.crm_id,side);const la=laA2(x);
-        acctRows.push([x.name,side==="buyer"?"Buyer":"Publisher",x[ownKey]||x.owner_name||"",lp?.intake_status||"",x[stKey]||"",msa.t,msa.d||"",(side==="buyer"?x.buyer_paperwork_status:x.publisher_paperwork_status)||x.overall_paperwork_status||"",String(x.created_time||"").slice(0,10),la,la?daysWaiting(la):"",lp?.next_follow_up_date||"",lp?.next_action||"",offs.length,outs.map(o2=>o2[0]).join("; "),(side==="buyer"?x.buyer_notes:x.publisher_notes)||""]);
+        acctRows.push([x.name,side==="buyer"?"Buyer":"Publisher",x[ownKey]||"",x.closed_the_deal||"",lp?.intake_status||"",x[stKey]||"",msa.t,msa.d||"",(side==="buyer"?x.buyer_paperwork_status:x.publisher_paperwork_status)||x.overall_paperwork_status||"",String(x.created_time||"").slice(0,10),la,la?daysWaiting(la):"",lp?.next_follow_up_date||"",lp?.next_action||"",offs.length,outs.map(o2=>o2[0]).join("; "),(side==="buyer"?x.buyer_notes:x.publisher_notes)||""]);
         for(const [item,det] of acctOut(x,side))outRows.push([x.name,side==="buyer"?"Buyer":"Publisher","",item,det,""]);
       }
       for(const c of offersKept){
         const x=accts.find(a2=>a2.crm_id===c.account_crm_id);
         if(x&&offerFiltersOn===false&&!passA(x))continue;
         const doc=ioDocOf(c);const msa=x?msaOf(x.crm_id,side):{t:""};
-        offerRows.push([c.account_name||"",side==="buyer"?"Buyer":"Publisher",c.name||"",c.offer_origin||"",c.vertical||"",normVert(c.vertical),c.traffic_type||"",c.lead_type||"",c.rate??c.io_rate??null,c.billable_duration??c.io_duration??"",c.payment_terms||c.io_payment_terms||c.synced_payment_terms||"",c.io_states||"",c.call_hours||c.io_call_hours||"",c.time_zone||"",c.daily_cap??c.io_daily_cap??"",c.concurrency??c.io_concurrency??"",c.did||c.io_did||"",c.side==="buyer"?(c.api_spec||""):(c.rtb_id||""),c.side==="buyer"?(c.buyer_cpa_goal||""):"",c.offer_status||"",c.campaign_status||"",c.io_status||(doc?doc.status:""),c.io_date_signed||doc?.signed_date||"",c.io_workdrive_link||doc?.workdrive_file_link||doc?.signed_pdf_link||"",offerOut(c).map(o2=>o2[0]).join("; "),x?.[stKey]||"",msa.t||"",c.follow_up_owner||"",c.follow_up_date||"",c.next_action||"",laO2(c),String(c.created_time||"").slice(0,10),c.campaign_notes||""]);
+        offerRows.push([c.account_name||"",side==="buyer"?"Buyer":"Publisher",c.name||"",c.offer_origin||"",c.vertical||"",normVert(c.vertical),c.traffic_type||"",c.lead_type||"",c.rate??c.io_rate??null,c.billable_duration??c.io_duration??"",c.payment_terms||c.io_payment_terms||c.synced_payment_terms||"",(()=>{const st=obStatesOf(c);return st.text?(st.kind==="Proposed"?`Proposed: ${st.text}`:st.text):"";})(),c.call_hours||c.io_call_hours||"",c.time_zone||"",c.daily_cap??c.io_daily_cap??"",c.concurrency??c.io_concurrency??"",c.did||c.io_did||"",c.side==="buyer"?(c.api_spec||""):(c.rtb_id||""),c.side==="buyer"?(c.buyer_cpa_goal||""):"",c.side==="buyer"?(c.offer_status||""):"",c.side==="publisher"?(c.campaign_status||""):"",c.io_status||(doc?doc.status:""),c.campaign_setup_status||"",c.campaign_setup_comments||"",c.io_date_signed||doc?.signed_date||"",c.io_workdrive_link||doc?.workdrive_file_link||doc?.signed_pdf_link||"",offerOut(c).map(o2=>o2[0]).join("; "),x?.[stKey]||"",msa.t||"",x?.[ownKey]||"",x?.closed_the_deal||"",c.follow_up_owner||"",c.follow_up_date||"",c.next_action||"",laO2(c),String(c.created_time||"").slice(0,10),c.campaign_notes||""]);
         for(const [item,det] of offerOut(c))outRows.push([c.account_name||"",side==="buyer"?"Buyer":"Publisher",c.name||"",item,det,c.follow_up_date||""]);
       }
     }
@@ -22946,10 +23410,10 @@ function OnboardingPage({user}){
     const nC=v=>(v===""||v==null)?tC(""):{v:Number(v),t:"n",s:XS.CELL};
     const cC=v=>(v===""||v==null)?tC(""):{v:Number(v),t:"n",s:XS.CUR};
     const dC=v=>v?xlDate(String(v).slice(0,10)):tC("");
-    const H1=["Account","Side","Owner","Intake Status","Account Status","MSA Status","MSA Signed","Paperwork","Created","Last Activity","Days Waiting","Follow-Up","Next Action","Offers","Outstanding","Notes"];
-    const S1=[H1.map(hC),...acctRows.map(r=>[tC(r[0]),tC(r[1]),tC(r[2]),tC(r[3]),tC(r[4]),tC(r[5]),dC(r[6]),tC(r[7]),dC(r[8]),dC(r[9]),nC(r[10]),dC(r[11]),tC(r[12]),nC(r[13]),tC(r[14]),tC(r[15])])];
-    const H2=["Account","Side","Offer / Campaign","Offer Origin","Vertical","Vertical Category","Traffic Type","Lead Type","Rate","Billable Duration","Payment Terms","States (IO)","Call Hours","Time Zone","Daily Cap","Concurrency","DID","API / RTB","CPA Goal","Offer Status","Campaign Status","IO Status","IO Signed","IO Document Link","Missing / Outstanding","Account Status","MSA Status","Follow-Up Owner","Follow-Up Date","Next Action","Last Activity","Created","Campaign Notes"];
-    const S2=[H2.map(hC),...offerRows.map(r=>[tC(r[0]),tC(r[1]),tC(r[2]),tC(r[3]),tC(r[4]),tC(r[5]),tC(r[6]),tC(r[7]),cC(r[8]),nC(r[9]),tC(r[10]),tC(r[11]),tC(r[12]),tC(r[13]),nC(r[14]),nC(r[15]),tC(r[16]),tC(r[17]),tC(r[18]),tC(r[19]),tC(r[20]),tC(r[21]),dC(r[22]),tC(r[23]),tC(r[24]),tC(r[25]),tC(r[26]),tC(r[27]),dC(r[28]),tC(r[29]),dC(r[30]),dC(r[31]),tC(r[32])])];
+    const H1=["Account","Side","Account Manager","Closed the Deal","Intake Status","Account Status","MSA Status","MSA Signed","Paperwork","Created","Last Activity","Days Waiting","Follow-Up","Next Action","Offers","Outstanding","Notes"];
+    const S1=[H1.map(hC),...acctRows.map(r=>[tC(r[0]),tC(r[1]),tC(r[2]),tC(r[3]),tC(r[4]),tC(r[5]),tC(r[6]),dC(r[7]),tC(r[8]),dC(r[9]),dC(r[10]),nC(r[11]),dC(r[12]),tC(r[13]),nC(r[14]),tC(r[15]),tC(r[16])])];
+    const H2=["Account","Side","Offer / Campaign","Offer Origin","Vertical","Vertical Category","Traffic Type","Lead Type","Rate","Billable Duration","Payment Terms","States","Call Hours","Time Zone","Daily Cap","Concurrency","DID","API / RTB","CPA Goal","Offer Status (Buyer)","Campaign Status (Publisher)","IO Status","Campaign Setup Status","Campaign Setup Comments","IO Signed","IO Document Link","Missing / Outstanding","Account Status","MSA Status","Account Manager","Closed the Deal","Follow-Up Owner","Follow-Up Date","Next Action","Last Activity","Created","Campaign Notes"];
+    const S2=[H2.map(hC),...offerRows.map(r=>[tC(r[0]),tC(r[1]),tC(r[2]),tC(r[3]),tC(r[4]),tC(r[5]),tC(r[6]),tC(r[7]),cC(r[8]),nC(r[9]),tC(r[10]),tC(r[11]),tC(r[12]),tC(r[13]),nC(r[14]),nC(r[15]),tC(r[16]),tC(r[17]),tC(r[18]),tC(r[19]),tC(r[20]),tC(r[21]),tC(r[22]),tC(r[23]),dC(r[24]),tC(r[25]),tC(r[26]),tC(r[27]),tC(r[28]),tC(r[29]),tC(r[30]),tC(r[31]),dC(r[32]),tC(r[33]),dC(r[34]),dC(r[35]),tC(r[36])])];
     const H3=["Account","Side","Offer / Campaign","Outstanding Item","Detail","Follow-Up Date"];
     const S3=[H3.map(hC),...(outRows.length?outRows:[["(no outstanding items in this selection)","","","","",""]]).map(r=>[tC(r[0]),tC(r[1]),tC(r[2]),tC(r[3]),tC(r[4]),dC(r[5])])];
     const lastSync=[...camps,...accts].map(r=>r.synced_at).filter(Boolean).sort().pop()||"";
@@ -22961,7 +23425,7 @@ function OnboardingPage({user}){
       [bD("Reporting period"),tC(range?`${periodLabel} (${range[0]} to ${range[1]}, Monday-Sunday weeks)`:"All Dates")],
       [bD("Date field"),tC(fLabel+" (verified HubSpot source dates, never sync timestamps)")],
       [bD("Scope"),tC(exp.side)],
-      [bD("Account filter"),tC(exp.acctQ||"All")],[bD("Owner"),tC(exp.owner)],[bD("Vertical"),tC(exp.vert)],
+      [bD("Account filter"),tC(exp.acctQ||"All")],[bD("Account Manager"),tC(exp.owner)],[bD("Vertical"),tC(exp.vert)],
       [bD("Offer filter"),tC(exp.offerQ||"All")],[bD("Traffic type"),tC(exp.traffic)],[bD("Account status"),tC(exp.acctStatus)],
       [bD("MSA status"),tC(exp.msa)],[bD("IO status"),tC(exp.io)],[bD("Offer status"),tC(exp.offerSt)],[bD("Campaign status"),tC(exp.campSt)],
       [bD("Follow-up"),tC(exp.fup)],[bD("Outstanding only"),tC(exp.outstandingOnly?"Yes":"No")],
@@ -22975,8 +23439,8 @@ function OnboardingPage({user}){
       [tC("Blank cells mean the information is not recorded in HubSpot. Nothing is guessed.")]];
     const af=(h,rows)=>({freeze:1,autofilter:`A1:${_xlColLetter(h.length-1)}${rows.length}`});
     downloadXLSXSheets(`Onboarding_Report_${range?range[0]+"_to_"+range[1]:"all_dates"}.xlsx`,[
-      {name:"Account Summary",rows:S1,colWidths:[28,10,16,14,24,16,12,18,12,12,10,12,24,8,40,30],opts:af(H1,S1)},
-      {name:"Offer & Campaign Details",rows:S2,colWidths:[26,10,30,20,16,16,12,12,10,10,16,24,14,10,10,12,14,18,12,16,18,12,12,24,34,22,14,14,12,22,12,12,34],opts:af(H2,S2)},
+      {name:"Account Summary",rows:S1,colWidths:[28,10,16,16,14,24,16,12,18,12,12,10,12,24,8,40,30],opts:af(H1,S1)},
+      {name:"Offer & Campaign Details",rows:S2,colWidths:[26,10,30,20,16,16,12,12,10,10,16,24,14,10,10,12,14,18,12,16,18,12,20,36,12,24,34,22,14,16,16,14,12,22,12,12,34],opts:af(H2,S2)},
       {name:"Outstanding Items",rows:S3,colWidths:[26,10,30,26,40,12],opts:af(H3,S3)},
       {name:"Report Information",rows:S4,colWidths:[34,70]},
     ]);
@@ -22985,37 +23449,122 @@ function OnboardingPage({user}){
 
   if(pros===null)return <div style={{color:C.sub,fontSize:13,padding:"40px 0",textAlign:"center"}}>Loading the onboarding report…</div>;
   return <div>
-    <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:4}}>
-      <h2 style={{fontSize:20,fontWeight:700,margin:0,color:C.text}}>Onboarding</h2>
-      <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search accounts / offers…" style={{...inputStyle,width:220,padding:"6px 10px",fontSize:12}}/>
-      <div style={{display:"flex",border:`1px solid ${C.border}`,borderRadius:8,overflow:"hidden"}}>
-        {[["account","By Account"],["offer","By Offer"],["vertical","By Vertical"]].map(([id,l])=>
-          <button key={id} onClick={()=>setObView(id)} style={{background:obView===id?C.accent:"transparent",color:obView===id?C.accentFg:C.sub,border:"none",padding:"6px 14px",fontSize:11.5,fontWeight:700,cursor:"pointer"}}>{l}</button>)}
+    {(()=>{
+      // Nov 18 header: one segmented view switch (the style Stacey liked), one
+      // Filters button in the same style, active filters as removable chips,
+      // and the how-to text behind an info toggle instead of always on screen.
+      const seg={display:"flex",border:`1px solid ${C.border}`,borderRadius:8,overflow:"hidden"};
+      const segBtn=on=>({background:on?C.accent:"transparent",color:on?C.accentFg:C.sub,border:"none",padding:"6px 14px",fontSize:11.5,fontWeight:700,cursor:"pointer",whiteSpace:"nowrap"});
+      const sideApplies=obView!=="account";
+      const active=[
+        sideApplies&&fSideOb!=="Both"?["Side",fSideOb,()=>setFSideOb("Both")]:null,
+        fMgr!=="All"?["Account Manager",fMgr,()=>setFMgr("All")]:null,
+        fClosed!=="All"?["Closed the Deal",fClosed,()=>setFClosed("All")]:null,
+        fVert2!=="All"?["Vertical",fVert2,()=>setFVert2("All")]:null,
+        fTraffic!=="All"?["Traffic",fTraffic,()=>setFTraffic("All")]:null,
+        fLead!=="All"?["Lead type",fLead,()=>setFLead("All")]:null,
+        fOfferSt!=="All"?["Offer / campaign status",fOfferSt,()=>setFOfferSt("All")]:null,
+        fIoSt!=="All"?["IO status",fIoSt,()=>setFIoSt("All")]:null,
+        showDone&&obView!=="active"?["Completed offers","shown",()=>setShowDone(false)]:null,
+      ].filter(Boolean);
+      const selF={...inputStyle,width:"100%",boxSizing:"border-box",padding:"5px 8px",fontSize:12};
+      const fld=(label,node)=><div><div style={{fontSize:9.5,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:3}}>{label}</div>{node}</div>;
+      const opts=(vals,withUnset)=><React.Fragment><option value="All">All</option>{withUnset&&<option value={UNASSIGNED}>{UNASSIGNED}</option>}{vals.map(v=><option key={v} value={v}>{v}</option>)}</React.Fragment>;
+      const uniq=xs=>[...new Set(xs.filter(Boolean))].sort();
+      return <React.Fragment>
+      <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:8}}>
+        <h2 style={{fontSize:20,fontWeight:700,margin:0,color:C.text}}>Onboarding</h2>
+        <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search accounts / offers…" style={{...inputStyle,width:200,padding:"6px 10px",fontSize:12}}/>
+        <div style={seg}>
+          {[["account","By Account"],["offer","By Offer"],["vertical","By Vertical"],["active","Moved to Active"]].map(([id,l])=>
+            <button key={id} onClick={()=>setObView(id)} style={segBtn(obView===id)}>{l}</button>)}
+        </div>
+        <div style={seg}><button onClick={()=>setFiltersOpen(!filtersOpen)} style={segBtn(filtersOpen)}>⚲ Filters{active.length?` (${active.length})`:""}</button></div>
+        <button onClick={()=>setInfoOpen(!infoOpen)} title="How this report works" style={{background:"none",border:`1px solid ${infoOpen?C.accent:C.border}`,borderRadius:"50%",width:24,height:24,color:infoOpen?C.accent:C.sub,fontSize:12,fontWeight:700,cursor:"pointer",padding:0}}>i</button>
+        <div style={{display:"flex",gap:8,marginLeft:"auto",alignItems:"center"}}>
+          <button onClick={()=>setCompletedOpen(!completedOpen)} title="Accounts and offers moved to Completed by hand" style={{background:"none",border:"none",color:completedOpen?C.accent:C.sub,fontSize:11,cursor:"pointer",textDecoration:"underline"}}>Completed ({completedRows.length})</button>
+          <button onClick={()=>setRemovedOpen(!removedOpen)} style={{background:"none",border:"none",color:removedOpen?C.accent:C.sub,fontSize:11,cursor:"pointer",textDecoration:"underline"}}>Removed ({removedRows.length})</button>
+          <button onClick={async()=>{if(!logOpen){try{setLogRows(await sbAll("ob_overrides?select=*&order=set_at.desc&limit=300"));}catch(_e){setLogRows([]);}}setLogOpen(!logOpen);}}
+            style={{background:"none",border:"none",color:logOpen?C.accent:C.sub,fontSize:11,cursor:"pointer",textDecoration:"underline"}}>Override log</button>
+          <Btn outline color={C.sub} onClick={()=>setExportOpen(true)} style={{padding:"5px 12px",fontSize:12}}>⬇ Excel report</Btn>
+          <Btn outline color={C.sub} onClick={load} style={{padding:"5px 12px",fontSize:12}}>↻ Refresh</Btn>
+          <Btn onClick={()=>setAddOpen(true)} style={{padding:"5px 12px",fontSize:12}}>+ Add prospect</Btn>
+        </div>
       </div>
-      <label style={{display:"flex",gap:6,alignItems:"center",fontSize:11,color:C.sub,cursor:"pointer"}}>
-        <input type="checkbox" checked={showDone} onChange={e=>setShowDone(e.target.checked)}/>Show completed
-      </label>
-      <button onClick={async()=>{if(!logOpen){try{setLogRows(await sbAll("ob_overrides?select=*&order=set_at.desc&limit=300"));}catch(_e){setLogRows([]);}}setLogOpen(!logOpen);}}
-        style={{background:"none",border:"none",color:logOpen?C.accent:C.sub,fontSize:11,cursor:"pointer",textDecoration:"underline"}}>Override log</button>
-      <div style={{display:"flex",gap:8,marginLeft:"auto"}}>
-        <Btn outline color={C.sub} onClick={()=>setExportOpen(true)} style={{padding:"5px 12px",fontSize:12}}>⬇ Excel report</Btn>
-        <Btn outline color={C.sub} onClick={load} style={{padding:"5px 12px",fontSize:12}}>↻ Refresh</Btn>
-        <Btn onClick={()=>setAddOpen(true)} style={{padding:"5px 12px",fontSize:12}}>+ Add prospect</Btn>
-      </div>
-    </div>
-    <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",margin:"6px 0 2px"}}>
-      {obView!=="account"&&<select value={fSideOb} onChange={e=>setFSideOb(e.target.value)} style={{...inputStyle,width:"auto",padding:"4px 8px",fontSize:11.5}}><option>Both</option><option>Buyer</option><option>Publisher</option></select>}
-      <select value={fVert2} onChange={e=>setFVert2(e.target.value)} style={{...inputStyle,width:"auto",padding:"4px 8px",fontSize:11.5}}><option value="All">Vertical: All</option>{VERT_CATS.map(v=><option key={v} value={v}>{v}</option>)}</select>
-      <select value={fTraffic} onChange={e=>setFTraffic(e.target.value)} style={{...inputStyle,width:"auto",padding:"4px 8px",fontSize:11.5}}><option value="All">Traffic: All</option><option>Inbound</option><option>Transfer</option></select>
-      <select value={fLead} onChange={e=>setFLead(e.target.value)} style={{...inputStyle,width:"auto",padding:"4px 8px",fontSize:11.5}}><option value="All">Lead type: All</option>{[...new Set(camps.map(c=>c.lead_type).filter(Boolean))].sort().map(v=><option key={v}>{v}</option>)}</select>
-      <select value={fOfferSt} onChange={e=>setFOfferSt(e.target.value)} style={{...inputStyle,width:"auto",padding:"4px 8px",fontSize:11.5}}><option value="All">Offer status: All</option>{OB_PICK.offer.map(v=><option key={v}>{v}</option>)}</select>
-      <select value={fIoSt} onChange={e=>setFIoSt(e.target.value)} style={{...inputStyle,width:"auto",padding:"4px 8px",fontSize:11.5}}><option value="All">IO status: All</option>{OB_PICK.io.map(v=><option key={v}>{v}</option>)}</select>
-      <select value={fOwnerOb} onChange={e=>setFOwnerOb(e.target.value)} style={{...inputStyle,width:"auto",padding:"4px 8px",fontSize:11.5}}><option value="All">Owner: All</option>{[...new Set(camps.flatMap(c=>[c.follow_up_owner,c.owner_name]).filter(Boolean))].sort().map(v=><option key={v}>{v}</option>)}</select>
-      {filtersOn&&<button onClick={()=>{setFVert2("All");setFTraffic("All");setFOfferSt("All");setFIoSt("All");setFOwnerOb("All");setFLead("All");}} style={{background:"none",border:"none",color:C.accent,fontSize:11,cursor:"pointer"}}>clear filters</button>}
-    </div>
-    <div style={{fontSize:12,color:C.sub,marginBottom:14}}>
-      The working report: what needs attention. HubSpot is truth — dashed underline = click to edit, saved to HubSpot. 📌 pins a manual value that survives syncs. Last activity counts real changes only (statuses, IO fields, next actions); "—" means nothing recorded yet, never today's date. ▸ on an offer shows IO terms vs live CallGrid settings. Full records live in CRM.
-    </div>
+      {active.length>0&&<div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap",marginBottom:10}}>
+        {active.map(([l,v,clr])=><span key={l} style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:11,color:C.text,border:`1px solid ${C.accent}`,borderRadius:999,padding:"2px 4px 2px 10px",background:"rgba(99,102,241,0.08)"}}>
+          <span><span style={{color:C.sub}}>{l}:</span> {v}</span>
+          <button onClick={clr} title={`Clear ${l}`} style={{background:"none",border:"none",color:C.sub,cursor:"pointer",fontSize:11,padding:"0 4px"}}>✕</button>
+        </span>)}
+        <button onClick={()=>{clearFilters();setFSideOb("Both");setShowDone(false);}} style={{background:"none",border:"none",color:C.accent,fontSize:11,cursor:"pointer"}}>clear all</button>
+      </div>}
+      {filtersOpen&&<div style={{...card,marginBottom:12,padding:"12px 14px"}}>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(170px,1fr))",gap:"10px 14px"}}>
+          {sideApplies&&fld("Side",<select value={fSideOb} onChange={e=>setFSideOb(e.target.value)} style={selF}><option>Both</option><option>Buyer</option><option>Publisher</option></select>)}
+          {fld("Account Manager",<select value={fMgr} onChange={e=>setFMgr(e.target.value)} style={selF}>{opts(uniq([...obPick("acct_mgr"),...accts.flatMap(x=>[x.buyer_owner,x.publisher_owner])]),true)}</select>)}
+          {fld("Closed the Deal",<select value={fClosed} onChange={e=>setFClosed(e.target.value)} style={selF}>{opts(uniq([...accts.map(x=>x.closed_the_deal),...(pros||[]).map(p=>p.who_closed)]),true)}</select>)}
+          {fld("Vertical",<select value={fVert2} onChange={e=>setFVert2(e.target.value)} style={selF}>{opts(VERT_CATS)}</select>)}
+          {fld("Traffic",<select value={fTraffic} onChange={e=>setFTraffic(e.target.value)} style={selF}>{opts(["Inbound","Transfer"])}</select>)}
+          {fld("Lead type",<select value={fLead} onChange={e=>setFLead(e.target.value)} style={selF}>{opts(uniq(camps.map(c=>c.lead_type)))}</select>)}
+          {fld("Offer / campaign status",<select value={fOfferSt} onChange={e=>setFOfferSt(e.target.value)} style={selF}>{opts([...new Set([...obPick("offer"),...obPick("camp_pub")])])}</select>)}
+          {fld("IO status",<select value={fIoSt} onChange={e=>setFIoSt(e.target.value)} style={selF}>{opts(obPick("io"))}</select>)}
+          {obView!=="active"&&<div style={{display:"flex",alignItems:"flex-end"}}><label style={{display:"flex",gap:6,alignItems:"center",fontSize:11.5,color:C.sub,cursor:"pointer",paddingBottom:6}}><input type="checkbox" checked={showDone} onChange={e=>setShowDone(e.target.checked)}/>Show completed offers</label></div>}
+        </div>
+        <div style={{fontSize:10,color:C.dim,marginTop:10}}>A row shows only when it matches every filter. Account Manager and Closed the Deal come from the account in HubSpot; offer filters (vertical, traffic, lead type, status and IO status) show accounts that have at least one matching offer. The status filter reads Offer Status on buyer offers and Campaign Status on publisher campaigns. Prospects have no account manager or offers yet, so those filters hide them. Filters are remembered on this browser.</div>
+      </div>}
+      {infoOpen&&<div style={{...card,marginBottom:12,padding:"10px 14px",fontSize:12,color:C.sub,lineHeight:1.55}}>
+        <div style={{fontWeight:700,color:C.text,marginBottom:4}}>How this report works</div>
+        <div>• The working report: what needs attention. HubSpot is the source of truth.</div>
+        <div>• A dashed underline means click to edit; the change saves to HubSpot and is kept in change history.</div>
+        <div>• 📌 pins a manual Last Activity date that survives syncs.</div>
+        <div>• Last activity counts real changes only (statuses, IO fields, next actions). "—" means nothing recorded yet, never today's date.</div>
+        <div>• ▸ on an offer shows IO terms vs live CallGrid settings. ✕ removes a row from that side only; restore it from Removed.</div>
+        <div>• Buyer offers show Offer Status and IO Status. Publisher campaigns show Campaign Status and IO Status.</div>
+        <div>• While an account is in onboarding, all of its offers sit under the account (click ▸). New Offers lists only offers on accounts that have left onboarding.</div>
+        <div>• ✓ Complete moves an account or one offer to Completed on this page only. Nothing changes in HubSpot or CallGrid; undo it from Completed at the top.</div>
+        <div>• Signed agreements that still need a campaign match are in CRM, Agreements tab, filter "Needs matching".</div>
+        <div>• Full records live in CRM. Completed onboarding is in Completed History; accounts that went active are under Moved to Active.</div>
+      </div>}
+      {completedOpen&&<div style={{...card,marginBottom:12,overflowX:"auto"}}>
+        <div style={{fontSize:12,fontWeight:800,color:C.text,marginBottom:6}}>Moved to Completed by hand ({completedRows.length}) <span style={{fontSize:10.5,fontWeight:400,color:C.dim}}>display only: no status was changed in HubSpot or CallGrid, and syncs never undo it. Accounts that verifiably went live are under Moved to Active.</span></div>
+        <table style={{borderCollapse:"collapse",width:"100%",minWidth:760}}>
+          <thead><tr>{["Record","Completed on","When","By","Status in HubSpot now","Note",""].map(h=><th key={h} style={th}>{h}</th>)}</tr></thead>
+          <tbody>
+          {completedRows.length===0&&<tr><td style={{...td,color:C.dim}} colSpan={7}>Nothing has been moved to Completed by hand.</td></tr>}
+          {[...completedRows].sort((a,b)=>String(b.set_at||"").localeCompare(String(a.set_at||""))).map(o=>{
+            const isAcct=o.record_type.startsWith("account");const sd=o.record_type.split(":")[1];
+            const x=isAcct?acctById.get(o.crm_id):null;const c=isAcct?null:camps.find(k=>k.crm_id===o.crm_id);
+            const now=isAcct?(x?x[sd==="buyer"?"buyer_account_status":"publisher_account_status"]:""):(c?stOf(c):"");
+            return <tr key={o.id}>
+            <td style={{...td,fontWeight:700}}>{nameOfOv(o)}{c?<div style={{fontSize:10,fontWeight:400,color:C.sub}}>{c.account_name||""}</div>:null}</td>
+            <td style={{...td,fontSize:11}}>{whereOfOv(o)}</td>
+            <td style={{...td,fontSize:11,color:C.sub,whiteSpace:"nowrap"}}>{String(o.set_at||"").slice(0,16).replace("T"," ")}</td>
+            <td style={{...td,fontSize:11}}>{o.set_by||"—"}</td>
+            <td style={td}>{chip(now||"—",stC(now))}</td>
+            <td style={{...td,fontSize:11,color:C.sub}}>{o.note||"—"}</td>
+            <td style={td}><button onClick={()=>undoCompleted(o)} style={{background:"none",border:`1px solid ${C.accent}`,borderRadius:4,color:C.accent,cursor:"pointer",fontSize:10.5,padding:"2px 10px"}}>Undo</button></td>
+          </tr>;})}
+          </tbody>
+        </table>
+      </div>}
+      {removedOpen&&<div style={{...card,marginBottom:12,overflowX:"auto"}}>
+        <div style={{fontSize:12,fontWeight:800,color:C.text,marginBottom:6}}>Removed from the report ({removedRows.length}) <span style={{fontSize:10.5,fontWeight:400,color:C.dim}}>manual removals only; HubSpot records were never touched. Completions by the go-live engine are in Completed History.</span></div>
+        <table style={{borderCollapse:"collapse",width:"100%",minWidth:760}}>
+          <thead><tr>{["Record","Removed from","When","By","Note",""].map(h=><th key={h} style={th}>{h}</th>)}</tr></thead>
+          <tbody>
+          {removedRows.length===0&&<tr><td style={{...td,color:C.dim}} colSpan={6}>Nothing has been removed.</td></tr>}
+          {[...removedRows].sort((a,b)=>String(b.set_at||"").localeCompare(String(a.set_at||""))).map(o=><tr key={o.id}>
+            <td style={{...td,fontWeight:700}}>{nameOfOv(o)}</td>
+            <td style={{...td,fontSize:11}}>{whereOfOv(o)}</td>
+            <td style={{...td,fontSize:11,color:C.sub,whiteSpace:"nowrap"}}>{String(o.set_at||"").slice(0,16).replace("T"," ")}</td>
+            <td style={{...td,fontSize:11}}>{o.set_by||"—"}</td>
+            <td style={{...td,fontSize:11,color:C.sub}}>{o.note||"—"}</td>
+            <td style={td}><button onClick={()=>restoreRemoved(o)} style={{background:"none",border:`1px solid ${C.accent}`,borderRadius:4,color:C.accent,cursor:"pointer",fontSize:10.5,padding:"2px 10px"}}>Restore</button></td>
+          </tr>)}
+          </tbody>
+        </table>
+      </div>}
+      </React.Fragment>;})()}
     {err&&<div style={{border:`1px solid ${C.red}66`,background:"rgba(255,80,80,0.07)",color:C.red,borderRadius:8,padding:"10px 14px",fontSize:13,marginBottom:14}}>{err}{String(err).includes("does not exist")?" — run the Phase 1 migrations first.":""}</div>}
 
     {logOpen&&<div style={{...card,marginBottom:16,overflowX:"auto"}}>
@@ -23026,7 +23575,7 @@ function OnboardingPage({user}){
         <tbody>
         {logRows.length===0&&<tr><td style={{padding:8,fontSize:12,color:C.dim}} colSpan={7}>No overrides recorded yet.</td></tr>}
         {logRows.map(o=>{
-          const nm=(o.record_type==="prospect"?(pros||[]).find(p=>p.crm_id===o.crm_id)?.name
+          const nm=(o.record_type.startsWith("prospect")?(pros||[]).find(p=>p.crm_id===o.crm_id)?.name
             :o.record_type.startsWith("account")?accts.find(a=>a.crm_id===o.crm_id)?.name
             :o.record_type==="contract"?contracts.find(k=>k.crm_id===o.crm_id)?.name
             :camps.find(c=>c.crm_id===o.crm_id)?.name)||o.crm_id;
@@ -23046,6 +23595,8 @@ function OnboardingPage({user}){
     {obView==="account"&&<React.Fragment>{section("buyer")}{section("publisher")}</React.Fragment>}
     {obView==="offer"&&<React.Fragment>{offerView("buyer")}{offerView("publisher")}</React.Fragment>}
     {obView==="vertical"&&vertView()}
+    {obView==="active"&&liveNotWonBox()}
+    {obView==="active"&&activeView()}
 
     {addOpen&&<div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:3000,display:"flex",alignItems:"center",justifyContent:"center"}} onClick={()=>setAddOpen(false)}>
       <div style={{...card,width:420,maxWidth:"92vw"}} onClick={e=>e.stopPropagation()}>
@@ -23057,7 +23608,7 @@ function OnboardingPage({user}){
         <div style={{marginBottom:14}}>
           <div style={{fontSize:10,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:3}}>Partner type</div>
           <select value={addForm.partner_type} onChange={e=>setAddForm(f=>({...f,partner_type:e.target.value}))} style={{...inputStyle,width:"100%",fontSize:13}}>
-            {OB_PICK.partner.map(o=><option key={o} value={o}>{o}</option>)}
+            {obPick("partner").map(o=><option key={o} value={o}>{o}</option>)}
           </select>
         </div>
         <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
@@ -23143,8 +23694,8 @@ function OnboardingPage({user}){
       const row=(label,node)=><div style={{marginBottom:8}}><div style={{fontSize:9.5,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:2}}>{label}</div>{node}</div>;
       const sel=(k,opts,allLabel)=><select value={exp[k]} onChange={e=>sE(k,e.target.value)} style={inE}>{allLabel&&<option value="All">{allLabel}</option>}{opts.map(o2=>Array.isArray(o2)?<option key={o2[0]} value={o2[0]}>{o2[1]}</option>:<option key={o2}>{o2}</option>)}</select>;
       const acctStOpts=[...new Set(accts.flatMap(x=>[x.buyer_account_status,x.publisher_account_status]).filter(Boolean))].sort();
-      const campStOpts=[...new Set(camps.map(c=>c.campaign_status).filter(Boolean))].sort();
-      const ownerOpts=[...new Set(accts.flatMap(x=>[x.buyer_owner,x.publisher_owner,x.owner_name]).filter(Boolean))].sort();
+      const campStOpts=[...new Set(camps.filter(c=>c.side==="publisher").map(c=>c.campaign_status).filter(Boolean))].sort();
+      const ownerOpts=[...new Set(accts.flatMap(x=>[x.buyer_owner,x.publisher_owner]).filter(Boolean))].sort();
       return <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:3000,display:"flex",alignItems:"center",justifyContent:"center"}} onClick={()=>setExportOpen(false)}>
       <div style={{...card,width:620,maxWidth:"94vw",maxHeight:"90vh",overflowY:"auto"}} onClick={e=>e.stopPropagation()}>
         <div style={{fontSize:15,fontWeight:700,color:C.text}}>Onboarding Excel report</div>
@@ -23158,15 +23709,15 @@ function OnboardingPage({user}){
         </div>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"0 12px",borderTop:`1px solid ${C.border}`,paddingTop:10,marginTop:2}}>
           {row("Account name contains",<input value={exp.acctQ} onChange={e=>sE("acctQ",e.target.value)} style={inE}/>)}
-          {row("Account owner",sel("owner",ownerOpts,"All"))}
+          {row("Account Manager",sel("owner",ownerOpts,"All"))}
           {row("Vertical",sel("vert",VERT_CATS,"All"))}
           {row("Offer / campaign contains",<input value={exp.offerQ} onChange={e=>sE("offerQ",e.target.value)} style={inE}/>)}
           {row("Traffic type",sel("traffic",["Inbound","Transfer"],"All"))}
           {row("Account status",sel("acctStatus",acctStOpts,"All"))}
           {row("MSA status",sel("msa",["Signed","Not signed"],"All"))}
-          {row("IO status",sel("io",OB_PICK.io,"All"))}
-          {row("Offer status",sel("offerSt",OB_PICK.offer,"All"))}
-          {row("Campaign status",sel("campSt",campStOpts,"All"))}
+          {row("IO status",sel("io",obPick("io"),"All"))}
+          {row("Offer status (buyer)",sel("offerSt",obPick("offer"),"All"))}
+          {row("Campaign status (publisher)",sel("campSt",campStOpts,"All"))}
           {row("Follow-up",sel("fup",["Due or overdue","Set","None"],"All"))}
           <div style={{display:"flex",alignItems:"flex-end",marginBottom:8}}><label style={{display:"flex",gap:6,alignItems:"center",fontSize:11,color:C.sub,cursor:"pointer"}}><input type="checkbox" checked={exp.outstandingOnly} onChange={e=>sE("outstandingOnly",e.target.checked)}/>Outstanding items only</label></div>
         </div>
@@ -23530,7 +24081,7 @@ export default function App() {
               {allowed.map(m=><button key={m.id} onClick={()=>setAnalysisModule(m.id)}
                 style={{background:mod===m.id?C.accent:"transparent",color:mod===m.id?C.accentFg:C.sub,border:`1px solid ${mod===m.id?C.accent:C.border}`,borderRadius:6,padding:"7px 14px",fontSize:13,fontWeight:600,cursor:"pointer"}}>{m.label}</button>)}
             </div>
-            {mod==="analysis"&&<Analysis arRows={data.arRows} apRows={data.apRows} actuals={data.actuals} callgridCalls={data.callgridCalls||[]} clientCampaigns={filterByGlobal(data.clientCampaigns)} publisherCampaigns={filterByGlobal(data.publisherCampaigns,false)} campaignLinks={data.campaignLinks} settings={settings} globalFilters={globalFilters} clients={data.clients} publishers={data.publishers} tvBookings={data.tvBookings||[]} tvCampaigns={data.tvCampaigns||[]} tvCreatives={data.tvCreatives||[]} networks={data.networks||[]}/>}
+            {mod==="analysis"&&<Analysis arRows={data.arRows} apRows={data.apRows} actuals={data.actuals} callgridCalls={data.callgridCalls||[]} clientCampaigns={filterByGlobal(data.clientCampaigns)} publisherCampaigns={filterByGlobal(data.publisherCampaigns,false)} campaignLinks={data.campaignLinks} settings={settings} globalFilters={globalFilters} clients={data.clients} publishers={data.publishers} tvBookings={data.tvBookings||[]} tvCampaigns={data.tvCampaigns||[]} tvCreatives={data.tvCreatives||[]} networks={data.networks||[]} tvBuyLines={data.tvBuyLines||[]}/>}
             {mod==="cashflow"&&<CashFlow clients={data.clients||[]} publishers={data.publishers||[]} clientCampaigns={data.clientCampaigns||[]} publisherCampaigns={data.publisherCampaigns||[]} callgridCalls={data.callgridCalls||[]}/>}
             {mod==="perfreport"&&<PerfReport clients={data.clients||[]} publishers={data.publishers||[]} clientCampaigns={data.clientCampaigns||[]} publisherCampaigns={data.publisherCampaigns||[]} callgridCalls={data.callgridCalls||[]} dailyTotals={data.dailyTotals||[]} dailyTotalsPub={data.dailyTotalsPub||[]} onRefresh={loadData}/>}
             {mod==="dispos"&&<Dispositions clients={data.clients||[]} callgridCalls={data.callgridCalls||[]} user={user}/>}
