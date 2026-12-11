@@ -240,11 +240,11 @@ const BRAND={
 };
 const FEATURES={
   hubspot:true,      // CRM tab + account sync + status write-back (hubspot-sync / hubspot-write)
-  kaliper:false,     // AI call analysis columns/sections (needs call_analysis to be populated)
+  kaliper:true,      // AI call analysis columns/sections (call_analysis, filled by callgrid-insights-sync since Dec 11)
   mercury:false,     // Billing > Bank Feed (mercury-sync)
   roku:false,        // TV > Sync Roku button (roku-sync)
   ioIntake:false,    // Integrations > IO Automation (OmniSure's Zoho Sign flow)
-  askClaude:false,   // floating Ask Claude panel (OmniSure's ask-claude function)
+  askClaude:true,    // floating Ask Claude panel (ask-claude; needs the ANTHROPIC_API_KEY secret)
 };
 const GMAIL_CLIENT_ID_ENV=import.meta.env.VITE_GMAIL_CLIENT_ID||"";
 // HubSpot record links. hubspot-sync writes the portal id, UI domain and each
@@ -277,7 +277,7 @@ const CALL_LOAD_MAX_DAYS=730; // safety bound against junk dates, not a window
 // Cleared on sign-out (it holds caller IDs).
 const CALL_FRESH_DAYS=10;
 const CALL_FULL_MAX_AGE=24*3600e3;
-const CALL_CACHE_VER=1;
+const CALL_CACHE_VER=2; // 2 (Dec 7 2026): calls now carry the caller's state; older cached copies lack it
 const _etDay=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"});
 function _idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open("nyala_cache",1);r.onupgradeneeded=()=>{r.result.createObjectStore("kv");};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}});}
 async function _idbGet(k){const db=await _idb();return new Promise((res,rej)=>{const q=db.transaction("kv","readonly").objectStore("kv").get(k);q.onsuccess=()=>{res(q.result);db.close();};q.onerror=()=>{rej(q.error);db.close();};});}
@@ -338,7 +338,7 @@ async function sbAllCallsWindow(opts={}){
 // table's primary key to the path's order (or adds one). Nyala's keys, read
 // from Nyala's database catalog Dec 4 (Omnisure's map uses zoho_id and other
 // keys Nyala does not have); every table not listed uses "id".
-const _TABLE_PK={account_onboarding:"hubspot_company_id",call_analysis:"inbound_call_id",call_flag_reviews:"inbound_call_id",call_flag_review_log:"id",comparison_day_marks:"day",ob_change_log:"id",crm_dids:"crm_id",crm_meta:"key",
+const _TABLE_PK={ping_replies:"ping_id",alert_rules_v4:"metric",alert_subject_aliases:"callgrid_name,side",flag_reviews:"flag_key",account_onboarding:"hubspot_company_id",call_analysis:"inbound_call_id",call_flag_reviews:"inbound_call_id",call_flag_review_log:"id",comparison_day_marks:"day",ob_change_log:"id",crm_dids:"crm_id",crm_meta:"key",
   deal_code_values:"kind,code",deal_codes:"deal_code",destination_aliases:"destination_name",hubspot_companies:"external_id",
   hubspot_contacts:"external_id",integration_secrets:"key",io_requests:"request_id",launch_notes:"key",notification_prefs:"email,kind",
   ob_accounts:"crm_id",ob_agreement_links:"crm_id",ob_campaign_matches:"crm_id",ob_campaigns:"crm_id",ob_contracts:"crm_id",
@@ -496,7 +496,10 @@ if(typeof document!=="undefined"&&!document.getElementById("nyala-polish")){
     /* Motion layer: page transitions, loaders, count-up glow, chart draw-in,
        alert entrances, drill-down expansion, hover lift and toasts. */
     @keyframes oPageIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-    .o-page{animation:oPageIn .28s cubic-bezier(.2,.7,.3,1) both}
+    /* fill-mode backwards, not both: a kept end-state transform or filter
+       (even matrix(1,0,0,1,0,0) / blur(0)) makes .o-page the containing block
+       for position:fixed, which misplaced every pop-up and modal in a page */
+    .o-page{animation:oPageIn .28s cubic-bezier(.2,.7,.3,1) backwards}
     @keyframes oShimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
     .o-skel{background:linear-gradient(90deg,rgba(128,132,168,.10) 25%,rgba(128,132,168,.24) 37%,rgba(128,132,168,.10) 63%);background-size:400% 100%;animation:oShimmer 1.4s ease infinite;border-radius:8px}
     @keyframes oGlow{0%{text-shadow:0 0 0 rgba(95,196,203,0)}25%{text-shadow:0 0 14px rgba(95,196,203,.95)}100%{text-shadow:0 0 0 rgba(95,196,203,0)}}
@@ -529,7 +532,7 @@ if(typeof document!=="undefined"&&!document.getElementById("nyala-polish")){
     html[data-vfx=bold]{--vfx-blob:.28;--vfx-spot:.14;--vfx-shine:.16}
     html[data-vfx=tasteful]{--vfx-blob:.12;--vfx-spot:.06;--vfx-shine:.08}
     @keyframes oPageInBold{from{opacity:0;transform:translateY(16px) scale(.985);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
-    html[data-vfx=bold] .o-page{animation:oPageInBold .5s cubic-bezier(.2,.8,.2,1) both}
+    html[data-vfx=bold] .o-page{animation:oPageInBold .5s cubic-bezier(.2,.8,.2,1) backwards}
     .o-card,.o-glass{position:relative}
     html[data-vfx] .o-card.o-tilting{transform:perspective(800px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-3px) scale(1.02);transition:transform .08s linear,box-shadow .2s ease;box-shadow:0 20px 44px rgba(0,0,0,.42),0 0 0 1px rgba(95,196,203,.28)}
     html[data-vfx] .o-card::after,html[data-vfx] .o-glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s ease;background:radial-gradient(280px circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,var(--vfx-shine,.1)),transparent 60%)}
@@ -1141,13 +1144,18 @@ function computeTVProjections(tvCampaigns, tvCampaignClients, tvCampaignNetworks
   return { daily, summary };
 }
 const LEAD_TYPES = ["Inbounds","Transfers","Leads","Web Visits","Form Fills","Other"];
+// Media type (Dec 10 naming convention): CTV is a media type, not a lead
+// type. Two top groups, TV and Digital (search and social are treated alike).
+const MEDIA_TYPES = ["CTV","Linear TV","Digital","Search","Social"];
+const mediaGroup = m => !m ? "" : /tv/i.test(m) ? "TV" : "Digital";
 const DURATIONS = [":10",":15",":20",":30",":45",":60",":90",":120"];
 // Agency commission on gross media rates. Net (what the network bills) = gross
 // × (1 − this). Standard is 15%. Change here if a buy uses a different rate.
 const AGENCY_COMMISSION = 0.15;
-function buildCampaignName(clientOrPubName, vertical, leadType, price, duration) {
+function buildCampaignName(clientOrPubName, vertical, leadType, price, duration, media) {
   const parts = [clientOrPubName||""];
-  const detail = [vertical, leadType].filter(Boolean).join(" ");
+  // naming convention: vertical, traffic type, media type (Final Expense Inbounds CTV)
+  const detail = [vertical, leadType, media].filter(Boolean).join(" ");
   if (detail) parts.push(detail);
   // Price and duration join together with no dash: $45/:90
   const priceStr = price ? `$${price}` : "";
@@ -1818,14 +1826,48 @@ function Skeleton({kpis=0,rows=5}){
   </div>;
 }
 function KPI({label,value,sub,color=C.accent}) {
-  return <div className="o-card" style={{...card,flex:1,minWidth:160}}><div style={{fontSize:11,color:C.sub,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:8}}>{label}</div><div style={{...mono,fontSize:24,fontWeight:700,color,marginBottom:sub?4:0}}><CountUp value={value}/></div>{sub&&<div style={{fontSize:12,color:C.dim}}>{sub}</div>}</div>;
+  // Dec 11 leadership review: larger values and bold, dark labels (not light
+  // gray) so the tiles read at a glance and hold up in screenshots for decks
+  return <div className="o-card" style={{...card,flex:1,minWidth:180}}><div style={{fontSize:12.5,fontWeight:800,color:C.text,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:8}}>{label}</div><div style={{...mono,fontSize:31,fontWeight:800,lineHeight:1.1,color,marginBottom:sub?6:0}}><CountUp value={value}/></div>{sub&&<div style={{fontSize:12.5,fontWeight:500,color:C.sub}}>{sub}</div>}</div>;
 }
 function Badge({status}) {
   const map={Open:{bg:"#1C3E5A",text:C.accent},Overdue:{bg:"#4A1515",text:C.red},Paid:{bg:"#14302B",text:C.green},Sent:{bg:"#2D2A14",text:C.amber},Synced:{bg:"#1A2B1A",text:C.teal},Active:{bg:"#14302B",text:C.green},Inactive:{bg:"#2A2020",text:C.sub},Admin:{bg:"#2A1A4A",text:C.purple}};
   const s=map[status]||{bg:C.muted,text:C.sub};
   return <span style={{background:s.bg,color:s.text,borderRadius:4,padding:"2px 8px",fontSize:12,fontWeight:600,whiteSpace:"nowrap"}}>{status||"—"}</span>;
 }
-function Table({cols,rows,emptyMsg="No entries yet.",expandedRow,renderExpanded,rowStyle,exportName}) {
+// Small "i in a circle" that shows a plain-English note on hover, focus or
+// tap. The note is positioned on the page (fixed), so table scroll areas and
+// card edges never clip it.
+function InfoTip({text,width=280}){
+  const [pos,setPos]=useState(null);
+  const ref=useRef(null);
+  const show=()=>{const r=ref.current?.getBoundingClientRect();if(!r)return;
+    const left=Math.max(8,Math.min(window.innerWidth-width-8,r.left+r.width/2-width/2));
+    const below=r.bottom+8+160<window.innerHeight;
+    setPos({left,top:below?r.bottom+8:undefined,bottom:below?undefined:window.innerHeight-r.top+8});};
+  const hide=()=>setPos(null);
+  return <span ref={ref} tabIndex={0} role="button" aria-label={text}
+    onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}
+    onClick={e=>{e.stopPropagation();pos?hide():show();}}
+    style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:14,height:14,borderRadius:"50%",border:`1px solid ${C.sub}`,color:C.sub,fontSize:9.5,fontWeight:700,fontStyle:"italic",fontFamily:"Georgia,serif",cursor:"help",marginLeft:5,verticalAlign:"middle",lineHeight:1,flex:"none"}}>
+    i
+    {pos&&<span style={{position:"fixed",left:pos.left,top:pos.top,bottom:pos.bottom,width,zIndex:5000,background:C.surface,color:C.text,border:`1px solid ${C.border}`,borderRadius:8,boxShadow:"0 10px 30px rgba(0,0,0,0.35)",padding:"10px 12px",fontSize:12,fontWeight:400,fontStyle:"normal",fontFamily:"'Inter','Segoe UI',system-ui,sans-serif",lineHeight:1.45,textTransform:"none",letterSpacing:"normal",textAlign:"left",whiteSpace:"normal",pointerEvents:"none"}}>{text}</span>}
+  </span>;
+}
+// The top filter bar's choices, for pages that load their own data:
+// buyers = CallGrid buyer names of the chosen client, vendors = the chosen
+// publisher. Empty lists mean no filter.
+const GlobalFilterCtx=React.createContext({filters:{},buyers:[],vendors:[],label:""});
+// Long text in a dense table shows at most 3 lines; a click shows the rest.
+function Clamp({children,lines=3}){
+  const [open,setOpen]=useState(false);
+  return <div onClick={e=>{if(e.target.closest&&e.target.closest("button,a,input,select,textarea"))return;setOpen(o=>!o);}}
+    style={open?{cursor:"pointer"}:{display:"-webkit-box",WebkitLineClamp:lines,WebkitBoxOrient:"vertical",overflow:"hidden",cursor:"pointer"}}>{children}</div>;
+}
+// dense (Dec 10 review, Pings & Bids): tighter rows, a divider between
+// columns, and text cells clamped to 3 lines (click to expand) with a sensible
+// minimum width so they do not squeeze into tall narrow columns.
+function Table({cols,rows,emptyMsg="No entries yet.",expandedRow,renderExpanded,rowStyle,exportName,dense}) {
   cols=(cols||[]).filter(Boolean);
   const [sortKey,setSortKey]=useState(null);
   const [sortDir,setSortDir]=useState("asc");
@@ -1866,11 +1908,12 @@ function Table({cols,rows,emptyMsg="No entries yet.",expandedRow,renderExpanded,
     <thead><tr>{cols.map(c=>{
       const isSorted=sortKey===c.key;
       return <th key={c.key} onClick={c.key&&c.key!=="source"&&c.key!=="_a"?()=>toggleSort(c.key):undefined}
-        style={{position:"sticky",top:0,zIndex:2,background:C.surface,textAlign:c.right?"right":"left",padding:"10px 12px",color:isSorted?C.accent:C.sub,fontWeight:600,fontSize:11,textTransform:"uppercase",letterSpacing:"0.06em",borderBottom:`1px solid ${C.border}`,whiteSpace:"normal",lineHeight:1.25,verticalAlign:"bottom",cursor:c.key&&c.key!=="source"&&c.key!=="_a"?"pointer":"default",userSelect:"none"}}>
-        {c.label}{isSorted?(sortDir==="asc"?" ↑":" ↓"):""}
+        style={{position:"sticky",top:0,zIndex:2,background:C.surface,textAlign:c.right?"right":"left",padding:dense?"8px 10px":"10px 12px",...(dense?{borderRight:`1px solid ${C.border}`}:{}),color:isSorted?C.accent:C.sub,fontWeight:600,fontSize:11,textTransform:"uppercase",letterSpacing:"0.06em",borderBottom:`1px solid ${C.border}`,whiteSpace:"normal",lineHeight:1.25,verticalAlign:"bottom",cursor:c.key&&c.key!=="source"&&c.key!=="_a"?"pointer":"default",userSelect:"none"}}>
+        {c.label}{c.tip&&<InfoTip text={c.tip}/>}{isSorted?(sortDir==="asc"?" ↑":" ↓"):""}
       </th>;
     })}</tr></thead>
-    <tbody>{sorted.length===0?<tr><td colSpan={cols.length} style={{textAlign:"center",padding:32,color:C.sub}}>{emptyMsg}</td></tr>:sorted.map((row,i)=>[<tr className="o-row" key={(row.id??row.key??i)+"_main"} style={{background:i%2===0?"transparent":"rgba(255,255,255,0.02)",...(rowStyle?rowStyle(row):{})}}>{cols.map(c=><td key={c.key} style={{padding:"10px 12px",color:C.text,textAlign:c.right?"right":"left",borderBottom:`1px solid rgba(255,255,255,0.04)`,whiteSpace:(c.right||c.nowrap)?"nowrap":"normal",overflowWrap:"anywhere",verticalAlign:"middle"}}>{c.render?c.render(row[c.key],row):(row[c.key]??"—")}</td>)}</tr>,
+    <tbody>{sorted.length===0?<tr><td colSpan={cols.length} style={{textAlign:"center",padding:32,color:C.sub}}>{emptyMsg}</td></tr>:sorted.map((row,i)=>[<tr className="o-row" key={(row.id??row.key??i)+"_main"} style={{background:i%2===0?"transparent":"rgba(255,255,255,0.02)",...(rowStyle?rowStyle(row):{})}}>{cols.map(c=>{const txt=dense&&!c.right&&!c.nowrap;const body=c.render?c.render(row[c.key],row):(row[c.key]??"—");
+        return <td key={c.key} style={{padding:dense?"6px 10px":"10px 12px",color:C.text,textAlign:c.right?"right":"left",borderBottom:dense?`1px solid ${C.border}`:`1px solid rgba(255,255,255,0.04)`,...(dense?{borderRight:`1px solid ${C.border}`}:{}),...(txt?{minWidth:c.minWidth||150}:{}),whiteSpace:(c.right||c.nowrap)?"nowrap":"normal",overflowWrap:txt?"break-word":"anywhere",verticalAlign:"middle"}}>{txt?<Clamp>{body}</Clamp>:body}</td>;})}</tr>,
       renderExpanded&&expandedRow===(row.id??row.key)?<tr key={(row.id??row.key??i)+"_exp"}><td colSpan={cols.length} style={{padding:0,borderBottom:`1px solid rgba(255,255,255,0.04)`}}><div className="o-exp">{renderExpanded(row)}</div></td></tr>:null])}
     </tbody></table></div>
   </div>;
@@ -2132,6 +2175,24 @@ function ChecklistModal({checklist,items,onRefresh,onClose}){
     </div>
   </Modal>;
 }
+// Dec 11: per-client account permissions as small chips. "unknown" reads as
+// not confirmed and is treated as not allowed everywhere.
+function AccountTermsChips({client,style}){
+  if(!client)return null;
+  const chip=(label,val,okVals,badVals)=>{
+    const ok=okVals.includes(val),bad=badVals.includes(val);
+    const col=ok?C.green:bad?C.red:C.amber;
+    const txt=ok?(val==="required"?"required":"allowed"):bad?(val==="not_required"?"not required":"not allowed"):"not confirmed";
+    return <span key={label} style={{fontSize:11,border:`1px solid ${col}`,color:col,borderRadius:10,padding:"1px 8px",whiteSpace:"nowrap"}}>{label}: {txt}</span>;
+  };
+  return <div style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"center",...(style||{})}}>
+    {chip("Recordings",client.recording_share||"unknown",["allowed"],["not_allowed"])}
+    {chip("Creatives",client.creatives_share||"unknown",["allowed"],["not_allowed"])}
+    {chip("Brokerage disclosure",client.brokerage_disclosure||"unknown",["required"],["not_required"])}
+    {client.account_terms_note&&<span style={{fontSize:11,color:C.sub}}>{client.account_terms_note}</span>}
+    {client.account_terms_updated_at&&<span style={{fontSize:10.5,color:C.dim}}>updated {new Date(client.account_terms_updated_at).toLocaleDateString("en-US",{month:"short",day:"numeric"})}{client.account_terms_updated_by?` by ${client.account_terms_updated_by}`:""}</span>}
+  </div>;
+}
 function Configuration({clients,publishers,clientCampaigns,publisherCampaigns,campaignLinks,pubCampaignRates,clientCampaignRates,notifPrefs,onRefresh}) {
   const [tab,setTab]=usePersistentState("setup_tab","clients");
   const [showModal,setShowModal]=useState(false);
@@ -2275,7 +2336,7 @@ function Configuration({clients,publishers,clientCampaigns,publisherCampaigns,ca
       const rField=rateCampaign.type==="client"?"price_per_call":"cost_per_call";
       const curCamp=rateCampaign.type==="client"?(clientCampaigns||[]).find(c=>c.id===rateCampaign.id):(publisherCampaigns||[]).find(c=>c.id===rateCampaign.id);
       const ownerName=rateCampaign.type==="client"?(clients||[]).find(c=>c.id===curCamp?.client_id)?.name:(publishers||[]).find(p=>p.id===curCamp?.publisher_id)?.name;
-      const newCampName=curCamp?buildCampaignName(ownerName,curCamp.vertical,curCamp.lead_type,rateForm.rate,curCamp.duration_seconds):null;
+      const newCampName=curCamp?buildCampaignName(ownerName,curCamp.vertical,curCamp.lead_type,rateForm.rate,curCamp.duration_seconds,curCamp.media_type):null;
       await sb("PATCH",`${campTable}?id=eq.${rateCampaign.id}`,{[rField]:parseFloat(rateForm.rate),...(newCampName?{name:newCampName}:{})});
       setShowRateModal(false);setRateCampaign(null);setRateForm({rate:"",effective_from:"",notes:""});
       onRefresh();
@@ -2310,6 +2371,14 @@ function Configuration({clients,publishers,clientCampaigns,publisherCampaigns,ca
       // Normalize the daily target: empty → null, else a number.
       const payload={...form};
       if("daily_call_target" in payload) payload.daily_call_target = payload.daily_call_target===""||payload.daily_call_target==null ? null : (parseFloat(payload.daily_call_target)||null);
+      // Dec 11: stamp who last changed a client's account permissions
+      if(modalType==="client"){
+        const TK=["recording_share","creatives_share","brokerage_disclosure","est_value_per_sale","account_terms_note"];
+        if(TK.some(k=>(editRow?.[k]??null)!==(payload[k]??null)&&!(k.endsWith("_share")&&!editRow&&payload[k]==="unknown"))){
+          payload.account_terms_updated_at=new Date().toISOString();
+          try{payload.account_terms_updated_by=JSON.parse(sessionStorage.getItem("nyala_session")||"{}").user?.email||null;}catch(_e){}
+        }
+      }
       if(editRow) await sb("PATCH",`${tableMap[modalType]}?id=eq.${editRow.id}`,payload);
       else await sb("POST",tableMap[modalType],payload);
       // Two-way status: a toggled client pushes account_status to its linked
@@ -2401,6 +2470,19 @@ function Configuration({clients,publishers,clientCampaigns,publisherCampaigns,ca
   return (
     <div>
       <h2 style={{fontSize:20,fontWeight:700,color:C.text,marginBottom:20}}>Configuration</h2>
+      {(()=>{// naming convention coverage (Dec 10): traffic type and media type on every active campaign
+        const all=[...(clientCampaigns||[]).map(c=>({...c,_side:"Client",_owner:(clients||[]).find(x=>x.id===c.client_id)?.name})),...(publisherCampaigns||[]).map(c=>({...c,_side:"Publisher",_owner:(publishers||[]).find(x=>x.id===c.publisher_id)?.name}))].filter(c=>c.active!==false);
+        const miss=all.filter(c=>!c.lead_type||!c.media_type);
+        if(!all.length)return null;
+        return <details style={{...card,marginBottom:16,padding:"12px 16px"}}>
+          <summary style={{cursor:"pointer",fontSize:13,color:miss.length?C.amber:C.green,fontWeight:600}}>Naming convention: {all.length-miss.length} of {all.length} active campaigns state both traffic type and media type{miss.length?` · ${miss.length} to fill in`:""}</summary>
+          <div style={{fontSize:12,color:C.sub,margin:"8px 0"}}>Each campaign states its traffic type (Lead Type: Inbounds, Transfers...) and media type (Media Type: CTV or Linear TV for TV; Digital, Search or Social for Digital). Filled from the campaign name where the name says it. Open a campaign below to fill in the rest; the name updates to match.</div>
+          {miss.length>0&&<Table rows={miss.map(c=>({...c,key:c._side+c.id}))} exportName="Campaigns_missing_traffic_or_media_type" cols={[
+            {key:"_side",label:"Side"},{key:"_owner",label:"Client / publisher"},{key:"name",label:"Campaign"},
+            {key:"lead_type",label:"Traffic type",render:v=>v||<span style={{color:C.amber}}>missing</span>},
+            {key:"media_type",label:"Media type",render:v=>v?`${v} (${mediaGroup(v)})`:<span style={{color:C.amber}}>missing</span>},
+          ]}/>}
+        </details>;})()}
       <Tabs tabs={[{id:"clients",label:"Clients"},{id:"publishers",label:"Publishers"},{id:"links",label:"Campaign Links"},{id:"notifications",label:"🔔 Notifications"}]} active={tab} onChange={setTab}/>
       {tab==="clients"&&<div>
         <div style={{display:"flex",justifyContent:"flex-end",gap:8,marginBottom:16}}>
@@ -2421,6 +2503,7 @@ function Configuration({clients,publishers,clientCampaigns,publisherCampaigns,ca
                   </div>
                   {(cl.account_manager||cl.biz_dev)&&<div style={{fontSize:12,color:C.sub,marginLeft:26,marginTop:4}}>{cl.account_manager&&`AM: ${cl.account_manager}`}{cl.account_manager&&cl.biz_dev&&" · "}{cl.biz_dev&&`Biz Dev: ${cl.biz_dev}`}</div>}
                   {cl.billing_contact&&<div style={{fontSize:12,color:C.sub,marginLeft:26}}>Billing: {cl.billing_contact}{cl.billing_email&&` (${cl.billing_email})`}</div>}
+                  <AccountTermsChips client={cl} style={{marginLeft:26,marginTop:4}}/>
                 </div>
                 <div style={{display:"flex",gap:8}}>
                   <Btn onClick={()=>openModal("clientCampaign",cl)} outline color={C.accent} style={{padding:"5px 12px",fontSize:12}}>+ Campaign</Btn>
@@ -2439,6 +2522,7 @@ function Configuration({clients,publishers,clientCampaigns,publisherCampaigns,ca
                         <div style={{fontSize:12,color:C.sub,marginTop:3}}>
                           {cc.vertical&&<span style={{color:C.purple}}>{cc.vertical}</span>}
                           {cc.lead_type&&<span> · {cc.lead_type}</span>}
+                          {cc.media_type&&<span> · {cc.media_type} ({mediaGroup(cc.media_type)})</span>}
                           {cc.duration_seconds&&<span> · {cc.duration_seconds}</span>}
                           {(()=>{const cur=getCurrentRate(cc.id,"client");const rate=cur?cur.rate:cc.price_per_call;return rate?<span> · <span style={{color:cur?C.teal:C.green,fontWeight:600}}>{fmt$(rate)}/call{cur?<span style={{fontSize:10}}> ★</span>:null}</span></span>:null;})()}
                           {avgCost!=null&&<span style={{color:C.amber}}> · Avg pub: {fmt$(avgCost)}/call</span>}
@@ -2505,6 +2589,7 @@ function Configuration({clients,publishers,clientCampaigns,publisherCampaigns,ca
                         <div style={{fontSize:12,color:C.sub,marginTop:3}}>
                           {pc.vertical&&<span style={{color:C.purple}}>{pc.vertical}</span>}
                           {pc.lead_type&&<span> · {pc.lead_type}</span>}
+                          {pc.media_type&&<span> · {pc.media_type} ({mediaGroup(pc.media_type)})</span>}
                           {pc.duration_seconds&&<span> · {pc.duration_seconds}</span>}
                           {(()=>{const cur=getCurrentRate(pc.id,"publisher");const rate=cur?cur.rate:pc.cost_per_call;return rate?<span> · <span style={{color:cur?C.teal:C.amber,fontWeight:600}}>{fmt$(rate)}/call{cur?<span style={{fontSize:10}}> ★</span>:null}</span></span>:null;})()}
                           <span> · {freqLabel[pc.billing_frequency]||pc.billing_frequency} · {pc.billing_type==="prepay"?<span style={{color:C.teal}}>Prepay</span>:`Net-${pc.net_terms}`}</span>
@@ -2648,20 +2733,27 @@ function Configuration({clients,publishers,clientCampaigns,publisherCampaigns,ca
               <input type="checkbox" checked={!!form.combine_invoices} onChange={e=>setForm({...form,combine_invoices:e.target.checked})} style={{accentColor:C.accent}}/>
               <span>Combine all this client's campaigns for a period onto <strong>one invoice</strong> with line items (instead of separate invoices per campaign)</span>
             </label></Field>
+            <Field label="Account permissions" span><div style={{fontSize:11,color:C.sub}}>Tracked per client (Dec 11). "Not confirmed" is treated as not allowed: AM drafts and reports never offer recordings or creatives until an approval is recorded here. Call recording is not permitted for Medicare.</div></Field>
+            <Field label="Share call recordings"><Select value={form.recording_share||"unknown"} onChange={e=>setForm({...form,recording_share:e.target.value})}><option value="unknown">Not confirmed</option><option value="allowed">Allowed</option><option value="not_allowed">Not allowed</option></Select></Field>
+            <Field label="Share creatives"><Select value={form.creatives_share||"unknown"} onChange={e=>setForm({...form,creatives_share:e.target.value})}><option value="unknown">Not confirmed</option><option value="allowed">Allowed</option><option value="not_allowed">Not allowed</option></Select></Field>
+            <Field label="Brokerage disclosure"><Select value={form.brokerage_disclosure||"unknown"} onChange={e=>setForm({...form,brokerage_disclosure:e.target.value})}><option value="unknown">Not confirmed</option><option value="required">Required</option><option value="not_required">Not required</option></Select></Field>
+            <Field label="Buyer value per sale ($, est. LTV)"><Input type="number" value={form.est_value_per_sale??""} onChange={e=>setForm({...form,est_value_per_sale:e.target.value===""?null:Number(e.target.value)})} placeholder="e.g. 900"/></Field>
+            <Field label="Permissions note" span><Input value={form.account_terms_note||""} onChange={e=>setForm({...form,account_terms_note:e.target.value})} placeholder="Who approved, when, any limits"/></Field>
           </>}
           <Field label="Notes" span><Textarea value={form.notes||""} onChange={e=>setForm({...form,notes:e.target.value})}/></Field>
         </div>}
         {modalType==="clientCampaign"&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0 16px"}}>
-          <Field label="Vertical"><Input value={form.vertical||""} onChange={e=>{const n=buildCampaignName(clients.find(c=>c.id===form.client_id)?.name,e.target.value,form.lead_type,form.price_per_call,form.duration_seconds);setForm({...form,vertical:e.target.value,name:n});}}/></Field>
-          <Field label="Lead Type"><Select value={form.lead_type||""} onChange={e=>{const n=buildCampaignName(clients.find(c=>c.id===form.client_id)?.name,form.vertical,e.target.value,form.price_per_call,form.duration_seconds);setForm({...form,lead_type:e.target.value,name:n});}}><option value="">Select...</option>{LEAD_TYPES.map(t=><option key={t}>{t}</option>)}</Select></Field>
+          <Field label="Vertical"><Input value={form.vertical||""} onChange={e=>{const n=buildCampaignName(clients.find(c=>c.id===form.client_id)?.name,e.target.value,form.lead_type,form.price_per_call,form.duration_seconds,form.media_type);setForm({...form,vertical:e.target.value,name:n});}}/></Field>
+          <Field label="Lead Type"><Select value={form.lead_type||""} onChange={e=>{const n=buildCampaignName(clients.find(c=>c.id===form.client_id)?.name,form.vertical,e.target.value,form.price_per_call,form.duration_seconds,form.media_type);setForm({...form,lead_type:e.target.value,name:n});}}><option value="">Select...</option>{LEAD_TYPES.map(t=><option key={t}>{t}</option>)}</Select></Field>
+          <Field label="Media Type"><Select value={form.media_type||""} onChange={e=>{const n=buildCampaignName(clients.find(c=>c.id===form.client_id)?.name,form.vertical,form.lead_type,form.price_per_call,form.duration_seconds,e.target.value);setForm({...form,media_type:e.target.value,name:n});}}><option value="">Select...</option>{MEDIA_TYPES.map(t=><option key={t}>{t}</option>)}</Select></Field>
           <Field label="Price / Call ($)">
             {editRow&&getRateHistory(editRow.id,"client").length>0
               ?<div style={{padding:"9px 12px",background:C.bg,border:"1px solid "+C.border,borderRadius:6,fontSize:13,color:C.sub}}>
                   {fmt$(editRow.price_per_call||0)} <span style={{fontSize:11,color:C.teal}}>— Rate controlled by $ Rate history. Edit there instead.</span>
                 </div>
-              :<Input type="number" value={form.price_per_call||""} onChange={e=>{const n=buildCampaignName(clients.find(c=>c.id===form.client_id)?.name,form.vertical,form.lead_type,e.target.value,form.duration_seconds);setForm({...form,price_per_call:e.target.value,name:n});}}/>}
+              :<Input type="number" value={form.price_per_call||""} onChange={e=>{const n=buildCampaignName(clients.find(c=>c.id===form.client_id)?.name,form.vertical,form.lead_type,e.target.value,form.duration_seconds,form.media_type);setForm({...form,price_per_call:e.target.value,name:n});}}/>}
           </Field>
-          <Field label="Duration (billable min)"><Input list="duration-options" value={form.duration_seconds||""} onChange={e=>{const n=buildCampaignName(clients.find(c=>c.id===form.client_id)?.name,form.vertical,form.lead_type,form.price_per_call,e.target.value);setForm({...form,duration_seconds:e.target.value,name:n});}} placeholder="Pick or type, e.g. :75"/><datalist id="duration-options">{DURATIONS.map(d=><option key={d} value={d}/>)}</datalist></Field>
+          <Field label="Duration (billable min)"><Input list="duration-options" value={form.duration_seconds||""} onChange={e=>{const n=buildCampaignName(clients.find(c=>c.id===form.client_id)?.name,form.vertical,form.lead_type,form.price_per_call,e.target.value,form.media_type);setForm({...form,duration_seconds:e.target.value,name:n});}} placeholder="Pick or type, e.g. :75"/><datalist id="duration-options">{DURATIONS.map(d=><option key={d} value={d}/>)}</datalist></Field>
           <Field label="Daily Call Target"><Input type="number" value={form.daily_call_target||""} onChange={e=>setForm({...form,daily_call_target:e.target.value})} placeholder="e.g. 100 (billable calls/day)"/></Field>
           <Field label="Billing Frequency"><Select value={form.billing_frequency||"monthly"} onChange={e=>setForm({...form,billing_frequency:e.target.value})}><option value="weekly">Weekly (Mon–Sun, invoice Monday)</option><option value="bi-weekly">Bi-Weekly (every other Monday)</option><option value="monthly">Monthly (invoice 1st of month)</option><option value="bimonthly">Bi-Monthly (invoice 1st & 15th)</option></Select></Field>
           <Field label="Billing Type"><Select value={form.billing_type||"net_terms"} onChange={e=>setForm({...form,billing_type:e.target.value})}><option value="net_terms">Net Terms</option><option value="prepay">Prepay</option></Select></Field>
@@ -2685,16 +2777,17 @@ function Configuration({clients,publishers,clientCampaigns,publisherCampaigns,ca
           {form.name&&<Field label="Auto-generated Name" span><div style={{padding:"9px 12px",background:C.bg,border:`1px solid ${C.border}`,borderRadius:6,fontSize:13,color:C.accent}}>{form.name}</div></Field>}
         </div>}
         {modalType==="pubCampaign"&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0 16px"}}>
-          <Field label="Vertical"><Input value={form.vertical||""} onChange={e=>{const n=buildCampaignName(publishers.find(p=>p.id===form.publisher_id)?.name,e.target.value,form.lead_type,form.cost_per_call,form.duration_seconds);setForm({...form,vertical:e.target.value,name:n});}}/></Field>
-          <Field label="Lead Type"><Select value={form.lead_type||""} onChange={e=>{const n=buildCampaignName(publishers.find(p=>p.id===form.publisher_id)?.name,form.vertical,e.target.value,form.cost_per_call,form.duration_seconds);setForm({...form,lead_type:e.target.value,name:n});}}><option value="">Select...</option>{LEAD_TYPES.map(t=><option key={t}>{t}</option>)}</Select></Field>
+          <Field label="Vertical"><Input value={form.vertical||""} onChange={e=>{const n=buildCampaignName(publishers.find(p=>p.id===form.publisher_id)?.name,e.target.value,form.lead_type,form.cost_per_call,form.duration_seconds,form.media_type);setForm({...form,vertical:e.target.value,name:n});}}/></Field>
+          <Field label="Lead Type"><Select value={form.lead_type||""} onChange={e=>{const n=buildCampaignName(publishers.find(p=>p.id===form.publisher_id)?.name,form.vertical,e.target.value,form.cost_per_call,form.duration_seconds,form.media_type);setForm({...form,lead_type:e.target.value,name:n});}}><option value="">Select...</option>{LEAD_TYPES.map(t=><option key={t}>{t}</option>)}</Select></Field>
+          <Field label="Media Type"><Select value={form.media_type||""} onChange={e=>{const n=buildCampaignName(publishers.find(p=>p.id===form.publisher_id)?.name,form.vertical,form.lead_type,form.cost_per_call,form.duration_seconds,e.target.value);setForm({...form,media_type:e.target.value,name:n});}}><option value="">Select...</option>{MEDIA_TYPES.map(t=><option key={t}>{t}</option>)}</Select></Field>
           <Field label="Cost / Call ($)">
             {editRow&&getRateHistory(editRow.id,"publisher").length>0
               ?<div style={{padding:"9px 12px",background:C.bg,border:"1px solid "+C.border,borderRadius:6,fontSize:13,color:C.sub}}>
                   {fmt$(editRow.cost_per_call||0)} <span style={{fontSize:11,color:C.teal}}>— Rate controlled by $ Rate history. Edit there instead.</span>
                 </div>
-              :<Input type="number" value={form.cost_per_call||""} onChange={e=>{const n=buildCampaignName(publishers.find(p=>p.id===form.publisher_id)?.name,form.vertical,form.lead_type,e.target.value,form.duration_seconds);setForm({...form,cost_per_call:e.target.value,name:n});}}/>}
+              :<Input type="number" value={form.cost_per_call||""} onChange={e=>{const n=buildCampaignName(publishers.find(p=>p.id===form.publisher_id)?.name,form.vertical,form.lead_type,e.target.value,form.duration_seconds,form.media_type);setForm({...form,cost_per_call:e.target.value,name:n});}}/>}
           </Field>
-          <Field label="Duration (billable min)"><Input list="duration-options" value={form.duration_seconds||""} onChange={e=>{const n=buildCampaignName(publishers.find(p=>p.id===form.publisher_id)?.name,form.vertical,form.lead_type,form.cost_per_call,e.target.value);setForm({...form,duration_seconds:e.target.value,name:n});}} placeholder="Pick or type, e.g. :75"/><datalist id="duration-options">{DURATIONS.map(d=><option key={d} value={d}/>)}</datalist></Field>
+          <Field label="Duration (billable min)"><Input list="duration-options" value={form.duration_seconds||""} onChange={e=>{const n=buildCampaignName(publishers.find(p=>p.id===form.publisher_id)?.name,form.vertical,form.lead_type,form.cost_per_call,e.target.value,form.media_type);setForm({...form,duration_seconds:e.target.value,name:n});}} placeholder="Pick or type, e.g. :75"/><datalist id="duration-options">{DURATIONS.map(d=><option key={d} value={d}/>)}</datalist></Field>
           <Field label="Daily Call Target"><Input type="number" value={form.daily_call_target||""} onChange={e=>setForm({...form,daily_call_target:e.target.value})} placeholder="e.g. 100 (billable calls/day)"/></Field>
           <Field label="Billing Frequency"><Select value={form.billing_frequency||"weekly"} onChange={e=>setForm({...form,billing_frequency:e.target.value})}><option value="weekly">Weekly (Mon–Sun, invoice Monday)</option><option value="bi-weekly">Bi-Weekly (every other Monday)</option><option value="monthly">Monthly (invoice 1st of month)</option><option value="bimonthly">Bi-Monthly (invoice 1st & 15th)</option></Select></Field>
           <Field label="Billing Type"><Select value={form.billing_type||"net_terms"} onChange={e=>setForm({...form,billing_type:e.target.value})}><option value="net_terms">Net Terms</option><option value="prepay">Prepay</option></Select></Field>
@@ -3504,7 +3597,21 @@ function ClientReports({clients,clientCampaigns,arRows,callgridCalls,actuals,dai
     </div>
   </div>;
 }
-function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,clientCampaigns,publisherCampaigns,pubActuals,actuals,callgridCalls,globalFilters,tvApLedger,tvArLedger,tvCampaigns,networks}) {
+// One generator run at a time per ledger. This lives outside the component on
+// purpose: the Billing screen is rebuilt whenever the dashboard refreshes its
+// data (about every 30 seconds while a sync is running), which resets any
+// state held on the screen. On Dec 4, 2026 that re-enabled the Auto-Generate
+// button in the middle of a two-minute run and a second run doubled every
+// bill. The database also refuses duplicates now (ledger_no_duplicate_
+// generation_migration.sql); this lock stops the second run from starting.
+const LEDGER_GEN={ar:false,ap:false};
+// Same idea for the bank sync (Bank Feed is off for Nyala: FEATURES.mercury).
+const BANK_SYNC={on:false};
+const BANK_HISTORY_START="2026-06-24";
+function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,clientCampaigns,publisherCampaigns,pubActuals,actuals,callgridCalls,globalFilters,tvApLedger,tvArLedger,tvCampaigns,networks,myRole}) {
+  // Bank data (Mercury) is for admin and finance only. The database enforces
+  // this; hiding the tab just avoids showing an empty page to everyone else.
+  const canBank=myRole==="admin"||myRole==="finance";
   const [view,setView]=useState(()=>localStorage.getItem("billing_view")||"overview");
   // ── Invoice line items (multi-line invoices) ──────────────────────────────
   // An invoice (ar_ledger/ap_ledger row) can carry several line items stored in
@@ -3582,95 +3689,206 @@ function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,cl
   // ── BANK FEED (Mercury reconciliation) ───────────────────────────────────
   function BankFeedView(){
     const [txns,setTxns]=useState(null);
+    const [names,setNames]=useState([]);
     const [busy,setBusy]=useState(false);
     const [syncMsg,setSyncMsg]=useState("");
     const [pick,setPick]=useState({});
-    async function load(){try{const t=await sb("GET","mercury_transactions?select=*&order=posted_at.desc&limit=300");setTxns(t);}catch(e){console.error(e);setTxns([]);}}
+    const [namePick,setNamePick]=useState({});
+    const [armed,setArmed]=useState("");          // id of the row whose Undo was pressed once
+    const [linkedSince,setLinkedSince]=useState(0); // names linked since the last sync
+    const [showNames,setShowNames]=usePersistentState("bank_names_open",true);
+    const [show,setShow]=usePersistentState("bank_show","attention");
+    const TXN_COLS="id,account_name,amount,counterparty,description,status,kind,posted_at,matched_ar_id,matched_ap_id,match_status,side,client_id,publisher_id,suggested_ids,applied,auto_matched";
+    async function load(){
+      try{
+        const [t,n]=await Promise.all([
+          sbAll(`mercury_transactions?select=${TXN_COLS}`),
+          sbAll("mercury_unlinked_names?select=name_key,bank_name,has_in,has_out,guess_client_id,guess_publisher_id").catch(()=>[]),
+        ]);
+        t.sort((a,b)=>String(b.posted_at||"").localeCompare(String(a.posted_at||"")));
+        n.sort((a,b)=>String(a.bank_name||"").localeCompare(String(b.bank_name||"")));
+        setTxns(t);setNames(n);
+      }catch(e){console.error(e);setTxns([]);setNames([]);}
+    }
     useEffect(()=>{load();},[]);
     async function runSync(){
-      setBusy(true);setSyncMsg("Pulling transactions from Mercury…");
+      if(BANK_SYNC.on)return;
+      BANK_SYNC.on=true;
+      setBusy(true);setSyncMsg("Reading Mercury…");
       try{
-        const r=await fetch(`${SUPABASE_URL}/functions/v1/mercury-sync`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${SUPABASE_ANON_KEY}`},body:JSON.stringify({days_back:60})});
-        const d=await r.json();
+        // the function only runs for a signed-in admin or finance user, so
+        // it is called with that user's own session, never the public key
+        const sess=sessionStorage.getItem("nyala_session");
+        const tok=sess?JSON.parse(sess).access_token:null;
+        if(!tok)throw new Error("Please sign in again.");
+        // read back to the start of the call history (Adam, Dec 4, 2026)
+        const daysBack=Math.min(365,Math.max(30,Math.ceil((Date.now()-new Date(BANK_HISTORY_START+"T00:00:00Z").getTime())/86400000)+1));
+        const call=t=>fetch(`${SUPABASE_URL}/functions/v1/mercury-sync`,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${t}`},body:JSON.stringify({days_back:daysBack})});
+        let r=await call(tok);
+        if(r.status===401){const fresh=await refreshSession();if(fresh)r=await call(fresh);}
+        const d=await r.json().catch(()=>({}));
         if(!r.ok)throw new Error(d.error||"Sync failed");
-        setSyncMsg(`✓ ${d.transactions} transactions · ${d.suggested} new suggested match${d.suggested!==1?"es":""}`);
+        const s1=(n,w)=>`${n} ${w}${n!==1?"s":""}`;
+        setSyncMsg(`✓ ${s1(d.transactions||0,"buyer and publisher transaction")} kept of ${d.read||0} read · ${d.auto_matched||0} marked paid automatically · ${s1(d.suggested||0,"new suggestion")} · ${s1(d.names_to_link||0,"bank name")} to link`);
+        setLinkedSince(0);
         await load();onRefresh();
       }catch(e){setSyncMsg("✗ "+e.message);}
+      BANK_SYNC.on=false;
       setBusy(false);
     }
     const arById=new Map(arRows.map(r=>[r.id,r]));
     const apById=new Map(apRows.map(r=>[r.id,r]));
-    const openAR=arRows.filter(r=>(r.amount_billed||0)-(r.amount_received||0)>0.005);
-    const openAP=apRows.filter(r=>(r.amount_billed||0)-(r.amount_paid||0)>0.005);
+    const arOpen=r=>(r.amount_billed||0)-(r.amount_received||0);
+    const apOpen=r=>(r.amount_billed||0)-(r.amount_paid||0);
+    const openAR=arRows.filter(r=>arOpen(r)>0.005);
+    const openAP=apRows.filter(r=>apOpen(r)>0.005);
+    // Every change to a bank transaction goes through the database routine
+    // mercury_set_match: it checks the caller is admin or finance, applies the
+    // payment to the invoice or bill, and writes an audit line. The browser
+    // cannot edit bank rows directly.
+    const rpcErr=e=>{let m=String(e?.message||e);try{const j=JSON.parse(m);m=j.message||j.error||m;}catch(_e){/* plain text */}return m;};
+    async function setMatch(t,action,arId,apId){
+      try{await sb("POST","rpc/mercury_set_match",{p_txn:t.id,p_action:action,p_ar:arId||null,p_ap:apId||null});return true;}
+      catch(e){setSyncMsg("✗ "+rpcErr(e));return false;}
+    }
     async function confirmMatch(t){
       const sel=pick[t.id];
-      let arId=t.matched_ar_id,apId=t.matched_ap_id;
+      let arId=null,apId=null;
       if(sel){if(sel.startsWith("ar|"))arId=sel.slice(3);else if(sel.startsWith("ap|"))apId=sel.slice(3);}
-      const day=t.posted_at?String(t.posted_at).slice(0,10):null;
-      if(t.amount>0&&arId){
-        const inv=arById.get(arId);if(!inv){alert("Invoice not found — refresh and retry.");return;}
-        const rec=Math.min((inv.amount_billed||0),(inv.amount_received||0)+t.amount);
-        await sb("PATCH",`ar_ledger?id=eq.${arId}`,{amount_received:rec,...(day?{date_received:day}:{}),...(rec>=(inv.amount_billed||0)-0.005?{status:"Paid"}:{})});
-        await sb("PATCH",`mercury_transactions?id=eq.${t.id}`,{matched_ar_id:arId,matched_ap_id:null,match_status:"confirmed"});
-      }else if(t.amount<0&&apId){
-        const bill=apById.get(apId);if(!bill){alert("Bill not found — refresh and retry.");return;}
-        const paid=Math.min((bill.amount_billed||0),(bill.amount_paid||0)+Math.abs(t.amount));
-        await sb("PATCH",`ap_ledger?id=eq.${apId}`,{amount_paid:paid,...(day?{date_paid:day}:{}),...(paid>=(bill.amount_billed||0)-0.005?{status:"Paid"}:{})});
-        await sb("PATCH",`mercury_transactions?id=eq.${t.id}`,{matched_ap_id:apId,matched_ar_id:null,match_status:"confirmed"});
-      }else return;
+      // with nothing picked, the routine confirms what was suggested
+      if(!sel&&t.match_status!=="suggested")return;
+      if(!(await setMatch(t,"confirm",arId,apId)))return;
       setPick(p=>({...p,[t.id]:""}));
       await load();onRefresh();
     }
-    async function unsuggest(t){await sb("PATCH",`mercury_transactions?id=eq.${t.id}`,{matched_ar_id:null,matched_ap_id:null,match_status:"unmatched"});await load();}
-    async function ignoreTxn(t){await sb("PATCH",`mercury_transactions?id=eq.${t.id}`,{match_status:"ignored"});await load();}
-    const matchLabel=t=>{
-      if(t.matched_ar_id){const i=arById.get(t.matched_ar_id);return i?`${i.invoice_number||"Invoice"} · ${i.client||""} · ${fmt$((i.amount_billed||0)-(i.amount_received||0))} open`:"(invoice)";}
-      if(t.matched_ap_id){const b=apById.get(t.matched_ap_id);return b?`${b.bill_number||"Bill"} · ${b.publisher||""} · ${fmt$((b.amount_billed||0)-(b.amount_paid||0))} open`:"(bill)";}
+    async function unsuggest(t){if(await setMatch(t,"unmatch"))await load();}
+    async function ignoreTxn(t){if(await setMatch(t,"ignore"))await load();}
+    async function undoTxn(t){
+      if(armed!==t.id){setArmed(t.id);return;}
+      setArmed("");
+      if(await setMatch(t,"undo")){await load();onRefresh();}
+    }
+    async function linkName(n,notPartner){
+      const sel=namePick[n.name_key]||{};
+      const clientId=notPartner?null:(sel.client!==undefined?sel.client:(n.guess_client_id||""))||null;
+      const publisherId=notPartner?null:(sel.publisher!==undefined?sel.publisher:(n.guess_publisher_id||""))||null;
+      if(!notPartner&&!clientId&&!publisherId){setSyncMsg("✗ Choose a buyer or a publisher for "+n.bank_name+" first.");return;}
+      try{
+        await sb("POST","rpc/mercury_link_counterparty",{p_name_key:n.name_key,p_client:clientId,p_publisher:publisherId,p_not_partner:!!notPartner});
+        if(!notPartner)setLinkedSince(x=>x+1);
+        setSyncMsg("");
+        await load();
+      }catch(e){setSyncMsg("✗ "+rpcErr(e));}
+    }
+    const arLabel=id=>{const i=arById.get(id);return i?`${i.invoice_number||"Invoice"} · ${i.client||""} · ${fmt$(i.amount_billed||0)}`:"(invoice)";};
+    const apLabel=id=>{const b=apById.get(id);return b?`${b.bill_number||"Bill"} · ${b.publisher||""} · ${fmt$(b.amount_billed||0)}`:"(bill)";};
+    const appliedLabel=t=>{
+      const a=Array.isArray(t.applied)?t.applied:[];
+      if(a.length)return a.map(x=>(x.ledger==="ar"?arLabel(x.id):apLabel(x.id))).join("  +  ");
+      if(t.matched_ar_id)return arLabel(t.matched_ar_id);
+      if(t.matched_ap_id)return apLabel(t.matched_ap_id);
       return "";
     };
+    const suggestedIds=t=>Array.isArray(t.suggested_ids)&&t.suggested_ids.length?t.suggested_ids:(t.matched_ar_id?[t.matched_ar_id]:t.matched_ap_id?[t.matched_ap_id]:[]);
+    const suggestedLabel=t=>{
+      const ids=suggestedIds(t);const lab=t.amount>0?arLabel:apLabel;
+      if(ids.length>1)return `${ids.length} ${t.amount>0?"invoices":"bills"} that add up to ${fmt$(Math.abs(t.amount))}: ${ids.map(lab).join("  +  ")}`;
+      return ids.length?lab(ids[0]):"";
+    };
     const selS={background:C.bg,border:`1px solid ${C.border}`,borderRadius:6,color:C.text,padding:"6px 8px",fontSize:11,maxWidth:260};
+    const tag=(txt,col)=><span style={{fontSize:10,fontWeight:700,color:col,border:`1px solid ${col}`,borderRadius:4,padding:"1px 6px",whiteSpace:"nowrap"}}>{txt}</span>;
     if(txns===null)return <Skeleton rows={6}/>;
+    const done=t=>t.status==="sent";
+    const autoCount=txns.filter(t=>t.match_status==="confirmed"&&t.auto_matched).length;
+    const confirmedCount=txns.filter(t=>t.match_status==="confirmed"&&!t.auto_matched).length;
     const suggestedCount=txns.filter(t=>t.match_status==="suggested").length;
-    const unmatchedCount=txns.filter(t=>t.match_status==="unmatched").length;
+    const unmatchedCount=txns.filter(t=>t.match_status==="unmatched"&&done(t)).length;
+    const notDoneCount=txns.filter(t=>!done(t)).length;
+    const shown=show==="all"?txns:show==="auto"?txns.filter(t=>t.match_status==="confirmed"&&t.auto_matched):txns.filter(t=>(t.match_status==="suggested"||t.match_status==="unmatched")&&done(t));
+    const SHOW_MAX=400;
+    const clientOpts=[...clients].sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
+    const publisherOpts=[...publishers].sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
+    const chip=(id,label)=><button key={id} onClick={()=>setShow(id)} style={{background:show===id?C.accent:"transparent",color:show===id?C.accentFg:C.sub,border:`1px solid ${show===id?C.accent:C.border}`,borderRadius:6,padding:"5px 10px",fontSize:11.5,fontWeight:600,cursor:"pointer"}}>{label}</button>;
     return <div>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12,flexWrap:"wrap",gap:10}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10,flexWrap:"wrap",gap:10}}>
         <div style={{fontSize:13,color:C.sub}}>
-          {txns.length?`${txns.length} recent transactions · `:""}
-          {suggestedCount>0&&<span style={{color:C.amber,fontWeight:700}}>{suggestedCount} suggested match{suggestedCount!==1?"es":""} awaiting review · </span>}
-          {unmatchedCount>0&&`${unmatchedCount} unmatched`}
-          {syncMsg&&<span style={{marginLeft:8,color:syncMsg.startsWith("✗")?C.red:C.green}}>{syncMsg}</span>}
+          {txns.length?`${txns.length} buyer and publisher transactions · `:""}
+          {autoCount>0&&<span style={{color:C.green,fontWeight:700}}>{autoCount} marked paid automatically · </span>}
+          {confirmedCount>0&&`${confirmedCount} confirmed by a person · `}
+          {suggestedCount>0&&<span style={{color:C.amber,fontWeight:700}}>{suggestedCount} suggested match{suggestedCount!==1?"es":""} to review · </span>}
+          {unmatchedCount>0&&`${unmatchedCount} not matched`}
+          {notDoneCount>0&&` · ${notDoneCount} pending or failed at the bank`}
         </div>
-        <Btn onClick={runSync} disabled={busy} color={C.teal}>{busy?"Syncing…":"↻ Sync Mercury"}</Btn>
+        <Btn onClick={runSync} disabled={busy||BANK_SYNC.on} color={C.teal}>{busy||BANK_SYNC.on?"Syncing…":"↻ Sync Mercury"}</Btn>
       </div>
+      {syncMsg&&<div style={{fontSize:12.5,marginBottom:10,color:syncMsg.startsWith("✗")?C.red:syncMsg.startsWith("✓")?C.green:C.sub}}>{syncMsg}</div>}
+      <div style={{fontSize:11.5,color:C.dim,marginBottom:12}}>Only payments from buyers and to publishers are kept here. A completed payment that equals exactly one open invoice or bill for that same account is marked paid automatically and can be undone. Anything else waits for a person. Only admin and finance users can see this page.</div>
+      {names.length>0&&<div style={{...card,marginBottom:14}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,cursor:"pointer"}} onClick={()=>setShowNames(!showNames)}>
+          <div style={{fontSize:13,fontWeight:700}}>Bank names to link <span style={{color:C.amber}}>({names.length})</span></div>
+          <span style={{fontSize:11,color:C.sub}}>{showNames?"Hide":"Show"}</span>
+        </div>
+        {showNames&&<div>
+          <div style={{fontSize:11.5,color:C.dim,margin:"6px 0 10px"}}>These names appear at the bank but did not match a buyer or publisher by name, so nothing about their transactions is stored: only the name. Link a name to bring its payments in at the next sync, or mark it as not a buyer or publisher to remove it from this list for good.{linkedSince>0&&<span style={{color:C.amber,fontWeight:700}}> {linkedSince} linked since the last sync: press Sync Mercury to bring their payments in.</span>}</div>
+          {names.map(n=>{const sel=namePick[n.name_key]||{};const cv=sel.client!==undefined?sel.client:(n.guess_client_id||"");const pv=sel.publisher!==undefined?sel.publisher:(n.guess_publisher_id||"");
+            return <div key={n.name_key} style={{display:"flex",alignItems:"center",gap:8,padding:"7px 2px",borderTop:`1px solid ${C.border}`,flexWrap:"wrap"}}>
+              <div style={{flex:"1 1 220px",minWidth:180,fontSize:12.5,fontWeight:600}}>{n.bank_name}</div>
+              <div style={{display:"flex",gap:4}}>{n.has_in&&tag("money in",C.green)}{n.has_out&&tag("money out",C.red)}</div>
+              {n.has_in&&<select value={cv} onChange={e=>setNamePick({...namePick,[n.name_key]:{...sel,client:e.target.value}})} style={selS}>
+                <option value="">Buyer: choose</option>
+                {clientOpts.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>}
+              {n.has_out&&<select value={pv} onChange={e=>setNamePick({...namePick,[n.name_key]:{...sel,publisher:e.target.value}})} style={selS}>
+                <option value="">Publisher: choose</option>
+                {publisherOpts.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>}
+              <Btn onClick={()=>linkName(n,false)} disabled={!cv&&!pv} color={C.green} style={{fontSize:11,padding:"4px 10px"}}>Link</Btn>
+              <Btn outline color={C.sub} onClick={()=>linkName(n,true)} style={{fontSize:11,padding:"4px 10px"}}>Not a buyer or publisher</Btn>
+            </div>;})}
+        </div>}
+      </div>}
       {txns.length===0&&<div style={card}>
-        <div style={{fontSize:13,color:C.sub}}>No bank transactions yet. Once the Mercury API key is stored and the mercury-sync function is deployed, hit Sync Mercury — transactions land here with suggested matches against open invoices and bills, and nothing is marked paid until a person confirms it.</div>
+        <div style={{fontSize:13,color:C.sub}}>No buyer or publisher transactions yet. Press Sync Mercury to read the bank.</div>
+      </div>}
+      {txns.length>0&&<div style={{display:"flex",gap:6,marginBottom:10,flexWrap:"wrap"}}>
+        {chip("attention",`Needs a person (${suggestedCount+unmatchedCount})`)}
+        {chip("auto",`Paid automatically (${autoCount})`)}
+        {chip("all",`All (${txns.length})`)}
       </div>}
       {txns.length>0&&<div style={card}>
-        {txns.map(t=>{const inFlow=t.amount>0;return <div key={t.id} style={{display:"flex",alignItems:"center",gap:12,padding:"9px 4px",borderBottom:`1px solid ${C.border}`,opacity:t.match_status==="ignored"?0.45:1}}>
-          <span style={{...mono,fontSize:11,color:C.dim,minWidth:72}}>{t.posted_at?String(t.posted_at).slice(0,10):"—"}</span>
+        {shown.length===0&&<div style={{fontSize:13,color:C.sub}}>Nothing in this view.</div>}
+        {shown.slice(0,SHOW_MAX).map(t=>{const inFlow=t.amount>0;const acct=inFlow?t.client_id:t.publisher_id;
+          const pool=(inFlow?openAR:openAP).filter(r=>!acct||String(inFlow?r.client_id:r.publisher_id)===String(acct));
+          return <div key={t.id} style={{display:"flex",alignItems:"center",gap:12,padding:"9px 4px",borderBottom:`1px solid ${C.border}`,opacity:t.match_status==="ignored"?0.45:1}}>
+          <span style={{...mono,fontSize:11,color:C.dim,minWidth:72}}>{t.posted_at?String(t.posted_at).slice(0,10):"no date"}</span>
           <div style={{flex:"1 1 220px",minWidth:180}}>
-            <div style={{fontSize:12.5,fontWeight:600}}>{t.counterparty||t.description||"(no description)"}</div>
+            <div style={{fontSize:12.5,fontWeight:600}}>{t.counterparty||t.description||"(no description)"} {!done(t)&&tag(t.status||"not completed",t.status==="failed"?C.red:C.amber)}</div>
             <div style={{fontSize:10.5,color:C.dim}}>{t.account_name||""}{t.counterparty&&t.description?` · ${t.description}`:""}</div>
           </div>
           <span style={{...mono,fontSize:13,fontWeight:700,minWidth:90,textAlign:"right",color:inFlow?C.green:C.red}}>{inFlow?"+":""}{fmt$(t.amount)}</span>
-          <div style={{flex:"1 1 300px",display:"flex",gap:6,alignItems:"center",justifyContent:"flex-end",flexWrap:"wrap"}}>
-            {t.match_status==="confirmed"&&<span style={{fontSize:11,color:C.green,fontWeight:700}}>✓ {matchLabel(t)}</span>}
+          <div style={{flex:"1 1 320px",display:"flex",gap:6,alignItems:"center",justifyContent:"flex-end",flexWrap:"wrap"}}>
+            {t.match_status==="confirmed"&&<>
+              <span style={{fontSize:11,color:C.green,fontWeight:700}}>✓ {t.auto_matched?"Paid automatically":"Confirmed"}: {appliedLabel(t)}</span>
+              <Btn outline color={armed===t.id?C.red:C.sub} onClick={()=>undoTxn(t)} style={{fontSize:11,padding:"4px 10px"}}>{armed===t.id?"Click again to undo":"Undo"}</Btn>
+            </>}
             {t.match_status==="ignored"&&<span style={{fontSize:11,color:C.dim}}>ignored</span>}
-            {t.match_status==="suggested"&&<>
-              <span style={{fontSize:11,color:C.amber,fontWeight:600}}>Suggested: {matchLabel(t)}</span>
-              <Btn onClick={()=>confirmMatch(t)} color={C.green} style={{fontSize:11,padding:"4px 10px"}}>Confirm{t.amount>0?" — mark received":" — mark paid"}</Btn>
+            {!done(t)&&t.match_status!=="confirmed"&&t.match_status!=="ignored"&&<span style={{fontSize:11,color:C.dim}}>Not matched until the bank completes it</span>}
+            {done(t)&&t.match_status==="suggested"&&<>
+              <span style={{fontSize:11,color:C.amber,fontWeight:600}}>Suggested: {suggestedLabel(t)}</span>
+              <Btn onClick={()=>confirmMatch(t)} color={C.green} style={{fontSize:11,padding:"4px 10px"}}>{inFlow?"Confirm: mark received":"Confirm: mark paid"}</Btn>
               <Btn outline color={C.sub} onClick={()=>unsuggest(t)} style={{fontSize:11,padding:"4px 10px"}}>Not this one</Btn>
             </>}
-            {t.match_status==="unmatched"&&<>
+            {done(t)&&t.match_status==="unmatched"&&<>
               <select value={pick[t.id]||""} onChange={e=>setPick({...pick,[t.id]:e.target.value})} style={selS}>
-                <option value="">{inFlow?"— match to open invoice —":"— match to open bill —"}</option>
-                {(inFlow?openAR:openAP).map(r=><option key={r.id} value={`${inFlow?"ar":"ap"}|${r.id}`}>{inFlow?`${r.invoice_number||"Invoice"} · ${r.client||""} · ${fmt$((r.amount_billed||0)-(r.amount_received||0))} open`:`${r.bill_number||"Bill"} · ${r.publisher||""} · ${fmt$((r.amount_billed||0)-(r.amount_paid||0))} open`}</option>)}
+                <option value="">{pool.length?(inFlow?"Match to an open invoice":"Match to an open bill"):(inFlow?"No open invoices for this buyer":"No open bills for this publisher")}</option>
+                {pool.map(r=><option key={r.id} value={`${inFlow?"ar":"ap"}|${r.id}`}>{inFlow?`${r.invoice_number||"Invoice"} · ${fmt$(arOpen(r))} open · ${r.billing_period||""}`:`${r.bill_number||"Bill"} · ${fmt$(apOpen(r))} open · ${r.billing_period||""}`}</option>)}
               </select>
               <Btn onClick={()=>confirmMatch(t)} disabled={!pick[t.id]} color={C.green} style={{fontSize:11,padding:"4px 10px"}}>Confirm</Btn>
               <Btn outline color={C.sub} onClick={()=>ignoreTxn(t)} style={{fontSize:11,padding:"4px 10px"}}>Ignore</Btn>
             </>}
           </div>
         </div>;})}
+        {shown.length>SHOW_MAX&&<div style={{fontSize:11.5,color:C.dim,paddingTop:8}}>Showing the {SHOW_MAX} most recent of {shown.length}.</div>}
       </div>}
     </div>;
   }
@@ -3902,9 +4120,14 @@ function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,cl
     async function del(row){if(!confirm("Delete this invoice?"))return;await sb("DELETE",`ar_ledger?id=eq.${row.id}`);onRefresh();}
     function openEdit(row){if(row.source==="auto"&&!confirm("This invoice was auto-generated. Edit manually?"))return;setEditing(row);setForm({...row,_invtype:"performance",_media:"",_feepct:"",invoice_date:row.invoice_date?.slice(0,10)||"",period_start:row.period_start?.slice(0,10)||"",period_end:row.period_end?.slice(0,10)||"",due_date:row.due_date?.slice(0,10)||"",date_sent:row.date_sent?.slice(0,10)||"",date_received:row.date_received?.slice(0,10)||""});setShowModal(true);}
     async function generateInvoices(){
+      if(LEDGER_GEN.ar)return;
+      LEDGER_GEN.ar=true;
       setGenerating(true);
       try{
-        let created=0;
+        let created=0,skipped=0;
+        // Read the ledger from the database now, so the "already invoiced"
+        // check never works from a stale copy held in the browser.
+        const arRowsNow=await sbAll("ar_ledger?select=id,client_id,client_campaign_id,period_start,period_end");
         const today=new Date();today.setHours(0,0,0,0);
         // Collect every billable campaign-period first, so combine-clients can be
         // grouped into a single invoice with line items afterward.
@@ -3948,13 +4171,13 @@ function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,cl
             // Overlap-based dedup (not exact start match) so an existing invoice —
             // paid or not — is recognized even if recomputed period boundaries
             // differ by a day, which otherwise produced phantom duplicates.
-            const existsSingle=arRows.some(r=>{
+            const existsSingle=arRowsNow.some(r=>{
               if(r.client_campaign_id!==cc.id)return false;
               const rs=r.period_start?.slice(0,10),re=r.period_end?.slice(0,10);
               if(!rs)return false;
               return rs<=pEndStr&&(re||rs)>=pStartStr;
             });
-            const existsCombined=cl0?.combine_invoices&&arRows.some(r=>{
+            const existsCombined=cl0?.combine_invoices&&arRowsNow.some(r=>{
               if(r.client_id!==cc.client_id||r.client_campaign_id)return false;
               const rs=r.period_start?.slice(0,10),re=r.period_end?.slice(0,10);
               if(!rs)return false;
@@ -3989,8 +4212,9 @@ function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,cl
         }
         // Normal: one invoice per campaign-period (unchanged behavior).
         for(const e of singles){
-          await sb("POST","ar_ledger",{invoice_number:`INV-${Date.now().toString().slice(-6)}-${created}`,client:e.cl?.name||"",client_id:e.cc.client_id,campaign_name:e.cc.name,client_campaign_id:e.cc.id,billing_period:`${fmtDate(e.pStartStr)} – ${fmtDate(e.pEndStr)}`,cost_per_call:parseFloat(e.avgCPC.toFixed(4)),num_calls:e.totalCalls,invoice_date:e.invDateStr,period_start:e.pStartStr,period_end:e.pEndStr,amount_billed:parseFloat(e.totalRev.toFixed(2)),due_date:e.dueStr,status:"Draft",source:"auto",notes:`Auto-generated: ${e.totalCalls} calls × ${fmt$(e.avgCPC)}/call`});
-          created++;
+          const insS=await sb("POST","ar_ledger",{invoice_number:`INV-${Date.now().toString().slice(-6)}-${created}`,client:e.cl?.name||"",client_id:e.cc.client_id,campaign_name:e.cc.name,client_campaign_id:e.cc.id,billing_period:`${fmtDate(e.pStartStr)} – ${fmtDate(e.pEndStr)}`,cost_per_call:parseFloat(e.avgCPC.toFixed(4)),num_calls:e.totalCalls,invoice_date:e.invDateStr,period_start:e.pStartStr,period_end:e.pEndStr,amount_billed:parseFloat(e.totalRev.toFixed(2)),due_date:e.dueStr,status:"Draft",source:"auto",notes:`Auto-generated: ${e.totalCalls} calls × ${fmt$(e.avgCPC)}/call`});
+          // the database skips an invoice that already exists for the period
+          if(insS?.[0]?.id)created++;else skipped++;
           await new Promise(r=>setTimeout(r,50));
         }
         // Combine: one invoice per client-period, each campaign a line item.
@@ -4017,15 +4241,16 @@ function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,cl
               sort_order:i,
             })));
           }
-          created++;
+          if(invId)created++;else skipped++;
           await new Promise(r=>setTimeout(r,50));
         }
-        alert(created>0?`Generated ${created} invoice${created!==1?"s":""}.`:"No new invoices to generate.");
+        alert((created>0?`Generated ${created} invoice${created!==1?"s":""}.`:"No new invoices to generate.")+(skipped>0?` ${skipped} already existed for their period and were skipped.`:""));
         onRefresh();
       }catch(e){alert("Error: "+e.message);}
+      LEDGER_GEN.ar=false;
       setGenerating(false);
     }
-    const clientNames=[...new Set(gfARRows.map(r=>r.client).filter(Boolean))];
+    const clientNames=[...new Set(gfARRows.map(r=>r.client).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{sensitivity:"base"})); // A to Z (Dec 10 review)
     let filtered=filterStatus==="All"?gfARRows:gfARRows.filter(r=>r.status===filterStatus);
     filtered=filterClient==="All"?filtered:filtered.filter(r=>r.client===filterClient);
     const totalBilled=filtered.reduce((s,r)=>s+(r.amount_billed||0),0);
@@ -4040,7 +4265,7 @@ function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,cl
         </div>
         <div style={{display:"flex",gap:10,alignItems:"center"}}>
           <ExportBtn onClick={()=>exportToCSV("AR_Ledger_"+new Date().toISOString().slice(0,10),filtered||[],arExportCols)}/>
-          <Btn onClick={generateInvoices} disabled={generating} outline color={C.teal} style={{fontSize:12}}>{generating?"Generating…":"⚡ Auto-Generate"}</Btn>
+          <Btn onClick={generateInvoices} disabled={generating||LEDGER_GEN.ar} outline color={C.teal} style={{fontSize:12}}>{generating||LEDGER_GEN.ar?"Generating…":"⚡ Auto-Generate"}</Btn>
           <Btn onClick={()=>{setEditing(null);setForm(empty);setLiDraft([]);setShowModal(true);}}>+ New Invoice</Btn>
         </div>
       </div>
@@ -4068,7 +4293,7 @@ function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,cl
         {editing?.source==="auto"&&<div style={{background:`${C.teal}15`,border:`1px solid ${C.teal}30`,borderRadius:8,padding:"10px 14px",marginBottom:16,fontSize:12,color:C.teal}}>⚡ Auto-generated — editing manually overrides calculated values.</div>}
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0 16px"}}>
           <Field label="Invoice #"><Input value={form.invoice_number} onChange={e=>setForm({...form,invoice_number:e.target.value})}/></Field>
-          <Field label="Client"><Select value={form.client_id||""} onChange={e=>{const cl=clients.find(c=>c.id===e.target.value);setForm({...form,client_id:e.target.value,client:cl?.name||"",campaign_name:"",client_campaign_id:""});}}><option value="">Select client...</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
+          <Field label="Client"><Select value={form.client_id||""} onChange={e=>{const cl=clients.find(c=>c.id===e.target.value);setForm({...form,client_id:e.target.value,client:cl?.name||"",campaign_name:"",client_campaign_id:""});}}><option value="">Select client...</option>{[...clients].sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),undefined,{sensitivity:"base"})).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
           <Field label="Campaign"><Select value={form.client_campaign_id||""} onChange={e=>{const cc=ccOptions.find(c=>c.id===e.target.value);setForm({...form,client_campaign_id:e.target.value,campaign_name:cc?.name||""});}}><option value="">Select campaign...</option>{ccOptions.map(cc=><option key={cc.id} value={cc.id}>{cc.name}</option>)}</Select></Field>
           <Field label="Status"><Select value={form.status} onChange={e=>setForm({...form,status:e.target.value})}>{["Draft","Open","Sent","Overdue","Paid"].map(s=><option key={s}>{s}</option>)}</Select></Field>
           <Field label="Invoice Type"><Select value={form._invtype} onChange={e=>setForm({...form,_invtype:e.target.value})}><option value="performance">Performance (per call)</option><option value="cashbuy">Cashbuy (media + fee)</option></Select></Field>
@@ -4202,9 +4427,13 @@ function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,cl
     async function del(row){if(!confirm("Delete?"))return;await sb("DELETE",`ap_ledger?id=eq.${row.id}`);onRefresh();}
     function openEdit(row){if(row.source==="auto"&&!confirm("Auto-generated bill. Edit manually?"))return;setEditing(row);setForm({...row,bill_date:row.bill_date?.slice(0,10)||"",period_start:row.period_start?.slice(0,10)||"",period_end:row.period_end?.slice(0,10)||"",due_date:row.due_date?.slice(0,10)||"",date_paid:row.date_paid?.slice(0,10)||""});setShowModal(true);}
      async function generateBills(){
+      if(LEDGER_GEN.ap)return;
+      LEDGER_GEN.ap=true;
       setGenerating(true);
       try{
-        let created=0;
+        let created=0,skipped=0;
+        // Read the ledger from the database now (see LEDGER_GEN above).
+        const apRowsNow=await sbAll("ap_ledger?select=id,publisher_id,period_start,period_end");
         const today=new Date();today.setHours(0,0,0,0);
         // One expected bill PER PUBLISHER per period, aggregating all of that
         // publisher's active campaigns — matching how publishers actually invoice
@@ -4247,7 +4476,7 @@ function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,cl
             const pStartStr=toDateStr(pStart),pEndStr=toDateStr(pEnd),invDateStr=toDateStr(invDate);
             // Dedup by publisher + overlapping period (paid or not), so a bill
             // already covering this week isn't regenerated.
-            const exists=apRows.some(r=>{
+            const exists=apRowsNow.some(r=>{
               if(r.publisher_id!==publisherId)return false;
               const rs=r.period_start?.slice(0,10),re=r.period_end?.slice(0,10);
               if(!rs)return false;
@@ -4288,17 +4517,19 @@ function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,cl
                 quantity:li.calls,rate:li.cpc,amount:li.cost,
               })));
             }
-            created++;
+            // the database skips a bill that already exists for the period
+            if(billId)created++;else skipped++;
             await new Promise(r=>setTimeout(r,50));
           }
         }
-        alert(created>0?`Generated ${created} expected bill${created!==1?"s":""}. `:"No new bills to generate.");
+        alert((created>0?`Generated ${created} expected bill${created!==1?"s":""}.`:"No new bills to generate.")+(skipped>0?` ${skipped} already existed for their period and were skipped.`:""));
         onRefresh();
       }catch(e){alert("Error: "+e.message);}
+      LEDGER_GEN.ap=false;
       setGenerating(false);
     }
     const pubOnlyRows=gfAPRows.filter(r=>r.source!=="vendor");
-    const pubNames=[...new Set(pubOnlyRows.map(r=>r.publisher).filter(Boolean))];
+    const pubNames=[...new Set(pubOnlyRows.map(r=>r.publisher).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{sensitivity:"base"})); // A to Z (Dec 10 review)
     let filtered=filterStatus==="All"?pubOnlyRows:pubOnlyRows.filter(r=>r.status===filterStatus);
     filtered=filterPub==="All"?filtered:filtered.filter(r=>r.publisher===filterPub);
     const totalBilled=filtered.reduce((s,r)=>s+(r.amount_billed||0),0);
@@ -4325,7 +4556,7 @@ function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,cl
         </div>
         <div style={{display:"flex",gap:10,alignItems:"center"}}>
           <ExportBtn onClick={()=>exportToCSV("AP_Ledger_"+new Date().toISOString().slice(0,10),filtered||[],apExportCols)}/>
-          <Btn onClick={generateBills} disabled={generating} outline color={C.teal} style={{fontSize:12}}>{generating?"Generating…":"⚡ Auto-Generate"}</Btn>
+          <Btn onClick={generateBills} disabled={generating||LEDGER_GEN.ap} outline color={C.teal} style={{fontSize:12}}>{generating||LEDGER_GEN.ap?"Generating…":"⚡ Auto-Generate"}</Btn>
           <Btn onClick={()=>{setEditing(null);setForm(empty);setShowModal(true);}}>+ New Bill</Btn>
         </div>
       </div>
@@ -4378,7 +4609,7 @@ function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,cl
         {editing?.source==="auto"&&<div style={{background:`${C.teal}15`,border:`1px solid ${C.teal}30`,borderRadius:8,padding:"10px 14px",marginBottom:16,fontSize:12,color:C.teal}}>⚡ Auto-generated bill.</div>}
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0 16px"}}>
           <Field label="Bill #"><Input value={form.bill_number} onChange={e=>setForm({...form,bill_number:e.target.value})}/></Field>
-          <Field label="Publisher"><Select value={form.publisher_id||""} onChange={e=>{const pub=publishers.find(p=>p.id===e.target.value);setForm({...form,publisher_id:e.target.value,publisher:pub?.name||"",campaign_name:"",publisher_campaign_id:""});}}><option value="">Select publisher...</option>{publishers.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
+          <Field label="Publisher"><Select value={form.publisher_id||""} onChange={e=>{const pub=publishers.find(p=>p.id===e.target.value);setForm({...form,publisher_id:e.target.value,publisher:pub?.name||"",campaign_name:"",publisher_campaign_id:""});}}><option value="">Select publisher...</option>{[...publishers].sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),undefined,{sensitivity:"base"})).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
           <Field label="Campaign">
             {form.publisher_campaign_id==="__manual__"
               ?<div style={{display:"flex",gap:6}}>
@@ -11187,6 +11418,472 @@ function TVPerformanceView({tvBuyLines,tvCampaigns,callgridCalls,clientCampaigns
     </div>
   </div>;
 }
+// ─────────────────────── Analysis: States ───────────────────────
+// Performance by the CALLER's state (Adam, Dec 7 2026). The state is the one
+// CallGrid reports on each call (InboundStateCode, which follows the caller's
+// zip code), stored by callgrid-sync v15.4 as caller_state. Sales come from
+// client disposition files (dispo_leads), matched by caller number and client
+// and counted once per caller, on that caller's latest billable call in range.
+// Sale rate (Adam, Dec 7): a conversion rate over BILLABLE DISPO'D calls only.
+// The denominator is billable calls whose caller the client reported on in a
+// disposition file; the numerator is the sales on those same calls. Calls
+// nobody reported on, and dispo'd calls that were not billable, are left out
+// of both sides.
+const US_STATE_NAMES={AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",DC:"District of Columbia",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming",PR:"Puerto Rico",VI:"U.S. Virgin Islands",GU:"Guam"};
+// tile map: each state one square, placed roughly where it sits; [column,row]
+const US_STATE_TILES={AK:[0,0],ME:[11,0],WI:[6,1],VT:[10,1],NH:[11,1],WA:[1,2],ID:[2,2],MT:[3,2],ND:[4,2],MN:[5,2],IL:[6,2],MI:[7,2],NY:[9,2],MA:[10,2],OR:[1,3],NV:[2,3],WY:[3,3],SD:[4,3],IA:[5,3],IN:[6,3],OH:[7,3],PA:[8,3],NJ:[9,3],CT:[10,3],RI:[11,3],CA:[1,4],UT:[2,4],CO:[3,4],NE:[4,4],MO:[5,4],KY:[6,4],WV:[7,4],VA:[8,4],MD:[9,4],DE:[10,4],AZ:[2,5],NM:[3,5],KS:[4,5],AR:[5,5],TN:[6,5],NC:[7,5],SC:[8,5],DC:[9,5],OK:[4,6],LA:[5,6],MS:[6,6],AL:[7,6],GA:[8,6],HI:[0,7],TX:[4,7],FL:[9,7]};
+const ST_NONE="(no state)";
+const ST_METRICS=[
+  {id:"calls",label:"Calls",kind:"n"},{id:"billable",label:"Billable",kind:"n"},{id:"billRate",label:"Billable %",kind:"p"},
+  {id:"revenue",label:"Revenue",kind:"c"},{id:"payout",label:"Payout",kind:"c"},{id:"profit",label:"Profit",kind:"c"},{id:"margin",label:"Margin",kind:"p"},
+  {id:"avgDur",label:"Avg duration",kind:"d"},{id:"dispo",label:"Billable dispo'd",kind:"n"},{id:"sales",label:"Sales",kind:"n"},{id:"saleRate",label:"Sale rate",kind:"p"},
+];
+const ST_DIMS=[["vertical","Vertical"],["client","Client"],["campaign","Campaign"],["publisher","Publisher"],["pubCampaign","Publisher campaign"]];
+const stNew=()=>({calls:0,billable:0,revenue:0,payout:0,dur:0,sales:0,dispo:0,salesB:0});
+const stAdd=(g,r)=>{if(r.conn){g.calls++;g.dur+=r.dur;}if(r.bill)g.billable++;g.revenue+=r.rev;g.payout+=r.pay;g.sales+=r.sales;if(r.dispo&&r.bill){g.dispo++;g.salesB+=r.sales;}};
+const stFin=g=>({...g,profit:g.revenue-g.payout,billRate:g.calls?g.billable/g.calls:null,margin:g.revenue>0?(g.revenue-g.payout)/g.revenue:null,avgDur:g.calls?g.dur/g.calls:null,saleRate:g.dispo?g.salesB/g.dispo:null});
+const stFmt=(kind,v)=>{if(v==null||(typeof v==="number"&&!isFinite(v)))return "—";
+  if(kind==="c")return (v<0?"-":"")+"$"+Math.abs(v).toLocaleString("en-US",{maximumFractionDigits:0});
+  if(kind==="p")return (v*100).toFixed(1)+"%";
+  if(kind==="d"){const t=Math.round(v);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0");}
+  return Math.round(v).toLocaleString("en-US");};
+// Shared by the States tab and the Publisher report: attach each
+// client-dispositioned caller (and any sale) to ONE call in the set, same
+// client and same caller number, preferring a billable call, then the latest.
+// Rows need clientId, phone, bill, at; returns rows with sales and dispo set.
+function stAttachSales(base,leads){
+  const want=new Map();
+  for(const l of (leads||[])){const p=String(l.phone||"").replace(/\D/g,"").slice(-10);if(p.length!==10||!l.client_id)continue;
+    const n=Number(l.sales);const k=l.client_id+"|"+p;want.set(k,(want.get(k)||0)+(Number.isFinite(n)&&n>0?n:(l.sold?1:0)));}
+  if(!want.size)return base;
+  const pick=new Map();
+  for(const r of base){if(!r.clientId||r.phone.length!==10)continue;const k=r.clientId+"|"+r.phone;if(!want.has(k))continue;
+    const cur=pick.get(k);if(!cur||(r.bill&&!cur.bill)||(r.bill===cur.bill&&r.at>cur.at))pick.set(k,r);}
+  const salesById=new Map();for(const [k,r] of pick)salesById.set(r,want.get(k));
+  return base.map(r=>salesById.has(r)?{...r,sales:salesById.get(r),dispo:1}:r);
+}
+function StateAnalysis({calls,clientCampaigns,publisherCampaigns}){
+  const [start,end,setStart,setEnd]=usePersistentRange("an_state_range",30);
+  const [f,setF]=usePersistentState("an_state_f",{vertical:"All",client:"All",campaign:"All",publisher:"All",pubCampaign:"All"});
+  const [metric,setMetric]=usePersistentState("an_state_metric","calls");
+  const [dim,setDim]=usePersistentState("an_state_dim","vertical");
+  const [sort,setSort]=usePersistentState("an_state_sort",{col:"calls",dir:"desc"});
+  const [minCalls,setMinCalls]=usePersistentState("an_state_min",0);
+  const [sel,setSel]=useState(null);
+  const [selDim,setSelDim]=usePersistentState("an_state_seldim","campaign");
+  const [leads,setLeads]=useState(null);
+  useEffect(()=>{(async()=>{try{setLeads(await sbAll("dispo_leads?select=client_id,phone,sold,sales"));}catch(_e){setLeads([]);}})();},[]);
+  const ccById=React.useMemo(()=>new Map((clientCampaigns||[]).map(c=>[c.id,c])),[clientCampaigns]);
+  const pcById=React.useMemo(()=>new Map((publisherCampaigns||[]).map(c=>[c.id,c])),[publisherCampaigns]);
+  // one light record per call in the date range, with its five dimensions
+  const base=React.useMemo(()=>{const out=[];
+    for(const c of (calls||[])){const d=String(c.date||"").slice(0,10);if(d<start||d>end)continue;
+      const cc=c.client_campaign_id?ccById.get(c.client_campaign_id):null;const pc=c.publisher_campaign_id?pcById.get(c.publisher_campaign_id):null;
+      out.push({id:c.inbound_call_id,at:String(c.call_datetime||c.date||""),state:c.caller_state||ST_NONE,
+        vertical:cc?.vertical||"(none)",client:c.client||"(none)",campaign:c.campaign||"(none)",publisher:c.publisher||"(none)",pubCampaign:pc?.name||c.publisher_name||"(none)",
+        clientId:cc?.client_id||null,phone:String(c.caller_id||"").replace(/\D/g,"").slice(-10),
+        conn:isConnCall(c),bill:isBillCall(c),rev:Number(c.revenue||0),pay:Number(c.payout||0),dur:Number(c.call_length_seconds||0),sales:0,dispo:0});}
+    return out;},[calls,start,end,ccById,pcById]);
+  // attach each client-dispositioned caller (and any sale) to ONE call: same
+  // client, same caller number, preferring a billable call. It counts toward
+  // "Billable dispo'd" only when that call was billable.
+  const rowsAll=React.useMemo(()=>stAttachSales(base,leads),[base,leads]);
+  const optsOf=k=>[...new Set(rowsAll.map(r=>r[k]))].sort((a,b)=>String(a).localeCompare(String(b)));
+  const rows=React.useMemo(()=>rowsAll.filter(r=>ST_DIMS.every(([k])=>f[k]==="All"||r[k]===f[k])),[rowsAll,f]);
+  const total=React.useMemo(()=>{const g=stNew();for(const r of rows)stAdd(g,r);return stFin(g);},[rows]);
+  const noState=React.useMemo(()=>rows.reduce((n,r)=>n+(r.state===ST_NONE&&r.conn?1:0),0),[rows]);
+  const byState=React.useMemo(()=>{const m=new Map();for(const r of rows){let g=m.get(r.state);if(!g){g=stNew();m.set(r.state,g);}stAdd(g,r);}
+    return [...m].map(([state,g])=>({state,...stFin(g)}));},[rows]);
+  const M=ST_METRICS.find(x=>x.id===metric)||ST_METRICS[0];
+  const shown=byState.filter(r=>r.calls>=Number(minCalls||0));
+  const sorted=[...shown].sort((a,b)=>{const col=sort.col;const dir=sort.dir==="asc"?1:-1;
+    if(col==="state")return String(a.state).localeCompare(String(b.state))*dir;
+    const x=a[col],y=b[col];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (x<y?-1:x>y?1:0)*dir;});
+  const maxOf=(list,id)=>list.reduce((m,r)=>r[id]!=null&&r[id]>m?r[id]:m,0);
+  const heat=(v,max)=>{if(v==null||!(max>0)||v<=0)return "transparent";const a=0.10+0.62*Math.min(1,v/max);return `rgba(99,102,241,${a.toFixed(3)})`;};
+  const th={padding:"7px 10px",borderBottom:`2px solid ${C.border}`,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.05em",color:C.sub,textAlign:"right",whiteSpace:"nowrap",cursor:"pointer",userSelect:"none"};
+  const td={padding:"7px 10px",borderBottom:`1px solid ${C.border}`,fontSize:12,color:C.text,textAlign:"right",...mono};
+  const selS={...inputStyle,width:"auto",padding:"6px 9px",fontSize:12};
+  const head=(col,label,left)=><th key={col} style={{...th,textAlign:left?"left":"right",color:sort.col===col?C.accent:C.sub}} onClick={()=>setSort({col,dir:sort.col===col&&sort.dir==="desc"?"asc":"desc"})}>{label}{sort.col===col?(sort.dir==="desc"?" ▼":" ▲"):""}</th>;
+  const stName=s=>US_STATE_NAMES[s]||s;
+  // grid: states down, top values of the chosen dimension across
+  const grid=React.useMemo(()=>{const tot=new Map();for(const r of rows){let g=tot.get(r[dim]);if(!g){g=stNew();tot.set(r[dim],g);}stAdd(g,r);}
+    const cols=[...tot].map(([k,g])=>[k,g.calls]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);const top=cols.slice(0,8);const hasOther=cols.length>8;const topSet=new Set(top);
+    const m=new Map();for(const r of rows){const ck=topSet.has(r[dim])?r[dim]:"Other";let row=m.get(r.state);if(!row){row=new Map();m.set(r.state,row);}let g=row.get(ck);if(!g){g=stNew();row.set(ck,g);}stAdd(g,r);}
+    return {cols:hasOther?[...top,"Other"]:top,cell:(st,ck)=>{const g=m.get(st)?.get(ck);return g?stFin(g):null;}};},[rows,dim]);
+  const gridMax=React.useMemo(()=>{let mx=0;for(const r of sorted)for(const ck of grid.cols){const g=grid.cell(r.state,ck);const v=g?g[M.id]:null;if(v!=null&&v>mx)mx=v;}return mx;},[sorted,grid,M.id]);
+  const selRows=React.useMemo(()=>{if(!sel)return [];const m=new Map();for(const r of rows){if(r.state!==sel)continue;let g=m.get(r[selDim]);if(!g){g=stNew();m.set(r[selDim],g);}stAdd(g,r);}
+    return [...m].map(([key,g])=>({key,...stFin(g)})).sort((a,b)=>b.calls-a.calls);},[rows,sel,selDim]);
+  const metricCells=(r,bold)=>ST_METRICS.map(m=><td key={m.id} style={{...td,fontWeight:bold?700:400,color:m.id==="profit"&&r.profit<0?C.red:C.text}}>{stFmt(m.kind,r[m.id])}</td>);
+  function exportXlsx(){
+    const tC=v=>({v:v==null?"":String(v),s:XS.CELL}),hC=v=>({v,s:XS.HEADER}),bD=v=>({v,s:XS.BOLD});
+    const num=(kind,v)=>v==null||!isFinite(v)?tC(""):kind==="c"?{v:Math.round(v*100)/100,t:"n",s:XS.CUR}:kind==="p"?{v:Math.round(v*1000)/10,t:"n",s:XS.CELL}:{v:kind==="d"?Math.round(v):v,t:"n",s:XS.CELL};
+    const mh=ST_METRICS.map(m=>m.kind==="p"?m.label.replace(" %","")+" (%)":m.kind==="d"?"Avg duration (sec)":m.label);
+    const line=(first,r)=>[...first,...ST_METRICS.map(m=>num(m.kind,r[m.id]))];
+    const S1=[["State","Name",...mh].map(hC),...sorted.map(r=>line([tC(r.state),tC(stName(r.state))],r)),line([bD("Total"),bD("")],total)];
+    const S2=[["State",...grid.cols].map(hC),...sorted.map(r=>[tC(r.state),...grid.cols.map(ck=>{const g=grid.cell(r.state,ck);return num(M.kind,g?g[M.id]:null);})])];
+    const dimLabel=(ST_DIMS.find(d=>d[0]===dim)||[])[1];const selLabel=(ST_DIMS.find(d=>d[0]===selDim)||[])[1];
+    const S4=[[bD("Caller state analysis"),tC("")],[bD("Date range"),tC(`${start} to ${end}`)],...ST_DIMS.map(([k,l])=>[bD(l),tC(f[k])]),[bD("Minimum calls per state"),tC(String(minCalls||0))],[bD("Grid shows"),tC(`${M.label}${M.kind==="p"?" (%)":M.kind==="d"?" (sec)":""} by ${dimLabel}`)],
+      [bD("State source"),tC("CallGrid's state for the caller (follows the caller's zip code)")],[bD("Sales source"),tC("Client disposition files, matched by caller number and client, counted once per caller")],[bD("Sale rate"),tC("Sales on billable dispo'd calls divided by billable dispo'd calls (billable calls whose caller is in a client disposition file)")],[bD("Calls with no state in this selection"),tC(String(noState))],[bD("Generated"),tC(new Date().toLocaleString("en-US",{timeZone:"America/New_York"})+" ET")]];
+    const sheets=[{name:"By State",rows:S1,colWidths:[8,22,...ST_METRICS.map(()=>13)]},{name:("State by "+dimLabel).slice(0,31),rows:S2,colWidths:[8,...grid.cols.map(()=>18)]}];
+    if(sel)sheets.push({name:(sel+" by "+selLabel).replace(/[\\/?*\[\]:]/g," ").slice(0,31),rows:[[selLabel,...mh].map(hC),...selRows.map(r=>line([tC(r.key)],r))],colWidths:[34,...ST_METRICS.map(()=>13)]});
+    sheets.push({name:"Report Information",rows:S4,colWidths:[36,70]});
+    downloadXLSXSheets(`Caller_States_${start}_to_${end}.xlsx`,sheets);
+  }
+  const tileMax=maxOf(shown.filter(r=>US_STATE_TILES[r.state]),M.id);
+  const byCode=new Map(byState.map(r=>[r.state,r]));
+  const offMap=shown.filter(r=>!US_STATE_TILES[r.state]&&r.state!==ST_NONE&&r.calls>0);
+  return <div style={{marginTop:16}}>
+    <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",marginBottom:10}}>
+      <input type="date" value={start} onChange={e=>setStart(e.target.value)} style={selS}/><span style={{fontSize:11,color:C.sub}}>to</span><input type="date" value={end} onChange={e=>setEnd(e.target.value)} style={selS}/>
+      {ST_DIMS.map(([k,l])=><select key={k} value={f[k]} onChange={e=>setF({...f,[k]:e.target.value})} style={{...selS,maxWidth:190}} title={l}><option value="All">{l}: All</option>{optsOf(k).map(v=><option key={v} value={v}>{v}</option>)}{f[k]!=="All"&&!optsOf(k).includes(f[k])&&<option value={f[k]}>{f[k]}</option>}</select>)}
+      {ST_DIMS.some(([k])=>f[k]!=="All")&&<button onClick={()=>setF({vertical:"All",client:"All",campaign:"All",publisher:"All",pubCampaign:"All"})} style={{background:"none",border:"none",color:C.accent,fontSize:11,cursor:"pointer"}}>clear filters</button>}
+      <div style={{marginLeft:"auto"}}><Btn outline color={C.sub} onClick={exportXlsx} style={{padding:"6px 12px",fontSize:12}}>⬇ Excel</Btn></div>
+    </div>
+    {noState>0&&<div style={{fontSize:11.5,color:C.amber,marginBottom:10}}>{noState.toLocaleString("en-US")} of {total.calls.toLocaleString("en-US")} calls in this selection have no state stored yet. They are counted under "{ST_NONE}" and left off the map.</div>}
+    <div style={{display:"flex",gap:12,flexWrap:"wrap",marginBottom:14}}>
+      <KPI label="Calls" value={stFmt("n",total.calls)} sub={`${byState.filter(r=>US_STATE_TILES[r.state]&&r.calls>0).length} of 51 states and DC`}/>
+      <KPI label="Billable" value={stFmt("n",total.billable)} sub={stFmt("p",total.billRate)+" of calls"} color={C.teal}/>
+      <KPI label="Revenue" value={stFmt("c",total.revenue)} sub={"Payout "+stFmt("c",total.payout)} color={C.green}/>
+      <KPI label="Profit" value={stFmt("c",total.profit)} sub={"Margin "+stFmt("p",total.margin)} color={total.profit<0?C.red:C.green}/>
+      <KPI label="Sales" value={leads===null?"…":stFmt("n",total.sales)} sub={`${stFmt("p",total.saleRate)} of ${stFmt("n",total.dispo)} billable dispo'd`} color={C.purple}/>
+    </div>
+    <div style={{...card,marginBottom:14}}>
+      <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap",marginBottom:12}}>
+        <div style={{fontSize:13,fontWeight:700,color:C.text}}>Map</div>
+        <span style={{fontSize:11,color:C.sub}}>shade by</span>
+        <select value={M.id} onChange={e=>setMetric(e.target.value)} style={selS}>{ST_METRICS.map(m=><option key={m.id} value={m.id}>{m.label}</option>)}</select>
+        <span style={{fontSize:11,color:C.sub}}>hide states under</span>
+        <input type="number" min="0" value={minCalls} onChange={e=>setMinCalls(Math.max(0,Number(e.target.value)||0))} style={{...selS,width:70}}/>
+        <span style={{fontSize:11,color:C.sub}}>calls</span>
+        <span style={{fontSize:11,color:C.dim,marginLeft:"auto"}}>One square per state, placed roughly where it sits. Click a state for its breakdown.</span>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(12,minmax(0,1fr))",gap:5,maxWidth:860}}>
+        {Object.entries(US_STATE_TILES).map(([code,[cx,cy]])=>{const r=byCode.get(code);const on=r&&r.calls>=Number(minCalls||0);const v=on?r[M.id]:null;
+          return <div key={code} onClick={()=>setSel(sel===code?null:code)} title={`${stName(code)}: ${on?`${M.label} ${stFmt(M.kind,v)}, ${stFmt("n",r.calls)} calls`:"no calls in this selection"}`}
+            style={{gridColumn:cx+1,gridRow:cy+1,aspectRatio:"1.25",borderRadius:6,border:`1px solid ${sel===code?C.accent:C.border}`,boxShadow:sel===code?`0 0 0 1px ${C.accent}`:"none",background:heat(v,tileMax),cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",opacity:on?1:0.45}}>
+            <div style={{fontSize:11.5,fontWeight:700,color:C.text}}>{code}</div>
+            <div style={{fontSize:10,color:C.text,...mono}}>{on?stFmt(M.kind,v):""}</div>
+          </div>;})}
+      </div>
+      {offMap.length>0&&<div style={{fontSize:11,color:C.sub,marginTop:10}}>Not on the map: {offMap.map(r=>`${stName(r.state)} (${stFmt("n",r.calls)} calls)`).join(", ")}</div>}
+    </div>
+    <div style={{...card,marginBottom:14,overflowX:"auto"}}>
+      <div style={{fontSize:13,fontWeight:700,color:C.text,marginBottom:10}}>By state <span style={{fontSize:11,fontWeight:400,color:C.dim}}>click a column to sort, a row for its breakdown</span></div>
+      <table style={{borderCollapse:"collapse",width:"100%",minWidth:980}}>
+        <thead><tr>{head("state","State",true)}{ST_METRICS.map(m=>head(m.id,m.label))}<th style={{...th,cursor:"default"}}>Share of calls</th></tr></thead>
+        <tbody>
+        {sorted.length===0&&<tr><td style={{...td,textAlign:"left",color:C.dim}} colSpan={ST_METRICS.length+2}>No calls match this selection.</td></tr>}
+        {sorted.map(r=><tr key={r.state} onClick={()=>setSel(sel===r.state?null:r.state)} style={{cursor:"pointer",background:sel===r.state?"rgba(99,102,241,0.10)":"transparent"}}>
+          <td style={{...td,textAlign:"left",fontFamily:"inherit",fontWeight:700}}>{r.state===ST_NONE?<span style={{color:C.dim}}>{ST_NONE}</span>:<span>{r.state} <span style={{fontWeight:400,color:C.sub}}>{stName(r.state)}</span></span>}</td>
+          {metricCells(r)}
+          <td style={td}>{stFmt("p",total.calls?r.calls/total.calls:null)}</td>
+        </tr>)}
+        {sorted.length>0&&<tr><td style={{...td,textAlign:"left",fontFamily:"inherit",fontWeight:700}}>Total{shown.length<byState.length?<span style={{fontWeight:400,color:C.dim}}> (all {byState.length} states)</span>:null}</td>{metricCells(total,true)}<td style={td}></td></tr>}
+        </tbody>
+      </table>
+      <div style={{fontSize:10.5,color:C.dim,marginTop:10,lineHeight:1.5}}>State is the one CallGrid reports for the caller, which follows the caller's zip code rather than the area code. Calls are connected calls. Billable dispo'd is the number of billable calls whose caller the client reported on in a disposition file, matched by caller number and client and counted once per caller. Sale rate is the sales on those calls divided by that number, so calls nobody reported on and calls that were not billable are left out. Sales counts every matched sale, including any on a call that was not billable. A client with no uploaded file shows no dispo'd calls, no sales and no sale rate.</div>
+    </div>
+    {sel&&<div style={{...card,marginBottom:14,overflowX:"auto"}}>
+      <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap",marginBottom:10}}>
+        <div style={{fontSize:13,fontWeight:700,color:C.text}}>{sel===ST_NONE?ST_NONE:`${stName(sel)} (${sel})`}</div>
+        <span style={{fontSize:11,color:C.sub}}>broken down by</span>
+        <select value={selDim} onChange={e=>setSelDim(e.target.value)} style={selS}>{ST_DIMS.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>
+        <button onClick={()=>setSel(null)} style={{marginLeft:"auto",background:"none",border:`1px solid ${C.border}`,borderRadius:4,color:C.sub,cursor:"pointer",fontSize:11,padding:"3px 9px"}}>close</button>
+      </div>
+      <table style={{borderCollapse:"collapse",width:"100%",minWidth:980}}>
+        <thead><tr><th style={{...th,textAlign:"left",cursor:"default"}}>{(ST_DIMS.find(d=>d[0]===selDim)||[])[1]}</th>{ST_METRICS.map(m=><th key={m.id} style={{...th,cursor:"default"}}>{m.label}</th>)}</tr></thead>
+        <tbody>
+        {selRows.length===0&&<tr><td style={{...td,textAlign:"left",color:C.dim}} colSpan={ST_METRICS.length+1}>No calls from this state in this selection.</td></tr>}
+        {selRows.map(r=><tr key={r.key}><td style={{...td,textAlign:"left",fontFamily:"inherit",fontWeight:600}}>{r.key}</td>{metricCells(r)}</tr>)}
+        </tbody>
+      </table>
+    </div>}
+    <div style={{...card,overflowX:"auto"}}>
+      <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap",marginBottom:10}}>
+        <div style={{fontSize:13,fontWeight:700,color:C.text}}>State by</div>
+        <select value={dim} onChange={e=>setDim(e.target.value)} style={selS}>{ST_DIMS.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>
+        <span style={{fontSize:11,color:C.sub}}>showing</span>
+        <select value={M.id} onChange={e=>setMetric(e.target.value)} style={selS}>{ST_METRICS.map(m=><option key={m.id} value={m.id}>{m.label}</option>)}</select>
+        <span style={{fontSize:11,color:C.dim}}>the eight largest by calls, the rest under Other; darker is higher</span>
+      </div>
+      <table style={{borderCollapse:"collapse",width:"100%"}}>
+        <thead><tr><th style={{...th,textAlign:"left",cursor:"default"}}>State</th>{grid.cols.map(ck=><th key={ck} style={{...th,cursor:"default",maxWidth:150,overflow:"hidden",textOverflow:"ellipsis"}} title={ck}>{ck}</th>)}</tr></thead>
+        <tbody>
+        {sorted.map(r=><tr key={r.state}>
+          <td style={{...td,textAlign:"left",fontFamily:"inherit",fontWeight:700}}>{r.state}</td>
+          {grid.cols.map(ck=>{const g=grid.cell(r.state,ck);const v=g?g[M.id]:null;return <td key={ck} style={{...td,background:heat(v,gridMax)}} title={g?`${stName(r.state)}, ${ck}: ${stFmt("n",g.calls)} calls, ${stFmt("n",g.billable)} billable, ${stFmt("c",g.revenue)} revenue, ${stFmt("n",g.dispo)} billable dispo'd, ${stFmt("n",g.sales)} sales`:undefined}>{g?stFmt(M.kind,v):""}</td>;})}
+        </tr>)}
+        </tbody>
+      </table>
+    </div>
+  </div>;
+}
+
+// ─────────────────────── Analysis: Explorer ───────────────────────
+// Column set and totals shared by the Explorer. Sales follow the States rule
+// (stAttachSales). Tag columns come from CallGrid transcription.
+const PR_GROUPS=[["vol","Volume and quality"],["money","Money"],["sales","Sales"],["claims","Ad claims"]];
+const PR_COLS=[
+  {id:"n",label:"Calls",kind:"n",g:"vol",tip:"Every call received, answered or not"},{id:"calls",label:"Answered",kind:"n",g:"vol"},{id:"billable",label:"Billable",kind:"n",g:"vol"},
+  {id:"billRate",label:"Billable %",kind:"p",g:"vol",tip:"Billable calls divided by answered calls"},{id:"avgDur",label:"Avg duration",kind:"d",g:"vol",tip:"Average length of answered calls"},{id:"short2",label:"Under 2 min %",kind:"p",g:"vol",tip:"Answered calls shorter than 2 minutes. With little disposition data, a high share points to low-intent callers from this source (Dec 11 leadership review)"},{id:"long10",label:"10+ min %",kind:"p",g:"vol",tip:"Answered calls lasting 10 minutes or more: a high-intent signal that does not depend on the buyer"},{id:"long20",label:"20+ min %",kind:"p",g:"vol",tip:"Answered calls lasting 20 minutes or more"},
+  {id:"revenue",label:"Revenue",kind:"c",g:"money"},{id:"payout",label:"Pub cost",kind:"c",g:"money"},{id:"profit",label:"Profit",kind:"c",g:"money"},{id:"margin",label:"Margin",kind:"p",g:"money"},
+  {id:"revPerBill",label:"Rev / billable",kind:"c2",g:"money"},{id:"costPerBill",label:"Cost / billable",kind:"c2",g:"money"},
+  {id:"dispo",label:"Billable dispo'd",kind:"n",g:"sales",tip:"Billable calls whose caller the client reported on in a disposition file"},{id:"sales",label:"Sales",kind:"n",g:"sales"},{id:"saleRate",label:"Sale rate",kind:"p",g:"sales",tip:"Sales on billable dispo'd calls divided by billable dispo'd calls"},
+  {id:"cpa",label:"Buyer CPA",kind:"c2",g:"sales",tip:"What the buyer paid per sale: revenue on billable dispo'd calls divided by sales on them"},{id:"costPerSale",label:"Cost per sale",kind:"c2",g:"sales",tip:"What we paid publishers per sale: pub cost on billable dispo'd calls divided by sales on them"},{id:"dispoCov",label:"Dispo coverage",kind:"p",g:"sales",tip:"Billable dispo'd calls divided by billable calls. Low coverage means the sale rate and CPA rest on few calls"},
+  {id:"tx",label:"Transcribed",kind:"n",g:"claims",tip:"Answered calls CallGrid transcribed"},{id:"flag",label:"Ad claim calls",kind:"n",g:"claims",tip:"Transcribed calls tagged Free Coverage, Benefit or Grocery Card, Cash or Gift Card or Government Program"},{id:"flagRate",label:"Ad claim %",kind:"p",g:"claims",tip:"Ad claim calls divided by transcribed calls"},
+  {id:"ph",label:"Phrase calls",kind:"n",g:"claims",phrase:true,tip:"Transcribed calls whose transcript contains the phrase you searched"},{id:"phRate",label:"Phrase %",kind:"p",g:"claims",phrase:true,tip:"Phrase calls divided by transcribed calls"},
+];
+const prNew=()=>({n:0,calls:0,billable:0,revenue:0,payout:0,dur:0,c2:0,c10:0,c20:0,sales:0,salesB:0,dispo:0,dRev:0,dPay:0,tx:0,flag:0,ph:0});
+const prAdd=(g,r)=>{g.n++;if(r.conn){g.calls++;g.dur+=r.dur;if(r.dur<120)g.c2++;if(r.dur>=600)g.c10++;if(r.dur>=1200)g.c20++;}if(r.bill)g.billable++;g.revenue+=r.rev;g.payout+=r.pay;g.sales+=r.sales;if(r.dispo&&r.bill){g.dispo++;g.salesB+=r.sales;g.dRev+=r.rev;g.dPay+=r.pay;}if(r.tx){g.tx++;if(r.flag)g.flag++;if(r.phHit)g.ph++;}};
+const prFin=g=>({...g,profit:g.revenue-g.payout,billRate:g.calls?g.billable/g.calls:null,avgDur:g.calls?g.dur/g.calls:null,short2:g.calls?g.c2/g.calls:null,long10:g.calls?g.c10/g.calls:null,long20:g.calls?g.c20/g.calls:null,margin:g.revenue>0?(g.revenue-g.payout)/g.revenue:null,
+  revPerBill:g.billable?g.revenue/g.billable:null,costPerBill:g.billable?g.payout/g.billable:null,saleRate:g.dispo?g.salesB/g.dispo:null,cpa:g.salesB>0?g.dRev/g.salesB:null,costPerSale:g.salesB>0?g.dPay/g.salesB:null,dispoCov:g.billable?g.dispo/g.billable:null,flagRate:g.tx?g.flag/g.tx:null,phRate:g.tx?g.ph/g.tx:null});
+const prFmt=(kind,v)=>kind==="c2"?(v==null||!isFinite(v)?"—":"$"+v.toFixed(2)):stFmt(kind,v);
+// The Explorer (Adam, Dec 8 2026): one flexible table for call analysis.
+// Pick the rows (up to three levels of any dimension), filter on any
+// dimension with several values, choose column groups, search transcripts for
+// a phrase, list the calls behind any row, and download. The old Client,
+// Campaign and Publisher views are starting views of it.
+const EX_DIMS=[["publisher","Publisher"],["vertical","Vertical"],["pub","Publisher campaign"],["client","Buyer"],["buyer","Buyer campaign"],["state","Caller state"],["daypart","Time of day"],["dow","Day of week"],["date","Date"],
+  ["claim","Ad claim tag","tag"],["adsrc","Ad source tag","tag"],["transfer","Transfer signs","tag"],["spoke","Who spoke","tag"],["phrase","Phrase match","phrase"]];
+const EX_LABEL=Object.fromEntries(EX_DIMS.map(d=>[d[0],d[1]]));const EX_NEED=Object.fromEntries(EX_DIMS.map(d=>[d[0],d[2]||""]));
+const EX_DP=["Before 11 AM","11 AM to 2 PM","2 PM to 5 PM","After 5 PM"];
+const EX_NOTX="(not transcribed)",EX_NOTAG="(none)";
+const EX_VIEWS=[
+  {name:"Publisher",rows:["publisher","vertical","pub"],groups:{vol:true,money:true,sales:true,claims:false},filters:{}},
+  {name:"Client",rows:["client","vertical","buyer"],groups:{vol:true,money:true,sales:true,claims:false},filters:{}},
+  {name:"Campaign",rows:["buyer","publisher",""],groups:{vol:true,money:true,sales:true,claims:false},filters:{}},
+  {name:"Problem deals",rows:["client","publisher","claim"],groups:{vol:true,money:false,sales:false,claims:true},filters:{claim:["Free Coverage","Benefit or Grocery Card","Cash or Gift Card","Government Program"]}},
+];
+// Transcript phrase search. Each request covers a bounded slice of time so the
+// database never scans every transcript in one statement; a slice that comes
+// back full is split in half and asked again, so nothing is cut off.
+async function exPhraseIds(pats,start){
+  const ids=new Set();const DAY=86400000,CAP=1000;const t0=new Date(start+"T00:00:00Z").getTime()-DAY,t1=Date.now()+DAY;
+  const one=async(p,a,b,tries=0)=>{let rows;
+    try{rows=await sb("GET",`call_analysis?synced_at=gte.${new Date(a).toISOString()}&synced_at=lt.${new Date(b).toISOString()}&status=eq.ANALYSED&transcript=ilike.${encodeURIComponent("*"+p+"*")}&select=inbound_call_id&limit=${CAP}`);
+      if(!Array.isArray(rows))throw new Error(rows?.message||"search failed");}
+    catch(e){ // the database cut the statement short (busy, or too much text in the slice): ask for less, or wait and ask again
+      if(!String(e?.message||e).includes("57014"))throw e;
+      if(b-a>DAY){const m=Math.floor((a+b)/2);await one(p,a,m);await one(p,m,b);return;}
+      if(tries>=3)throw e;await new Promise(r=>setTimeout(r,1500*(tries+1)));return one(p,a,b,tries+1);}
+    if(rows.length>=CAP&&b-a>3600000){const m=Math.floor((a+b)/2);await one(p,a,m);await one(p,m,b);return;}
+    for(const r of rows)ids.add(r.inbound_call_id);};
+  const jobs=[];for(const p of pats)for(let a=t0;a<t1;a+=4*DAY)jobs.push([p,a,Math.min(a+4*DAY,t1)]);
+  let i=0;const worker=async()=>{while(i<jobs.length){const j=jobs[i++];await one(j[0],j[1],j[2]);}};
+  await Promise.all([worker(),worker()]);
+  return ids;
+}
+const EX_HF=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",hour:"2-digit",hourCycle:"h23"});
+function CallExplorer({calls,clientCampaigns,publisherCampaigns,startView}){
+  const [start,end,setStart,setEnd]=usePersistentRange("an_ex_range",30);
+  const [cfg,setCfg]=usePersistentState("an_ex_cfg",(v=>({view:v.name,rows:v.rows,groups:v.groups,filters:v.filters}))(EX_VIEWS.find(x=>x.name.toLowerCase()===String(startView||"publisher"))||EX_VIEWS[0]));
+  const [sort,setSort]=usePersistentState("an_ex_sort",{col:"n",dir:"desc"});
+  const [saved,setSaved]=usePersistentState("an_ex_views",[]);
+  const [phrase,setPhrase]=usePersistentState("an_ex_phrase","");
+  const [phraseIn,setPhraseIn]=useState(phrase);
+  const [q,setQ]=useState("");
+  const [open,setOpen]=useState(()=>new Set());
+  const [pickDim,setPickDim]=useState(null);const [pickQ,setPickQ]=useState("");
+  const [saveName,setSaveName]=useState(null);
+  const [drill,setDrill]=useState(null);       // {trail:[[dim,value]...]}
+  const [tx,setTx]=useState(null);             // {id, loading, summary, transcript, err}
+  const [leads,setLeads]=useState(null);
+  const [tags,setTags]=useState({from:null,map:null,loading:false,err:null});
+  const [hits,setHits]=useState({key:null,ids:null,loading:false,err:null});const [phTry,setPhTry]=useState(0);
+  const rowDims=(cfg.rows||[]).filter(Boolean);const filters=cfg.filters||{};const groups=cfg.groups||{};
+  const upd=patch=>setCfg({...cfg,view:"Custom",...patch});
+  const phraseOn=!!String(phrase||"").trim();
+  const used=[...rowDims,...Object.keys(filters).filter(k=>(filters[k]||[]).length)];
+  const needTags=!!groups.claims||phraseOn||!!drill||used.some(k=>EX_NEED[k]==="tag"||EX_NEED[k]==="phrase");
+  useEffect(()=>{(async()=>{try{setLeads(await sbAll("dispo_leads?select=client_id,phone,sold,sales"));}catch(_e){setLeads([]);}})();},[]);
+  useEffect(()=>{if(!needTags||tags.loading)return;if(tags.map&&tags.from&&tags.from<=start)return;
+    let dead=false;setTags(c=>({...c,loading:true,err:null}));
+    (async()=>{try{const rows=await sbAll(`call_analysis?status=eq.ANALYSED&transcript=not.is.null&synced_at=gte.${start}&select=inbound_call_id,ad_promise,ad_source,transfer_signs,who_spoke`);
+      if(!dead)setTags({from:start,map:new Map((rows||[]).map(r=>[r.inbound_call_id,r])),loading:false,err:null});}
+      catch(e){if(!dead)setTags({from:null,map:null,loading:false,err:String(e?.message||e)});}})();
+    return ()=>{dead=true;};},[needTags,start]);
+  // transcript phrase search runs on the server; several phrases split by ";"
+  useEffect(()=>{const pats=String(phrase||"").split(";").map(x=>x.trim().replace(/["\\*%(),]/g," ").replace(/\s+/g," ").trim()).filter(x=>x.length>=3);const key=pats.join("|")+"@"+start;
+    if(!pats.length){if(hits.key!==null)setHits({key:null,ids:null,loading:false,err:null});return;}
+    if(hits.key===key)return;let dead=false;setHits({key,ids:null,loading:true,err:null});
+    (async()=>{try{const ids=await exPhraseIds(pats,start);
+      if(!dead)setHits({key,ids,loading:false,err:null});}
+      catch(e){if(!dead)setHits({key,ids:null,loading:false,err:String(e?.message||e)});}})();
+    return ()=>{dead=true;};},[phrase,start,phTry]);
+  const ccById=React.useMemo(()=>new Map((clientCampaigns||[]).map(c=>[c.id,c])),[clientCampaigns]);
+  const pcById=React.useMemo(()=>new Map((publisherCampaigns||[]).map(c=>[c.id,c])),[publisherCampaigns]);
+  const base=React.useMemo(()=>{const out=[];
+    for(const c of (calls||[])){const d=String(c.date||"").slice(0,10);if(d<start||d>end)continue;
+      const cc=c.client_campaign_id?ccById.get(c.client_campaign_id):null;const pc=c.publisher_campaign_id?pcById.get(c.publisher_campaign_id):null;
+      let dow="",daypart="";const at=String(c.call_datetime||"");if(at){const m=EX_HF.format(new Date(at)).match(/([A-Za-z]{3})\D*(\d{1,2})/);if(m){dow=m[1];const h=+m[2]%24;daypart=EX_DP[h<11?0:h<14?1:h<17?2:3];}}
+      out.push({id:c.inbound_call_id,at:at||d,date:d,publisher:c.publisher||"(no publisher)",vertical:pc?.vertical||cc?.vertical||"(no vertical)",
+        pub:pc?.name||c.publisher_name||"(no publisher campaign)",buyer:(c.client?c.client+" / ":"")+(c.campaign||"(no buyer campaign)"),client:c.client||"(no buyer)",
+        state:c.caller_state||"(no state)",dow:dow||"(unknown)",daypart:daypart||"(unknown)",caller:String(c.caller_id||""),
+        clientId:cc?.client_id||null,phone:String(c.caller_id||"").replace(/\D/g,"").slice(-10),
+        conn:isConnCall(c),bill:isBillCall(c),rev:Number(c.revenue||0),pay:Number(c.payout||0),dur:Number(c.call_length_seconds||0),sales:0,dispo:0,
+        tx:false,flag:false,phHit:false,claim:EX_NOTX,adsrc:EX_NOTX,transfer:EX_NOTX,spoke:EX_NOTX,phrase:EX_NOTX});}
+    return out;},[calls,start,end,ccById,pcById]);
+  const withSales=React.useMemo(()=>stAttachSales(base,leads),[base,leads]);
+  const rowsAll=React.useMemo(()=>{const m=needTags?tags.map:null;if(!m)return withSales;const red=new Set(CI_RED.ad_promise||[]);const ids=phraseOn?hits.ids:null;const tv=v=>v&&v!=="None"?String(v):EX_NOTAG;
+    return withSales.map(r=>{const t=r.conn?m.get(r.id):null;if(!t)return r;const hit=!!(ids&&ids.has(r.id));
+      return {...r,tx:true,flag:red.has(t.ad_promise),phHit:hit,claim:tv(t.ad_promise),adsrc:tv(t.ad_source),transfer:tv(t.transfer_signs),spoke:tv(t.who_spoke),phrase:ids?(hit?"Mentions it":"Does not mention it"):"(search not run)"};});},[withSales,tags.map,needTags,hits.ids,phraseOn]);
+  const passExcept=(r,skip)=>{for(const k in filters){if(k===skip)continue;const v=filters[k];if(v&&v.length&&!v.includes(r[k]))return false;}return true;};
+  const ql=String(q||"").trim().toLowerCase();
+  const rows=React.useMemo(()=>rowsAll.filter(r=>passExcept(r,null)&&(!ql||[r.publisher,r.pub,r.buyer,r.vertical,r.client].some(v=>String(v).toLowerCase().includes(ql)))),[rowsAll,cfg.filters,ql]);
+  const levels=rowDims.length?rowDims:["publisher"];
+  const cmp=(a,b)=>{const dir=sort.dir==="asc"?1:-1;if(sort.col==="name")return String(a.label).localeCompare(String(b.label))*dir;const x=a.m[sort.col],y=b.m[sort.col];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (x<y?-1:x>y?1:0)*dir;};
+  const tree=React.useMemo(()=>{const build=(list,depth,path,trail)=>{const m=new Map();for(const r of list){const k=r[levels[depth]];let g=m.get(k);if(!g){g={label:k,list:[],agg:prNew()};m.set(k,g);}g.list.push(r);prAdd(g.agg,r);}
+      return [...m.values()].map(g=>{const p=path+"\u0001"+g.label,t=[...trail,[levels[depth],g.label]];return {label:g.label,depth,path:p,trail:t,m:prFin(g.agg),kids:depth+1<levels.length?build(g.list,depth+1,p,t):[]};});};
+    return build(rows,0,"",[]);},[rows,levels.join("|")]);
+  const sortTree=nodes=>[...nodes].sort(cmp).map(nd=>({...nd,kids:sortTree(nd.kids)}));
+  const sorted=React.useMemo(()=>sortTree(tree),[tree,sort]);
+  const total=React.useMemo(()=>{const g=prNew();for(const r of rows)prAdd(g,r);return prFin(g);},[rows]);
+  const cols=PR_COLS.filter(c=>groups[c.g]&&(!c.phrase||(phraseOn&&!hits.err)));
+  const visible=[];const walk=nodes=>{for(const nd of nodes){visible.push(nd);if(nd.kids.length&&open.has(nd.path))walk(nd.kids);}};walk(sorted);
+  const allPaths=()=>{const out=[];const w=nodes=>{for(const nd of nodes){if(nd.kids.length){out.push(nd.path);w(nd.kids);}}};w(sorted);return out;};
+  const toggle=pth=>setOpen(prev=>{const nx=new Set(prev);nx.has(pth)?nx.delete(pth):nx.add(pth);return nx;});
+  const th={padding:"7px 10px",borderBottom:`2px solid ${C.border}`,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.05em",color:C.sub,textAlign:"right",whiteSpace:"nowrap",cursor:"pointer",userSelect:"none"};
+  const td={padding:"6px 10px",borderBottom:`1px solid ${C.border}`,fontSize:12,color:C.text,textAlign:"right",whiteSpace:"nowrap",...mono};
+  const selS={...inputStyle,width:"auto",padding:"6px 9px",fontSize:12};
+  const chipB=on=>({background:on?C.accent:"transparent",color:on?C.accentFg:C.sub,border:`1px solid ${on?C.accent:C.border}`,borderRadius:14,padding:"3px 11px",fontSize:11,fontWeight:600,cursor:"pointer"});
+  const linkB={background:"none",border:"none",color:C.accent,fontSize:11,cursor:"pointer",padding:0};
+  const head=(col,label,left,tip)=><th key={col} title={tip} style={{...th,textAlign:left?"left":"right",color:sort.col===col?C.accent:C.sub}} onClick={()=>setSort({col,dir:sort.col===col&&sort.dir==="desc"?"asc":"desc"})}>{label}{sort.col===col?(sort.dir==="desc"?" ▼":" ▲"):""}</th>;
+  const waitTags=needTags&&(tags.loading||!tags.map);const waitHits=phraseOn&&!hits.err&&(hits.loading||!hits.ids);
+  const cellsOf=(m,bold)=>cols.map(c=><td key={c.id} style={{...td,fontWeight:bold?700:400,color:c.id==="profit"&&m.profit<0?C.red:C.text}}>{(c.g==="claims"&&waitTags)||(c.phrase&&waitHits)?"…":c.g==="sales"&&leads===null?"…":prFmt(c.kind,m[c.id])}</td>);
+  const setRow=(i,v)=>{const r=[...(cfg.rows||["","",""])];while(r.length<3)r.push("");r[i]=v;const seen=new Set();upd({rows:r.map(x=>{if(!x||seen.has(x))return "";seen.add(x);return x;})});setOpen(new Set());};
+  const setFilter=(k,vals)=>{const nf={...filters};if(vals&&vals.length)nf[k]=vals;else delete nf[k];upd({filters:nf});};
+  const applyView=v=>{setCfg({view:v.name,rows:[...v.rows],groups:{...v.groups},filters:JSON.parse(JSON.stringify(v.filters||{}))});setOpen(new Set());setDrill(null);};
+  const pickVals=pickDim?(()=>{const m=new Map();for(const r of rowsAll){if(!passExcept(r,pickDim))continue;const v=r[pickDim];m.set(v,(m.get(v)||0)+1);}for(const v of (filters[pickDim]||[]))if(!m.has(v))m.set(v,0);
+    const pq=pickQ.trim().toLowerCase();return [...m].filter(x=>!pq||String(x[0]).toLowerCase().includes(pq)).sort((a,b)=>b[1]-a[1]);})():[];
+  const drillRows=drill?rows.filter(r=>drill.trail.every(([k,v])=>r[k]===v)).sort((a,b)=>String(b.at).localeCompare(String(a.at))):[];
+  const fmtAt=a=>{const d=new Date(a);return isNaN(d)?String(a):d.toLocaleString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});};
+  const pats=String(phrase||"").split(";").map(x=>x.trim()).filter(x=>x.length>=3);
+  const hilite=text=>{if(!pats.length||!text)return text;const re=new RegExp("("+pats.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")","ig");return String(text).split(re).map((part,i)=>i%2?<mark key={i} style={{background:C.amber,color:"#111",borderRadius:2,padding:"0 2px"}}>{part}</mark>:part);};
+  async function openTx(id){setTx({id,loading:true});try{const r=await sb("GET",`call_analysis?inbound_call_id=eq.${encodeURIComponent(id)}&select=summary,transcript`);const a=(r||[])[0]||{};
+    setTx({id,loading:false,summary:a.summary||"",transcript:typeof a.transcript==="string"?a.transcript:(a.transcript?JSON.stringify(a.transcript,null,1):"")});}catch(e){setTx({id,loading:false,err:String(e?.message||e)});}}
+  const tC=v=>({v:v==null?"":String(v),s:XS.CELL}),hC=v=>({v,s:XS.HEADER}),bD=v=>({v,s:XS.BOLD});
+  const infoRows=()=>[[bD("Explorer"),tC("")],[bD("Date range"),tC(`${start} to ${end}`)],[bD("Rows"),tC(levels.map(k=>EX_LABEL[k]).join(", then "))],
+    ...Object.keys(filters).filter(k=>(filters[k]||[]).length).map(k=>[bD("Filter: "+EX_LABEL[k]),tC(filters[k].join("; "))]),[bD("Search"),tC(q||"")],[bD("Transcript phrase"),tC(phrase||"")],
+    [bD("Calls"),tC("Every call received. Answered is calls that connected. Billable is calls that were billed.")],
+    [bD("Sales"),tC("Client disposition files, matched by caller number and client, counted once per caller. Sale rate is sales on billable dispo'd calls divided by billable dispo'd calls.")],
+    [bD("Tags and phrases"),tC("CallGrid transcription. Ad claim calls are tagged Free Coverage, Benefit or Grocery Card, Cash or Gift Card or Government Program. A phrase match means the wording appears anywhere in the transcript, from the caller or the agent.")],
+    [bD("Generated"),tC(new Date().toLocaleString("en-US",{timeZone:"America/New_York"})+" ET")]];
+  function exportXlsx(){
+    const num=(kind,v)=>v==null||!isFinite(v)?tC(""):(kind==="c"||kind==="c2")?{v:Math.round(v*100)/100,t:"n",s:XS.CUR}:kind==="p"?{v:Math.round(v*1000)/10,t:"n",s:XS.CELL}:{v:kind==="d"?Math.round(v):v,t:"n",s:XS.CELL};
+    const xc=PR_COLS.filter(c=>(c.g!=="claims"||(needTags&&tags.map))&&(!c.phrase||(phraseOn&&hits.ids)));
+    const mh=xc.map(c=>c.kind==="p"?c.label.replace(" %","")+" (%)":c.kind==="d"?"Avg duration (sec)":c.label);
+    const flat=[];const w=(nodes,trail)=>{for(const nd of nodes){const t=[...trail,nd.label];flat.push([t,nd]);w(nd.kids,t);}};w(sorted,[]);
+    const ln=levels.map(k=>EX_LABEL[k]);const wd=levels.map(k=>k==="pub"||k==="buyer"?42:22);
+    const S1=[["Level",...ln,...mh].map(hC),...flat.map(([t,nd])=>[tC(ln[nd.depth]),...levels.map((_,i)=>nd.depth===0&&i===0?bD(t[0]):tC(t[i]||"")),...xc.map(c=>num(c.kind,nd.m[c.id]))]),[bD("Total"),...levels.map(()=>tC("")),...xc.map(c=>num(c.kind,total[c.id]))]];
+    const leaf=flat.filter(([,nd])=>nd.depth===levels.length-1);
+    const S2=[[...ln,...mh].map(hC),...leaf.map(([t,nd])=>[...levels.map((_,i)=>tC(t[i]||"")),...xc.map(c=>num(c.kind,nd.m[c.id]))])];
+    downloadXLSXSheets(`Call_Explorer_${start}_to_${end}.xlsx`,[{name:"Report",rows:S1,colWidths:[18,...wd,...xc.map(()=>13)]},{name:"Flat rows",rows:S2,colWidths:[...wd,...xc.map(()=>13)]},{name:"Report Information",rows:infoRows(),colWidths:[26,110]}]);
+  }
+  function exportCalls(){
+    const H=["Date and time (ET)","Caller ID","Publisher","Publisher campaign","Buyer","Buyer campaign","Vertical","Caller state","Answered","Billable","Duration (sec)","Revenue","Pub cost","Sales","Transcribed","Ad claim tag","Ad source tag","Transfer signs","Who spoke","Phrase match"];
+    const S=[H.map(hC),...drillRows.map(r=>[tC(fmtAt(r.at)),tC(r.caller),tC(r.publisher),tC(r.pub),tC(r.client),tC(r.buyer),tC(r.vertical),tC(r.state),tC(r.conn?"Yes":"No"),tC(r.bill?"Yes":"No"),{v:r.dur,t:"n",s:XS.CELL},{v:r.rev,t:"n",s:XS.CUR},{v:r.pay,t:"n",s:XS.CUR},{v:r.sales,t:"n",s:XS.CELL},tC(r.tx?"Yes":"No"),tC(r.tx?r.claim:""),tC(r.tx?r.adsrc:""),tC(r.tx?r.transfer:""),tC(r.tx?r.spoke:""),tC(r.tx&&phraseOn?r.phrase:"")])];
+    downloadXLSXSheets(`Call_Explorer_calls_${start}_to_${end}.xlsx`,[{name:"Calls",rows:S,colWidths:[20,14,22,36,24,40,16,10,9,9,12,10,10,7,11,22,18,24,16,18]},{name:"Report Information",rows:[[bD("Calls behind"),tC(drill.trail.map(([k,v])=>`${EX_LABEL[k]}: ${v}`).join(" > "))],...infoRows().slice(1)],colWidths:[26,110]}]);
+  }
+  const nameW=levels.length>1?340:230;const active=Object.keys(filters).filter(k=>(filters[k]||[]).length);
+  return <div>
+    <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap",marginBottom:10}}>
+      <span style={{fontSize:11,color:C.sub}}>View</span>
+      {EX_VIEWS.map(v=><button key={v.name} onClick={()=>applyView(v)} style={chipB(cfg.view===v.name)}>{v.name}</button>)}
+      {(saved||[]).map((v,i)=><span key={"s"+i} style={{display:"inline-flex",alignItems:"center",gap:2}}><button onClick={()=>applyView(v)} style={chipB(cfg.view===v.name)}>{v.name}</button><button title="Delete this saved view" onClick={()=>setSaved(saved.filter((_,j)=>j!==i))} style={{...linkB,color:C.dim}}>✕</button></span>)}
+      {saveName===null?<button onClick={()=>setSaveName("")} style={linkB}>save this view…</button>
+        :<span style={{display:"inline-flex",gap:4,alignItems:"center"}}><input autoFocus value={saveName} onChange={e=>setSaveName(e.target.value)} placeholder="Name this view" style={{...selS,width:150}} onKeyDown={e=>{if(e.key==="Enter"&&saveName.trim()){const v={name:saveName.trim(),rows:[...(cfg.rows||[])],groups:{...groups},filters:JSON.parse(JSON.stringify(filters))};setSaved([...(saved||[]).filter(x=>x.name!==v.name),v]);setCfg({...cfg,view:v.name});setSaveName(null);}if(e.key==="Escape")setSaveName(null);}}/><span style={{fontSize:10.5,color:C.dim}}>Enter to save</span></span>}
+      <div style={{marginLeft:"auto"}}><Btn outline color={C.sub} onClick={exportXlsx} style={{padding:"6px 12px",fontSize:12}}>⬇ Excel</Btn></div>
+    </div>
+    <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",marginBottom:10}}>
+      <input type="date" value={start} onChange={e=>setStart(e.target.value)} style={selS}/><span style={{fontSize:11,color:C.sub}}>to</span><input type="date" value={end} onChange={e=>setEnd(e.target.value)} style={selS}/>
+      <span style={{fontSize:11,color:C.sub,marginLeft:8}}>Rows</span>
+      {[0,1,2].map(i=><React.Fragment key={i}>{i>0&&<span style={{fontSize:11,color:C.dim}}>then</span>}<select value={(cfg.rows||[])[i]||""} onChange={e=>setRow(i,e.target.value)} style={selS}>{i>0&&<option value="">(nothing)</option>}{EX_DIMS.map(d=><option key={d[0]} value={d[0]}>{d[1]}</option>)}</select></React.Fragment>)}
+      <span style={{fontSize:11,color:C.sub,marginLeft:8}}>Columns</span>
+      {PR_GROUPS.map(([k,l])=><button key={k} onClick={()=>upd({groups:{...groups,[k]:!groups[k]}})} style={chipB(!!groups[k])}>{l}</button>)}
+    </div>
+    <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",marginBottom:10}}>
+      <span style={{fontSize:11,color:C.sub}}>Filters</span>
+      {active.map(k=><span key={k} style={{display:"inline-flex",alignItems:"center",gap:5,background:"rgba(99,102,241,0.14)",border:`1px solid ${C.accent}`,borderRadius:14,padding:"3px 4px 3px 10px",fontSize:11,color:C.text,maxWidth:420}}>
+        <span onClick={()=>{setPickDim(pickDim===k?null:k);setPickQ("");}} style={{cursor:"pointer",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}} title={filters[k].join(", ")}><b>{EX_LABEL[k]}:</b> {filters[k].length<=2?filters[k].join(", "):`${filters[k].length} selected`}</span>
+        <button onClick={()=>{setFilter(k,[]);if(pickDim===k)setPickDim(null);}} style={{...linkB,color:C.sub,padding:"0 5px"}} title="Remove this filter">✕</button></span>)}
+      <select value="" onChange={e=>{if(e.target.value){setPickDim(e.target.value);setPickQ("");}}} style={selS}><option value="">+ add a filter</option>{EX_DIMS.filter(d=>!active.includes(d[0])).map(d=><option key={d[0]} value={d[0]}>{d[1]}</option>)}</select>
+      <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search names…" style={{...selS,width:160}}/>
+      <span style={{fontSize:11,color:C.sub,marginLeft:8}}>Transcript phrase</span>
+      <input value={phraseIn} onChange={e=>setPhraseIn(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")setPhrase(phraseIn.trim());}} placeholder={"e.g. $2 a day; burial benefit"} title="Finds calls whose transcript contains this wording. Separate several phrases with a semicolon. Press Enter to search." style={{...selS,width:230}}/>
+      {phraseIn.trim()!==String(phrase||"").trim()&&<button onClick={()=>setPhrase(phraseIn.trim())} style={linkB}>search</button>}
+      {phraseOn&&<button onClick={()=>{setPhrase("");setPhraseIn("");}} style={linkB}>clear phrase</button>}
+      {phraseOn&&!waitHits&&!active.includes("phrase")&&<button onClick={()=>setFilter("phrase",["Mentions it"])} style={linkB}>show only calls that mention it</button>}
+      {(active.length>0||ql)&&<button onClick={()=>{upd({filters:{}});setQ("");setPickDim(null);}} style={linkB}>clear filters</button>}
+    </div>
+    {pickDim&&<div style={{...card,marginBottom:10,padding:"10px 12px"}}>
+      <div style={{display:"flex",gap:10,alignItems:"center",marginBottom:8,flexWrap:"wrap"}}>
+        <b style={{fontSize:12,color:C.text}}>{EX_LABEL[pickDim]}</b><input value={pickQ} onChange={e=>setPickQ(e.target.value)} placeholder="Find a value…" style={{...selS,width:200}}/>
+        <button onClick={()=>setFilter(pickDim,pickVals.map(x=>x[0]))} style={linkB}>select all shown</button><button onClick={()=>setFilter(pickDim,[])} style={linkB}>select none</button>
+        <span style={{fontSize:10.5,color:C.dim}}>{EX_NEED[pickDim]&&waitTags?"loading transcription tags…":EX_NEED[pickDim]==="phrase"&&!phraseOn?"type a transcript phrase first":"number is calls in the date range with your other filters applied"}</span>
+        <button onClick={()=>setPickDim(null)} style={{...linkB,marginLeft:"auto"}}>done</button>
+      </div>
+      <div style={{display:"flex",flexWrap:"wrap",gap:"4px 14px",maxHeight:170,overflowY:"auto"}}>
+        {pickVals.length===0&&<span style={{fontSize:11.5,color:C.dim}}>No values.</span>}
+        {pickVals.map(([v,n])=>{const on=(filters[pickDim]||[]).includes(v);return <label key={v} style={{display:"inline-flex",gap:5,alignItems:"center",fontSize:11.5,color:on?C.text:C.sub,cursor:"pointer",minWidth:220,maxWidth:360}}>
+          <input type="checkbox" checked={on} onChange={()=>{const cur=filters[pickDim]||[];setFilter(pickDim,on?cur.filter(x=>x!==v):[...cur,v]);}}/><span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}} title={v}>{v}</span><span style={{color:C.dim,...mono,fontSize:10.5}}>{n.toLocaleString("en-US")}</span></label>;})}
+      </div>
+    </div>}
+    {tags.err&&needTags&&<div style={{fontSize:11.5,color:C.red,marginBottom:8}}>Could not load transcription tags: {tags.err}</div>}
+    {hits.err&&phraseOn&&<div style={{fontSize:11.5,color:C.red,marginBottom:8}}>The phrase search did not finish: {hits.err}. Try a shorter date range or a more specific phrase. <button onClick={()=>{setHits({key:null,ids:null,loading:false,err:null});setPhTry(n=>n+1);}} style={linkB}>try again</button></div>}
+    {phraseOn&&!waitHits&&<div style={{fontSize:11.5,color:C.sub,marginBottom:8}}>Phrase search: {stFmt("n",total.ph)} of {stFmt("n",total.tx)} transcribed calls in this selection mention "{phrase}" ({stFmt("p",total.phRate)}). The match is anywhere in the transcript, caller or agent.</div>}
+    <div style={{display:"flex",gap:12,flexWrap:"wrap",marginBottom:14}}>
+      <KPI label={EX_LABEL[levels[0]]+"s"} value={stFmt("n",sorted.length)} sub={`${stFmt("n",total.n)} calls`}/>
+      <KPI label="Billable" value={stFmt("n",total.billable)} sub={stFmt("p",total.billRate)+" of answered"} color={C.teal}/>
+      <KPI label="Revenue" value={stFmt("c",total.revenue)} sub={"Pub cost "+stFmt("c",total.payout)} color={C.green}/>
+      <KPI label="Profit" value={stFmt("c",total.profit)} sub={"Margin "+stFmt("p",total.margin)} color={total.profit<0?C.red:C.green}/>
+      <KPI label="Sales" value={leads===null?"…":stFmt("n",total.sales)} sub={`${stFmt("p",total.saleRate)} of ${stFmt("n",total.dispo)} billable dispo'd`} color={C.purple}/>
+    </div>
+    <div style={{...card,overflowX:"auto",marginBottom:14}}>
+      {levels.length>1&&<div style={{display:"flex",gap:12,justifyContent:"flex-end",marginBottom:6}}><button onClick={()=>setOpen(new Set(allPaths()))} style={linkB}>expand all</button><button onClick={()=>setOpen(new Set())} style={linkB}>collapse all</button></div>}
+      <table style={{borderCollapse:"collapse",width:"100%",minWidth:nameW+cols.length*96}}>
+        <thead><tr>{head("name",levels.map(k=>EX_LABEL[k]).join(" / "),true)}{cols.map(c=>head(c.id,c.label,false,c.tip))}</tr></thead>
+        <tbody>
+        {visible.length===0&&<tr><td style={{...td,textAlign:"left",color:C.dim,fontFamily:"inherit"}} colSpan={cols.length+1}>{waitTags&&used.some(k=>EX_NEED[k])?"Loading transcription tags…":"No calls match this selection."}</td></tr>}
+        {visible.map(nd=>{const has=nd.kids.length>0,isOpen=open.has(nd.path),isDrill=drill&&drill.path===nd.path;return <tr key={nd.path} onClick={has?()=>toggle(nd.path):undefined} style={{cursor:has?"pointer":"default",background:isDrill?"rgba(99,102,241,0.12)":nd.depth===0?"transparent":"rgba(255,255,255,0.02)"}}>
+          <td style={{...td,textAlign:"left",fontFamily:"inherit",fontWeight:nd.depth===0?700:nd.depth===1&&levels.length===3?600:400,paddingLeft:10+nd.depth*20,maxWidth:nameW,overflow:"hidden",textOverflow:"ellipsis",color:nd.depth===levels.length-1&&nd.depth>0?C.sub:C.text}} title={nd.label}>
+            <span style={{display:"inline-block",width:14,color:C.accent}}>{has?(isOpen?"▾":"▸"):""}</span>{nd.label}{has&&<span style={{fontWeight:400,color:C.dim,fontSize:10.5}}> ({nd.kids.length})</span>}
+            <button onClick={e=>{e.stopPropagation();setTx(null);setDrill(isDrill?null:{path:nd.path,trail:nd.trail});}} title="List the calls behind this row" style={{...linkB,marginLeft:8,fontSize:10.5,fontWeight:400}}>{isDrill?"hide calls":"calls"}</button></td>
+          {cellsOf(nd.m,nd.depth===0)}
+        </tr>;})}
+        {visible.length>0&&<tr><td style={{...td,textAlign:"left",fontFamily:"inherit",fontWeight:700}}>Total</td>{cellsOf(total,true)}</tr>}
+        </tbody>
+      </table>
+      <div style={{fontSize:10.5,color:C.dim,marginTop:10,lineHeight:1.5}}>Pick up to three row levels and add any filters; a filter can hold several values. Click a row to open it, a column to sort, and "calls" to list the calls behind a row. The Excel file always contains every level. Sales come only from client disposition files, so a buyer with no uploaded file shows none. Tag and phrase columns cover only calls CallGrid transcribed.</div>
+    </div>
+    {drill&&<div style={{...card,overflowX:"auto"}}>
+      <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap",marginBottom:10}}>
+        <div style={{fontSize:13,fontWeight:700,color:C.text}}>Calls: {drill.trail.map(([k,v])=>v).join(" › ")}</div>
+        <span style={{fontSize:11,color:C.sub}}>{stFmt("n",drillRows.length)} calls{drillRows.length>300?", showing the latest 300":""}</span>
+        <div style={{marginLeft:"auto",display:"flex",gap:10,alignItems:"center"}}><Btn outline color={C.sub} onClick={exportCalls} style={{padding:"5px 11px",fontSize:11.5}}>⬇ Excel (all {stFmt("n",drillRows.length)})</Btn><button onClick={()=>{setDrill(null);setTx(null);}} style={linkB}>close</button></div>
+      </div>
+      <table style={{borderCollapse:"collapse",width:"100%",minWidth:1100}}>
+        <thead><tr>{["When (ET)","Caller ID","Publisher","Publisher campaign","Buyer campaign","State","Duration","Billable","Sales","Ad claim tag","Ad source tag",...(phraseOn?["Phrase"]:[]),""].map((h,i)=><th key={i} style={{...th,textAlign:"left",cursor:"default"}}>{h}</th>)}</tr></thead>
+        <tbody>
+        {drillRows.slice(0,300).map(r=>{const L={...td,textAlign:"left",fontFamily:"inherit",maxWidth:230,overflow:"hidden",textOverflow:"ellipsis"};const sel=tx&&tx.id===r.id;return <React.Fragment key={r.id}>
+          <tr style={{background:sel?"rgba(99,102,241,0.12)":"transparent"}}>
+            <td style={L}>{fmtAt(r.at)}</td><td style={{...L,...mono}}>{r.caller}</td><td style={L}>{r.publisher}</td><td style={L} title={r.pub}>{r.pub}</td><td style={L} title={r.buyer}>{r.buyer}</td><td style={L}>{r.state}</td>
+            <td style={{...L,...mono}}>{stFmt("d",r.dur)}</td><td style={L}>{r.bill?"Yes":r.conn?"No":"Not answered"}</td><td style={L}>{r.sales||""}</td>
+            <td style={{...L,color:r.flag?C.red:C.sub}}>{r.tx?r.claim:waitTags?"…":""}</td><td style={{...L,color:C.sub}}>{r.tx?r.adsrc:""}</td>{phraseOn&&<td style={{...L,color:r.phHit?C.amber:C.dim}}>{r.tx?(r.phHit?"Mentions it":"No"):""}</td>}
+            <td style={L}>{r.tx?<button onClick={()=>sel?setTx(null):openTx(r.id)} style={linkB}>{sel?"hide":"transcript"}</button>:<span style={{color:C.dim,fontSize:10.5}}>not transcribed</span>}</td>
+          </tr>
+          {sel&&<tr><td colSpan={phraseOn?13:12} style={{padding:"10px 14px 14px 24px",borderBottom:`1px solid ${C.border}`,background:"rgba(255,255,255,0.02)"}}>
+            {tx.loading?<span style={{fontSize:12,color:C.sub}}>Loading the transcript…</span>:tx.err?<span style={{fontSize:12,color:C.red}}>Could not load it: {tx.err}</span>:<div>
+              {tx.summary&&<div style={{fontSize:12,color:C.text,marginBottom:8,maxWidth:980,lineHeight:1.5}}><b>Summary: </b>{hilite(tx.summary)}</div>}
+              <div style={{fontSize:11.5,color:C.sub,whiteSpace:"pre-wrap",maxHeight:320,overflowY:"auto",maxWidth:980,lineHeight:1.55}}>{tx.transcript?hilite(tx.transcript):"No transcript text is stored for this call."}</div></div>}
+          </td></tr>}
+        </React.Fragment>;})}
+        </tbody>
+      </table>
+    </div>}
+  </div>;
+}
+
 function Analysis({arRows,apRows,actuals,callgridCalls,clientCampaigns,publisherCampaigns,campaignLinks,settings,globalFilters,clients,publishers,tvBookings,tvCampaigns,tvCreatives,networks,tvBuyLines}) {
   // Analysis-specific date filters
   const [dateA1,setDateA1]=useState("");
@@ -11242,9 +11939,7 @@ function Analysis({arRows,apRows,actuals,callgridCalls,clientCampaigns,publisher
   const affiliateViews=[
     {id:"variance",label:"Variance"},
     {id:"pop",label:"Period vs Period"},
-    {id:"client",label:"Client"},
-    {id:"campaign",label:"Campaign"},
-    {id:"publisher",label:"Publisher"},
+    {id:"explorer",label:"Explorer"},
     {id:"pings",label:"Ping Acceptance"},
   ];
   const tvViews=[
@@ -11253,7 +11948,9 @@ function Analysis({arRows,apRows,actuals,callgridCalls,clientCampaigns,publisher
     {id:"tv_ab",label:"TV A/B"},
     {id:"tv_daypart",label:"TV Daypart"},
   ];
-  const [affiliateView,setAffiliateView]=useState(()=>localStorage.getItem("analysis_affiliate")||"variance");
+  // Client, Campaign and Publisher are now starting views inside the Explorer
+  const [affStartView]=useState(()=>{const v=localStorage.getItem("analysis_affiliate");return ["client","campaign","publisher"].includes(v)?v:"publisher";});
+  const [affiliateView,setAffiliateView]=useState(()=>{const v=localStorage.getItem("analysis_affiliate")||"variance";return ["client","campaign","publisher"].includes(v)?"explorer":v;});
   const [tvView,setTvView]=useState(()=>localStorage.getItem("analysis_tv")||"tv_network");
   // For backwards compat keep view pointing to active sub-view
   const view=topTab==="affiliate"?affiliateView:topTab==="tv"?tvView:"overview";
@@ -11852,7 +12549,7 @@ function Analysis({arRows,apRows,actuals,callgridCalls,clientCampaigns,publisher
       </div>
     </div>
     <div style={{display:"flex",gap:0,marginBottom:0,borderBottom:"1px solid "+C.border}}>
-      {[{id:"overview",label:"Overview"},{id:"affiliate",label:"Affiliate"},{id:"tv",label:"Internal TV"}].map(t=>(
+      {[{id:"overview",label:"Overview"},{id:"affiliate",label:"Affiliate"},{id:"states",label:"States"},{id:"tv",label:"Internal TV"}].map(t=>(
         <button key={t.id} onClick={()=>{setTopTab(t.id);localStorage.setItem("analysis_top",t.id);}}
           style={{padding:"10px 24px",background:"none",border:"none",borderBottom:"2px solid "+(topTab===t.id?C.accent:"transparent"),color:topTab===t.id?C.accent:C.sub,fontWeight:topTab===t.id?700:400,cursor:"pointer",fontSize:13}}>
           {t.label}
@@ -11866,12 +12563,11 @@ function Analysis({arRows,apRows,actuals,callgridCalls,clientCampaigns,publisher
       <Tabs tabs={tvViews} active={tvView} onChange={v=>{setTvView(v);localStorage.setItem("analysis_tv",v);}}/>
     </div>}
     {topTab==="overview"&&<OverviewView/>}
+    {topTab==="states"&&<StateAnalysis calls={baseCalls} clientCampaigns={clientCampaigns} publisherCampaigns={publisherCampaigns}/>}
     {topTab==="affiliate"&&affiliateView==="variance"&&<VarianceView/>}
     {topTab==="affiliate"&&affiliateView==="pop"&&<PoPView/>}
     {topTab==="affiliate"&&affiliateView==="pings"&&<PingAcceptanceView/>}
-    {topTab==="affiliate"&&affiliateView==="client"&&<PerfView groupFn={c=>c.client} label="Client"/>}
-    {topTab==="affiliate"&&affiliateView==="campaign"&&<PerfView groupFn={c=>c.campaign} label="Campaign"/>}
-    {topTab==="affiliate"&&affiliateView==="publisher"&&<PerfView groupFn={c=>c.publisher} label="Publisher"/>}
+    {topTab==="affiliate"&&affiliateView==="explorer"&&<CallExplorer calls={baseCalls} clientCampaigns={clientCampaigns} publisherCampaigns={publisherCampaigns} startView={affStartView}/>}
     {topTab==="tv"&&tvView==="tv_network"&&<TVNetworkView/>}
     {topTab==="tv"&&tvView==="tv_creative"&&<TVCreativeView/>}
     {topTab==="tv"&&tvView==="tv_ab"&&<TVABView/>}
@@ -11993,7 +12689,7 @@ function CiDetailPane({cur,d,review,revLog,onReview}){
           {a.transfer_signs&&a.transfer_signs!=="None"&&dchip("Transfer: "+a.transfer_signs,C.amber,"ts")}
           {a.who_spoke&&dchip("Dead air: "+a.who_spoke,CI_RED.who_spoke.includes(a.who_spoke)?C.amber:C.sub,"ws")}
           {a.disposition&&dchip("Ended as: "+a.disposition,C.sub,"dp")}
-          {a.source==="kaliper"&&dchip("Analyzed by Kaliper",C.dim,"src")}
+          {a.source==="kaliper"&&dchip("Older analysis (before CallGrid AI)",C.dim,"src")}
           {a.coverage_discussed&&dchip("Coverage discussed: "+a.coverage_discussed,C.sub,"cd")}
         </div>
         {onReview&&(hasFlags||review)&&(()=>{const st=review?.status||"Open";const col=ciRevColor(st);
@@ -12063,14 +12759,29 @@ function CiDetailPane({cur,d,review,revLog,onReview}){
 // every one below. A label not listed counts as "Other" and is shown by name
 // in the QA page so it can be added here.
 const QA_OUTCOMES=[
-  {k:"sale",label:"Sale",color:"#22C55E",labels:["Enrolled","Converted"]},
-  {k:"handoff",label:"Transfer / callback",color:"#3B82F6",labels:["Warm Transfer","Transferred","Call Scheduled","Scheduled Callback"]},
-  {k:"keep",label:"Not interested / keeping plan",color:"#A3A3A3",labels:["Not Interested","Declined Plan Change","Optimal Plan","On Best Plan","Client Unwilling to Switch","Has Medigap"]},
-  {k:"inelig",label:"Not eligible",color:"#F59E0B",labels:["Not Qualified","Not Yet 65","Under 65","Missing Part A/B","No Part A and B","Out of Network","Not in Network","Invalid Zip","Not Eligible","Not Eligible for MA","No SEP","Not US Citizen"]},
-  {k:"withheld",label:"Withheld info / DNC",color:"#EAB308",labels:["Information Withheld","Client Refuses to Give Info","DNC","Do Not Contact"]},
-  {k:"dead",label:"Dead air",color:"#EF4444",labels:["Dead Air"]},
-  {k:"dropped",label:"Dropped",color:"#F97316",labels:["Call Dropped","Dropped"]},
-  {k:"noagent",label:"No agent available",color:"#EC4899",labels:["No Agent Available"]},
+  {k:"sale",tip:"The caller enrolled or bought a policy on the call. AI labels: Enrolled, Converted.",label:"Sale",color:"#22C55E",labels:["Enrolled","Converted"]},
+  {k:"handoff",tip:"A good sign: the call was passed to a closer or a callback was booked, so it may still convert. AI labels: Warm Transfer, Transferred, Call Scheduled, Scheduled Callback.",label:"Potential callback",color:"#3B82F6",labels:["Warm Transfer","Transferred","Call Scheduled","Scheduled Callback"]},
+  {k:"keep",tip:"A real conversation happened, but the caller said no or is keeping their current plan. AI labels: Not Interested, Declined Plan Change, Optimal Plan, Has Medigap.",label:"Not interested / keeping plan",color:"#A3A3A3",labels:["Not Interested","Declined Plan Change","Optimal Plan","On Best Plan","Client Unwilling to Switch","Has Medigap"]},
+  {k:"inelig",tip:"The caller can't buy: not 65 yet, no Part A and B, no enrollment period (SEP), outside the plan's network or ZIP, or not a US citizen.",label:"Not eligible",color:"#F59E0B",labels:["Not Qualified","Not Yet 65","Under 65","Missing Part A/B","No Part A and B","Out of Network","Not in Network","Invalid Zip","Not Eligible","Not Eligible for MA","No SEP","Not US Citizen"]},
+  {k:"withheld",tip:"The caller wouldn't give the information needed to quote, or asked not to be contacted again (DNC).",label:"Withheld info / DNC",color:"#EAB308",labels:["Information Withheld","Client Refuses to Give Info","DNC","Do Not Contact"]},
+  {k:"dead",tip:"No real conversation happened. Usually a BUYER issue: the caller only heard the buyer's automated message, disclosure or hold music and hung up before a live agent came on. Also covers a silent line, or an agent greeting that nobody answered. These calls are short, often under 90 seconds. The lines under the number split it: Buyer recording / hold = buyer issue. Caller never spoke = an agent answered but nobody talked back (check the publisher's traffic). No buyer available msg = CallGrid had no buyer to send it to (our routing).",label:"Dead air",color:"#EF4444",labels:["Dead Air"]},
+  {k:"dropped",tip:"The caller and agent DID start talking, then the call ended before any outcome. Can be dropped on EITHER side: the caller hung up mid-conversation, or the buyer's side disconnected or lost the call. A long dropped call can also be a transfer where the recording stopped. The lines under the number show which side hung up: Caller hung up, or Buyer side ended.",label:"Dropped",color:"#F97316",labels:["Call Dropped","Dropped"]},
+  {k:"noagent",tip:"The buyer's line picked up but no licensed agent was available to take the call. A buyer staffing issue.",label:"No agent available",color:"#EC4899",labels:["No Agent Available"]},
+];
+// What a Dead Air or Dropped call actually was (Dec 4). dead_air_kind is
+// set in the database from the transcript (dead_air_kind_of); end_by is who
+// hung up, from CallGrid.
+const QA_DEAD_KINDS=[
+  {k:"buyer_recording",label:"Buyer recording / hold",who:"buyer issue"},
+  {k:"no_reply",label:"Caller never spoke",who:"caller or traffic issue"},
+  {k:"no_route",label:"No buyer available msg",who:"routing, our side"},
+  {k:"silent",label:"Silent line",who:""},
+  {k:"unknown",label:"No transcript",who:""},
+];
+const QA_DROP_BY=[
+  {k:"caller",label:"Caller hung up",who:"caller side"},
+  {k:"callee",label:"Buyer side ended",who:"buyer side"},
+  {k:"unknown",label:"Not recorded",who:""},
 ];
 const _QA_BY_LABEL=new Map(QA_OUTCOMES.flatMap(o=>o.labels.map(l=>[l.toLowerCase(),o.k])));
 // null = no outcome recorded (blank or "N/A"); "other" = a label not mapped yet
@@ -12085,7 +12796,7 @@ function qaOutcome(disposition){
 // the change against the period just before it. Open a campaign for the same
 // mix by publisher and by buyer. Calls: connected calls (isConnCall) in the
 // period; outcomes from call_analysis (status ANALYSED, either AI source).
-function QAPage({data}){
+function QAPage({data,user}){
   const calls=data.callgridCalls||[];
   const [start,end,setStart,setEnd]=usePersistentRange("qa_range",7);
   const [vert,setVert]=usePersistentState("qa_vert","All");
@@ -12114,7 +12825,7 @@ function QAPage({data}){
     for(let i=0;i<ids.length;i+=150)chunks.push(ids.slice(i,i+150));
     try{
       for(let i=0;i<chunks.length;i+=6){
-        const got=await Promise.all(chunks.slice(i,i+6).map(ch=>sb("GET",`call_analysis?inbound_call_id=in.(${ch.map(x=>`"${x}"`).join(",")})&status=eq.ANALYSED&select=inbound_call_id,source,disposition`)));
+        const got=await Promise.all(chunks.slice(i,i+6).map(ch=>sb("GET",`call_analysis?inbound_call_id=in.(${ch.map(x=>`"${x}"`).join(",")})&status=eq.ANALYSED&select=inbound_call_id,source,disposition,end_by,dead_air_kind`)));
         for(const g of got.flat())m.set(String(g.inbound_call_id),g);
         if(dead)return;
       }
@@ -12131,7 +12842,7 @@ function QAPage({data}){
       if(!inV(c))continue;
       const k=keyOf(c)||"(none)";
       let e=m.get(k);
-      if(!e){e={key:k,connected:0,analysed:0,withOutcome:0,other:0,otherLabels:{},n:{}};m.set(k,e);}
+      if(!e){e={key:k,connected:0,analysed:0,withOutcome:0,other:0,otherLabels:{},n:{},deadKind:{},dropBy:{}};m.set(k,e);}
       e.connected++;
       const a=ai?.get(String(c.inbound_call_id));
       if(!a)continue;
@@ -12141,6 +12852,8 @@ function QAPage({data}){
       e.withOutcome++;
       if(o==="other"){e.other++;e.otherLabels[a.disposition]=(e.otherLabels[a.disposition]||0)+1;}
       else e.n[o]=(e.n[o]||0)+1;
+      if(o==="dead"){const dk=a.dead_air_kind||"unknown";e.deadKind[dk]=(e.deadKind[dk]||0)+1;}
+      if(o==="dropped"){const db=a.end_by==="caller"||a.end_by==="callee"?a.end_by:"unknown";e.dropBy[db]=(e.dropBy[db]||0)+1;}
     }
     for(const e of m.values())for(const o of QA_OUTCOMES)e[o.k]=e.withOutcome?(e.n[o.k]||0)/e.withOutcome*100:null;
     return m;
@@ -12150,17 +12863,22 @@ function QAPage({data}){
   const total=ai?rollup(cur,()=>"All campaigns").get("All campaigns"):null;
   const totalPrev=ai?rollup(prev,()=>"All campaigns").get("All campaigns"):null;
   const pct=v=>v==null?"—":`${v.toFixed(1)}%`;
+  // the split inside Dead air or Dropped, as shares of that bucket
+  const splitOf=(r,k)=>{const kinds=k==="dead"?QA_DEAD_KINDS:k==="dropped"?QA_DROP_BY:null;if(!kinds||!r)return null;
+    const counts=k==="dead"?r.deadKind:r.dropBy;const tot=Object.values(counts||{}).reduce((a,b)=>a+b,0);if(!tot)return null;
+    return kinds.map(x=>({...x,n:counts[x.k]||0,share:(counts[x.k]||0)/tot*100})).filter(x=>x.n>0);};
+  const splitText=(r,k)=>{const sp=splitOf(r,k);return sp?sp.map(x=>`${x.label}: ${x.share.toFixed(0)}% (${x.n})${x.who?` · ${x.who}`:""}`).join("\n"):undefined;};
   const delta=(v,p,goodUp)=>{if(v==null||p==null)return null;const d=v-p;if(Math.abs(d)<0.05)return <span style={{color:C.dim,fontSize:10.5}}> ±0</span>;const good=goodUp?d>0:d<0;return <span style={{color:good?C.green:C.red,fontSize:10.5}}> {d>0?"+":""}{d.toFixed(1)}</span>;};
-  const outcomeCols=(prevMap)=>QA_OUTCOMES.map(o=>({key:o.k,label:o.label,right:true,
+  const outcomeCols=(prevMap)=>QA_OUTCOMES.map(o=>({key:o.k,label:o.label,tip:o.tip,right:true,
     exportValue:r=>r[o.k]==null?"":Number(r[o.k].toFixed(1)),
     render:(v,r)=>{const p=prevMap?.get(r.key)?.[o.k];const showD=o.k==="sale"||o.k==="dead"||o.k==="dropped";
-      return <span style={{...mono,color:v>=1?C.text:C.dim}}>{pct(v)}{showD&&delta(v,p,o.k==="sale")}</span>;}}));
+      return <span style={{...mono,color:v>=1?C.text:C.dim,cursor:splitOf(r,o.k)?"help":undefined}} title={splitText(r,o.k)}>{pct(v)}{showD&&delta(v,p,o.k==="sale")}</span>;}}));
   const baseCols=[
     {key:"connected",label:"Connected",right:true,render:v=><span style={mono}>{v.toLocaleString()}</span>},
     {key:"analysed",label:"Analysed",right:true,exportValue:r=>r.analysed,render:(v,r)=><span style={mono} title={`${v} of ${r.connected} connected calls have an AI analysis`}>{v.toLocaleString()} <span style={{color:C.dim,fontSize:10.5}}>({r.connected?Math.round(v/r.connected*100):0}%)</span></span>},
     {key:"withOutcome",label:"With outcome",right:true,render:v=><span style={mono}>{v.toLocaleString()}</span>},
   ];
-  const otherCol={key:"other",label:"Other labels",right:true,exportValue:r=>Object.entries(r.otherLabels).map(([l,n])=>`${l}: ${n}`).join("; "),
+  const otherCol={key:"other",label:"Other labels",tip:"AI outcome labels not yet sorted into one of the columns. Hover a number to see the labels.",right:true,exportValue:r=>Object.entries(r.otherLabels).map(([l,n])=>`${l}: ${n}`).join("; "),
     render:(v,r)=>v?<span style={{...mono,color:C.amber}} title={Object.entries(r.otherLabels).map(([l,n])=>`${l}: ${n}`).join("\n")}>{v}</span>:<span style={{color:C.dim}}>—</span>};
   const campRows=[...curCamp.values()].filter(r=>r.withOutcome>=minCalls).sort((a,b)=>b.withOutcome-a.withOutcome);
   const hidden=[...curCamp.values()].filter(r=>r.withOutcome<minCalls).length;
@@ -12181,9 +12899,13 @@ function QAPage({data}){
     </div>;
   }
   const kpi=(o)=>{const v=total?.[o.k],p=totalPrev?.[o.k];return <div key={o.k} style={{...card,padding:"10px 12px",borderLeft:`3px solid ${o.color}`}}>
-    <div style={{fontSize:10.5,color:C.sub,textTransform:"uppercase",letterSpacing:"0.05em",fontWeight:700}}>{o.label}</div>
+    <div style={{fontSize:10.5,color:C.sub,textTransform:"uppercase",letterSpacing:"0.05em",fontWeight:700,display:"flex",alignItems:"center"}}>{o.label}{o.tip&&<InfoTip text={o.tip}/>}</div>
     <div style={{fontSize:20,fontWeight:700,color:C.text,...mono}}>{pct(v)}</div>
     <div style={{fontSize:10.5,color:C.dim}}>prior {pct(p)}{(o.k==="sale"||o.k==="dead"||o.k==="dropped")&&delta(v,p,o.k==="sale")}</div>
+    {(()=>{const sp=splitOf(total,o.k);if(!sp)return null;return <div style={{marginTop:6,borderTop:`1px solid ${C.border}`,paddingTop:5,display:"grid",gap:2}}>
+      {sp.map(x=><div key={x.k} style={{display:"flex",justifyContent:"space-between",gap:6,fontSize:10.5,color:C.sub,minWidth:0}}>
+        <span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",minWidth:0,flex:1}} title={x.label+(x.who?` (${x.who})`:"")}>{x.label}</span><span style={{...mono,color:C.text,flex:"none"}}>{x.share.toFixed(0)}%</span></div>)}
+    </div>;})()}
   </div>;};
   return <div>
     <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:6}}>
@@ -12201,8 +12923,8 @@ function QAPage({data}){
     <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:10}}>
       {verts.map(v=><Btn key={v} outline color={vert===v?C.accent:C.sub} onClick={()=>setVert(v)} style={{padding:"3px 11px",fontSize:11.5}}>{v}</Btn>)}
     </div>
-    {ai&&!loading&&ai.size===0&&!err&&<div style={{...card,padding:"12px 16px",marginBottom:12,fontSize:12.5,color:C.amber}}>No call analysis yet: QA reads call outcomes from a transcript / QA source (table call_analysis), and none is connected for Nyala. The page fills in automatically once one is.</div>}
-    <div style={{fontSize:11.5,color:C.dim,marginBottom:10}}>Percentages are of analysed calls that have an outcome, {start} to {end}; the small figure is the change in points against the {days} day{days===1?"":"s"} before ({pStart} to {pEnd}). Outcomes come from CallGrid's AI insights and Kaliper, grouped the same way for both. Calls with no outcome recorded are left out of the percentages.</div>
+    {ai&&!loading&&ai.size===0&&!err&&<div style={{...card,padding:"12px 16px",marginBottom:12,fontSize:12.5,color:C.amber}}>No call analysis yet: QA reads call outcomes from a transcript / QA source (table call_analysis), which fills from CallGrid's AI insights (callgrid-insights-sync). None has arrived yet for this period.</div>}
+    <div style={{fontSize:11.5,color:C.dim,marginBottom:10}}>Percentages are of analysed calls that have an outcome, {start} to {end}; the small figure is the change in points against the {days} day{days===1?"":"s"} before ({pStart} to {pEnd}). Outcomes come from CallGrid's AI insights. Calls analysed before the move to CallGrid are grouped the same way. Calls with no outcome recorded are left out of the percentages.</div>
     {err&&<div style={{...card,color:C.red,fontSize:12,marginBottom:10}}>Could not load call outcomes: {err}</div>}
     {(loading||!ai)?<div style={{...card,color:C.sub,fontSize:12.5}}>Loading call outcomes for {cur.length.toLocaleString()} connected calls…</div>:<React.Fragment>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:8,marginBottom:14}}>
@@ -12220,6 +12942,7 @@ function QAPage({data}){
           expandedRow={open} renderExpanded={r=>r.key===open?drill(r.key):null} emptyMsg="No analysed calls in this period."/>
       </div>
     </React.Fragment>}
+    <div style={{marginTop:14}}><AccountAlerts user={user} mode="qa"/></div>
   </div>;
 }
 function CallIntel({data}){
@@ -12302,6 +13025,15 @@ function CallIntel({data}){
   useEffect(()=>{load();},[start,end]);
   const keyOf=c=>side==="publisher"?(c.publisher_name||"(unknown source)"):(c.target_name||"(no buyer)");
   const red=(col,v)=>v!=null&&(CI_RED[col]||[]).includes(v);
+  // Transfer tags split in two (Dec 10 review with Stacy):
+  //  - Potential callback: "Third Party Handoff", the agent passing the caller
+  //    to a closer or booking a callback. A good sign, not a problem.
+  //  - Early transfer (inbound CTV only): the caller says they were
+  //    transferred or that we called them, i.e. an outbound or transfer call
+  //    landing in an inbound CTV campaign. Transfer campaigns are left out.
+  const isTransferCamp=c=>/transfer/i.test(String(c?.campaign_name||""));
+  const isCallback=(a,c)=>a.transfer_signs==="Third Party Handoff"&&!isTransferCamp(c);
+  const isEarlyTr=(a,c)=>/^says (they|we) (were )?(transferred|called)/i.test(String(a.transfer_signs||""))&&/ctv/i.test(String(c?.campaign_name||""))&&!isTransferCamp(c);
   const ents=(()=>{
     if(!ai)return [];
     const m=new Map();
@@ -12309,11 +13041,14 @@ function CallIntel({data}){
       const c=callById.get(id);if(!c)continue;
       const k=keyOf(c);
       let e=m.get(k);
-      if(!e){e={key:k,n:0,srcTagged:0,nontv:0,promise:0,transfer:0,trChecked:0,dead:0,spokeChecked:0,enrolled:0,notInt:0,dropped:0,covYes:0,covN:0};m.set(k,e);}
+      if(!e){e={key:k,n:0,srcTagged:0,nontv:0,promise:0,transfer:0,callback:0,ctvChecked:0,trChecked:0,dead:0,spokeChecked:0,enrolled:0,notInt:0,dropped:0,covYes:0,covN:0};m.set(k,e);}
       e.n++;
       if(a.ad_source!=null&&/tv/i.test(String(c.campaign_name||""))){e.srcTagged++;if(red("ad_source",a.ad_source))e.nontv++;}
       if(red("ad_promise",a.ad_promise))e.promise++;
-      if(a.transfer_signs!=null&&!/transfer/i.test(String(c.campaign_name||""))){e.trChecked++;if(red("transfer_signs",a.transfer_signs))e.transfer++;}
+      // shares are of every analysed call on those campaigns, not only the
+      // calls that carry a transfer tag (most calls carry none)
+      if(!isTransferCamp(c)){e.trChecked++;if(isCallback(a,c))e.callback++;
+        if(/ctv/i.test(String(c.campaign_name||""))){e.ctvChecked++;if(isEarlyTr(a,c))e.transfer++;}}
       if(a.who_spoke!=null&&Number(c.call_length_seconds||0)>30){e.spokeChecked++;if(red("who_spoke",a.who_spoke))e.dead++;}
       // shared outcome mapping (qaOutcome): counts CallGrid's Medicare labels
       // and Kaliper's labels, not only the Final Expense wording
@@ -12325,11 +13060,11 @@ function CallIntel({data}){
     }
     return [...m.values()].sort((a,b)=>b.n-a.n);
   })();
-  const flagsFor=(a)=>{
+  const flagsFor=(a,c)=>{
     const f=[];
     if(red("ad_source",a.ad_source))f.push(["NON-TV: "+a.ad_source,C.red]);
     if(red("ad_promise",a.ad_promise))f.push([String(a.ad_promise).toUpperCase(),C.red]);
-    if(red("transfer_signs",a.transfer_signs))f.push([a.transfer_signs,C.amber]);
+    if(isEarlyTr(a,c))f.push(["EARLY TRANSFER: "+a.transfer_signs,C.amber]);
     if(red("who_spoke",a.who_spoke))f.push(["DEAD AIR: "+a.who_spoke,C.amber]);
     return f;
   };
@@ -12339,11 +13074,12 @@ function CallIntel({data}){
     for(const [id,a] of ai){
       const c=callById.get(id);if(!c)continue;
       if(sel&&keyOf(c)!==sel)continue;
-      const flags=flagsFor(a);
+      const flags=flagsFor(a,c);
       if(redOnly&&!flags.length)continue;
       if(flagFilter==="nontv"&&!red("ad_source",a.ad_source))continue;
       if(flagFilter==="promise"&&!red("ad_promise",a.ad_promise))continue;
-      if(flagFilter==="transfer"&&!red("transfer_signs",a.transfer_signs))continue;
+      if(flagFilter==="transfer"&&!isEarlyTr(a,c))continue;
+      if(flagFilter==="callback"&&!isCallback(a,c))continue;
       if(flagFilter==="dead"&&!red("who_spoke",a.who_spoke))continue;
       if(revFilter!=="All"){
         const rv=reviews.get(id);
@@ -12394,11 +13130,12 @@ function CallIntel({data}){
       const c=callById.get(id);if(!c)continue;
       if(sel&&keyOf(c)!==sel)continue;
       if(camp&&String(c.campaign_name||"(no campaign)")!==camp)continue;
-      const flags=flagsFor(a);
+      const flags=flagsFor(a,c);
       if(redOnly&&!flags.length)continue;
       if(flagFilter==="nontv"&&!red("ad_source",a.ad_source))continue;
       if(flagFilter==="promise"&&!red("ad_promise",a.ad_promise))continue;
-      if(flagFilter==="transfer"&&!red("transfer_signs",a.transfer_signs))continue;
+      if(flagFilter==="transfer"&&!isEarlyTr(a,c))continue;
+      if(flagFilter==="callback"&&!isCallback(a,c))continue;
       if(flagFilter==="dead"&&!red("who_spoke",a.who_spoke))continue;
       if(revFilter!=="All"){const rv=reviews.get(id);
         if(revFilter==="Unreviewed"){if(rv||!flags.length)continue;}
@@ -12411,7 +13148,8 @@ function CallIntel({data}){
       {label:"Analyzed",key:"n"},
       {label:"Non-TV (of TV camps)",get:e=>e.srcTagged?`${e.nontv} of ${e.srcTagged}`:""},
       {label:"Ad promises",key:"promise"},
-      {label:"Transfers (inbound)",get:e=>e.trChecked?`${e.transfer} of ${e.trChecked}`:""},
+      {label:"Early transfers (inbound CTV)",get:e=>e.ctvChecked?`${e.transfer} of ${e.ctvChecked}`:""},
+      {label:"Potential callbacks",get:e=>e.trChecked?`${e.callback} of ${e.trChecked}`:""},
       {label:"Dead air (>30s)",get:e=>e.spokeChecked?`${e.dead} of ${e.spokeChecked}`:""},
       {label:"Sales (Enrolled / Converted)",key:"enrolled"},{label:"Not interested / keeping plan",key:"notInt"},{label:"Dropped / dead",key:"dropped"},
       {label:"Coverage discussed",get:e=>e.covN?`${Math.round(e.covYes/e.covN*100)}%`:""},
@@ -12440,7 +13178,8 @@ function CallIntel({data}){
         ["AI-analyzed calls",ai.size],
         ["Ad promise flags",totals.promise],
         ["Non-TV on TV campaigns",totals.nontv],
-        ["Transfer signs",totals.transfer],
+        ["Early transfers (inbound CTV)",totals.transfer],
+        ["Potential callbacks",totals.callback],
         ["Dead air",totals.dead],
         ["Enrolled",totals.enrolled],
         ["Calls in this export (current filters)",rows.length],
@@ -12457,10 +13196,10 @@ function CallIntel({data}){
   }
   const chip=(t,c,k)=><span key={k||t} style={{fontSize:9,fontWeight:700,color:c,border:`1px solid ${c}`,borderRadius:4,padding:"1px 5px",marginRight:4,whiteSpace:"nowrap"}}>{t}</span>;
   const pcCell=(n,d,hi,warn)=>{const v=d?n/d:0;return <span style={{...mono,color:!d?C.dim:v>=hi?C.red:v>=warn?C.amber:C.text}}>{d?`${n} (${Math.round(v*100)}%)`:"—"}</span>;};
-  const totals=ents.reduce((t,e)=>{t.n+=e.n;t.promise+=e.promise;t.nontv+=e.nontv;t.dead+=e.dead;t.transfer+=e.transfer;t.enrolled+=e.enrolled;return t;},{n:0,promise:0,nontv:0,dead:0,transfer:0,enrolled:0});
+  const totals=ents.reduce((t,e)=>{t.n+=e.n;t.promise+=e.promise;t.nontv+=e.nontv;t.dead+=e.dead;t.transfer+=e.transfer;t.callback+=e.callback;t.enrolled+=e.enrolled;return t;},{n:0,promise:0,nontv:0,dead:0,transfer:0,callback:0,enrolled:0});
   return <div>
     <h2 style={{fontSize:20,fontWeight:700,marginBottom:4,color:C.text}}>Call Intelligence</h2>
-    <div style={{fontSize:12,color:C.sub,marginBottom:12}}>AI analysis of transcribed calls, from CallGrid's insight tags and the Kaliper feed. Flag tags (ad source, promises, transfers, dead air) exist only where CallGrid transcription is on; Kaliper-analyzed calls still show their transcript, summary and disposition in the browser.</div>
+    <div style={{fontSize:12,color:C.sub,marginBottom:12}}>AI analysis of transcribed calls, from CallGrid's transcription and insight tags. Flag tags (ad source, promises, transfers, dead air) exist only where CallGrid transcription is on. Calls analysed before the move to CallGrid keep their summary and disposition but have no transcript or flag tags.</div>
     <div style={{display:"flex",gap:10,alignItems:"flex-end",flexWrap:"wrap",marginBottom:12}}>
       <Field label="From"><Input type="date" value={start} onChange={e=>setStart(e.target.value)}/></Field>
       <Field label="To"><Input type="date" value={end} onChange={e=>setEnd(e.target.value)}/></Field>
@@ -12504,7 +13243,7 @@ function CallIntel({data}){
                   <td style={{...td,textAlign:"right",...mono}}>{mmss(r.c.call_length_seconds)}</td>
                   <td style={{...td,textAlign:"right",...mono,color:(r.c.revenue||0)>0?C.green:C.dim}}>{fmt$(r.c.revenue||0)}</td>
                   <td style={{...td,whiteSpace:"nowrap"}}>{r.a
-                    ?(flagsFor(r.a).length?flagsFor(r.a).map((f,j)=>chip(f[0],f[1],"f"+j)):chip(r.a.disposition||(r.a.status==="ANALYSED"?"analyzed":String(r.a.status||"").toLowerCase()||"analyzed"),C.sub,"d"))
+                    ?(flagsFor(r.a,r.c).length||isCallback(r.a,r.c)?[...flagsFor(r.a,r.c),...(isCallback(r.a,r.c)?[["POTENTIAL CALLBACK",C.accent]]:[])].map((f,j)=>chip(f[0],f[1],"f"+j)):chip(r.a.disposition||(r.a.status==="ANALYSED"?"analyzed":String(r.a.status||"").toLowerCase()||"analyzed"),C.sub,"d"))
                     :chip("not analyzed",C.dim,"na")}</td>
                 </tr>)}
               </tbody>
@@ -12518,7 +13257,8 @@ function CallIntel({data}){
       {[[null,"Analyzed calls",`${(ai?ai.size:0).toLocaleString()} of ${inRange.length.toLocaleString()}`,C.accent,"connected calls in range"],
         ["promise","Ad promise flags",String(totals.promise),totals.promise?C.red:C.green,null],
         ["nontv","Non-TV on TV camps",String(totals.nontv),totals.nontv?C.red:C.green,null],
-        ["transfer","Transfer signs",String(totals.transfer),totals.transfer?C.amber:C.green,null],
+        ["transfer","Early transfers",String(totals.transfer),totals.transfer?C.amber:C.green,"inbound CTV: caller says they were transferred or called"],
+        ["callback","Potential callbacks",String(totals.callback),C.accent,"handed to a closer or callback booked"],
         ["dead","Dead air",String(totals.dead),totals.dead?C.amber:C.green,null],
       ].map(([k,label,value,color,sub])=>
         <div key={label} onClick={()=>setFlagFilter(k&&flagFilter!==k?k:null)}
@@ -12535,14 +13275,15 @@ function CallIntel({data}){
         {key:"n",label:"Analyzed",right:true,render:v=><span style={mono}>{v.toLocaleString()}</span>},
         {key:"_nontv",label:"Non-TV (of TV camps)",right:true,render:(_,r)=>pcCell(r.nontv,r.srcTagged,0.1,0.05)},
         {key:"promise",label:"Ad Promises",right:true,render:v=><span style={{...mono,color:v?C.red:C.dim,fontWeight:v?700:400}}>{v||"—"}</span>},
-        {key:"_tr",label:"Transfers (inbound)",right:true,render:(_,r)=>pcCell(r.transfer,r.trChecked,0.1,0.05)},
+        {key:"_tr",label:"Early transfers (CTV)",right:true,tip:"Inbound CTV calls where the caller says they were transferred or that we called them: an outbound or transfer call landing in an inbound campaign. Transfer campaigns are left out.",render:(_,r)=>pcCell(r.transfer,r.ctvChecked,0.1,0.05)},
+        {key:"_cb",label:"Potential callbacks",right:true,tip:"Calls the agent handed to a closer or booked a callback on. A good sign: these may convert later.",render:(_,r)=><span style={mono}>{r.trChecked?`${r.callback} (${Math.round(r.callback/r.trChecked*100)}%)`:"—"}</span>},
         {key:"_dead",label:"Dead Air (>30s)",right:true,render:(_,r)=>pcCell(r.dead,r.spokeChecked,0.1,0.05)},
         {key:"enrolled",label:"Enrolled",right:true,render:v=><span style={{...mono,color:v?C.green:C.dim}}>{v||"—"}</span>},
         {key:"notInt",label:"Not Interested",right:true,render:v=><span style={mono}>{v||"—"}</span>},
         {key:"dropped",label:"Dropped / Dead",right:true,render:v=><span style={mono}>{v||"—"}</span>},
         {key:"_cov",label:"Coverage Discussed",right:true,render:(_,r)=>r.covN?<span style={mono}>{Math.round(r.covYes/r.covN*100)}%</span>:<span style={{color:C.dim}}>—</span>},
       ]} rows={ents} emptyMsg="No data."/>
-      <div style={{fontSize:11,color:C.dim,marginTop:8}}>Click a name to focus the call browser below on it. Non-TV % is of AI-tagged calls on TV campaigns; Transfers is of tagged calls on inbound (non-transfer) campaigns; Dead Air is of tagged calls connected over 30s.</div>
+      <div style={{fontSize:11,color:C.dim,marginTop:8}}>Click a name to focus the call browser below on it. Non-TV % is of AI-tagged calls on TV campaigns; Early transfers is of analysed calls on inbound CTV campaigns; Potential callbacks is of analysed calls on non-transfer campaigns; Dead Air is of tagged calls connected over 30s.</div>
     </div>}
     {ai!==null&&ai.size>0&&(()=>{
       // campaign filter options from the tagged calls
@@ -12560,7 +13301,7 @@ function CallIntel({data}){
       const dchip=(t,c,k)=><span key={k||t} style={{fontSize:10,fontWeight:700,color:C.text,background:`${c}22`,border:`1px solid ${c}55`,borderRadius:5,padding:"2px 8px",whiteSpace:"nowrap"}}>{t}</span>;
       return <div style={card}>
         <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:10}}>
-          <div style={{fontSize:14,fontWeight:700,color:C.text}}>Call browser {sel?`— ${sel}`:""}{flagFilter?` — ${{nontv:"non-TV callers",promise:"ad promises",transfer:"transfer signs",dead:"dead air"}[flagFilter]} only`:""}</div>
+          <div style={{fontSize:14,fontWeight:700,color:C.text}}>Call browser {sel?`— ${sel}`:""}{flagFilter?` — ${{nontv:"non-TV callers",promise:"ad promises",transfer:"early transfers",callback:"potential callbacks",dead:"dead air"}[flagFilter]} only`:""}</div>
           {flagFilter&&<Btn outline style={{padding:"3px 10px",fontSize:11}} onClick={()=>setFlagFilter(null)}>Clear filter</Btn>}
           {sel&&<Btn outline style={{padding:"3px 10px",fontSize:11}} onClick={()=>setSel(null)}>Show all</Btn>}
           <label style={{display:"flex",gap:6,alignItems:"center",fontSize:12,color:C.sub,cursor:"pointer",marginLeft:"auto"}}>
@@ -12600,13 +13341,475 @@ function CallIntel({data}){
   </div>;
 }
 
+// ── Ping responses in plain English (Dec 8 2026 meeting) ──
+// Two views of why pings did not turn into calls:
+//  1. CallGrid's own reasons per destination (ping_daily_stats: accepted,
+//     failed acceptance, failed tag rules, under minimum revenue, ...),
+//     named in plain English.
+//  2. Each ping's outcome, counted per destination by callgrid-ping-sync
+//     v7.5 into ping_code_hourly: a bid, the HTTP status when the buyer's
+//     system did not answer 200 (404, 401, 429, 500, ...), or the CallGrid
+//     flag that explains it. PING_OUTCOMES gives each a built-in meaning;
+//     anyone can override it for every buyer or one buyer (ping_code_labels;
+//     a one-buyer label wins), Caliper style.
+//  Checked Dec 8 on live data: PingCode is the HTTP status, and CallGrid's
+//  ping stream carries no reply text. About 90% of pings are "failed
+//  acceptance": the buyer answered 200 and CallGrid's acceptance rule read
+//  it as a no. WHY they said no (capacity full, agents available false) is
+//  inside the buyer's reply, which only CallGrid's per-destination value
+//  extraction can read; once that is set up in CallGrid it shows in its bid
+//  reports, not in this stream.
+const PING_REASONS=[
+  ["accepted","Accepted (bid or took the call)","ok"],
+  ["min_revenue","Bid under the minimum we accept","price"],
+  ["missing_amount","Answered without a bid amount","setup"],
+  ["failed_acceptance","Buyer answered but said no (capacity, hours, agents or eligibility)","capacity"],
+  ["failed_tag_rules","Caller did not fit the buyer's rules (state, age, ...)","targeting"],
+  ["invalid_number","Caller number not valid for the buyer","targeting"],
+  ["suppressed","Suppressed (duplicate caller or buyer cap reached)","capacity"],
+  ["duration_elapsed","Buyer took too long to answer","speed"],
+  ["ping_timeout","Ping timed out","speed"],
+  ["api_failed","Buyer's system errored","tech"],
+  ["rate_limited","Buyer's system rate-limited us","tech"],
+];
+const PING_GROUPS=["Bid placed","Buyer said no","Capacity full","No agents available","Caller not eligible","Duplicate or already sold","Price too low","Too slow / timed out","Setup or credentials","Buyer system error","Other"];
+const PING_OUTCOMES={
+  bid:["Bid placed","Bid placed"],
+  failed_acceptance:["Buyer answered but said no (capacity, hours, agents or eligibility; the reason is in the buyer's reply)","Buyer said no"],
+  min_revenue:["Bid under our minimum","Price too low"],
+  timeout:["Buyer answered too late","Too slow / timed out"],
+  api_failed:["Buyer's system errored","Buyer system error"],
+  rate_limited:["Buyer's system is limiting how fast we ping","Buyer system error"],
+  suppressed:["Suppressed: duplicate caller or cap reached","Duplicate or already sold"],
+  failed_tag_rules:["Caller did not fit the buyer's rules (state, age, ...)","Caller not eligible"],
+  invalid_number:["Caller number not valid for this buyer","Caller not eligible"],
+  cancelled:["Ping cancelled (call ended or routed first)","Other"],
+  accepted_no_bid:["Accepted without a bid amount","Other"],
+  http_400:["Buyer rejected the ping as badly formed (HTTP 400): check the setup","Setup or credentials"],
+  http_401:["Buyer rejected our credentials (HTTP 401): check the API key","Setup or credentials"],
+  http_403:["Buyer refused access (HTTP 403): check the API key or IP allow list","Setup or credentials"],
+  http_404:["Buyer's ping address not found (HTTP 404): check the URL","Setup or credentials"],
+  http_429:["Buyer is rate limiting us (HTTP 429)","Buyer system error"],
+};
+const pingOutcomeDefault=code=>PING_OUTCOMES[code]||(/^http_5/.test(code)?[`Buyer's system error (HTTP ${code.slice(5,8)})`,"Buyer system error"]:/^http_/.test(code)?[`HTTP ${code.slice(5).replace("_other"," with no other flag")}`,"Other"]:null);
+function PingPlainEnglish({start,end}){
+  const [reasons,setReasons]=useState(null);
+  const [codes,setCodes]=useState(null);
+  const [labels,setLabels]=useState([]);
+  const [buyer,setBuyer]=usePersistentState("pb_pe_buyer","All");
+  const [teach,setTeach]=useState(null); // {destination_id, ping_code, label, grp, scope}
+  const [err,setErr]=useState("");
+  const load=React.useCallback(async()=>{
+    setErr("");
+    try{setReasons(await sbAll(`ping_daily_stats?date=gte.${start}&date=lte.${end}&select=date,destination_id,destination_name,total_pings,accepted,failed_acceptance,failed_tag_rules,min_revenue,missing_amount,invalid_number,duration_elapsed,ping_timeout,api_failed,rate_limited,suppressed`)||[]);}catch(e){setReasons([]);setErr(String(e.message||e));}
+    try{setCodes(await sb("POST","rpc/ping_code_summary",{p_start:start,p_end:end})||[]);}catch(e){setCodes([]);}
+    try{setLabels(await sb("GET","ping_code_labels?select=*&order=ping_code")||[]);}catch(e){setLabels([]);}
+  },[start,end]);
+  useEffect(()=>{load();},[load]);
+  const buyerOf=n=>String(n||"").split(" - ")[0].trim()||"(unknown)";
+  const destBuyer=new Map();for(const c of (codes||[]))destBuyer.set(c.destination_id,c.buyer_name||buyerOf(c.destination_name));
+  const bOf=r=>destBuyer.get(r.destination_id)||buyerOf(r.destination_name);
+  const buyers=["All",...[...new Set([...(reasons||[]).map(bOf),...(codes||[]).map(c=>c.buyer_name||buyerOf(c.destination_name))])].filter(Boolean).sort()];
+  // 1. reasons
+  const rs=(reasons||[]).filter(r=>buyer==="All"||bOf(r)===buyer);
+  const rTot={};let rAll=0;for(const r of rs){rAll+=Number(r.total_pings||0);for(const [k] of PING_REASONS)rTot[k]=(rTot[k]||0)+Number(r[k]||0);}
+  const rRows=PING_REASONS.map(([k,l])=>({key:l,n:rTot[k]||0,share:rAll?(rTot[k]||0)/rAll:0})).filter(r=>r.n>0).sort((a,b)=>b.n-a.n);
+  // 2. codes
+  const labelFor=(dest,code)=>labels.find(l=>l.destination_id===dest&&l.ping_code===code)||labels.find(l=>l.destination_id==="*"&&l.ping_code===code)
+    ||(pingOutcomeDefault(code)?{destination_id:"built-in",label:pingOutcomeDefault(code)[0],grp:pingOutcomeDefault(code)[1]}:null);
+  const cs=(codes||[]).filter(c=>buyer==="All"||(c.buyer_name||buyerOf(c.destination_name))===buyer);
+  const cAll=cs.reduce((n,c)=>n+Number(c.pings||0),0);
+  const byGrp=new Map();for(const c of cs){const L=labelFor(c.destination_id,c.ping_code);const g=L?L.grp:"Not labeled yet";byGrp.set(g,(byGrp.get(g)||0)+Number(c.pings||0));}
+  const grpRows=[...byGrp].map(([g,n])=>({key:g,n,share:cAll?n/cAll:0})).sort((a,b)=>b.n-a.n);
+  const codeRows=cs.map(c=>{const L=labelFor(c.destination_id,c.ping_code);return {...c,key:c.destination_id+"|"+c.ping_code,label:L?.label||null,grp:L?.grp||null,scope:L?(L.destination_id==="built-in"?"built in":L.destination_id==="*"?"all buyers":"this buyer"):null};}).sort((a,b)=>(a.label?1:0)-(b.label?1:0)||b.pings-a.pings).slice(0,300);
+  const unlabeled=cs.filter(c=>!labelFor(c.destination_id,c.ping_code)).reduce((n,c)=>n+Number(c.pings||0),0);
+  async function saveLabel(){
+    const t=teach;if(!t||!t.label.trim())return;
+    try{
+      const s2=JSON.parse(sessionStorage.getItem("nyala_session")||"{}");
+      const r=await fetch(`${SUPABASE_URL}/rest/v1/ping_code_labels`,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${s2.access_token||SUPABASE_ANON_KEY}`,Prefer:"resolution=merge-duplicates,return=minimal"},
+        body:JSON.stringify({destination_id:t.scope==="one"?t.destination_id:"*",ping_code:t.ping_code,label:t.label.trim(),grp:t.grp,set_by:(s2.user?.email||"").toLowerCase()||null,set_at:new Date().toISOString()})});
+      if(!r.ok)throw new Error(await r.text());
+      setTeach(null);setLabels(await sb("GET","ping_code_labels?select=*&order=ping_code")||[]);oToast("Label saved");
+    }catch(e){alert(`Could not save the label: ${e?.message||e}`);}
+  }
+  const pct=v=>(v*100).toFixed(1)+"%";
+  const bar=(share,col)=><div style={{height:6,borderRadius:3,background:C.border,minWidth:120}}><div style={{height:6,borderRadius:3,width:`${Math.min(100,share*100)}%`,background:col}}/></div>;
+  return <div style={{...card,marginTop:14}}>
+    <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:8}}>
+      <div style={{fontSize:14,fontWeight:700,color:C.text}}>Why pings didn't turn into calls</div>
+      <span style={{fontSize:11,color:C.sub}}>{start} to {end}, in plain English</span>
+      <Select value={buyer} onChange={e=>setBuyer(e.target.value)} style={{width:240,marginLeft:"auto"}}>{buyers.map(b=><option key={b} value={b}>{b==="All"?"All buyers":b}</option>)}</Select>
+    </div>
+    {err&&<div style={{fontSize:12,color:C.red}}>{err}</div>}
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(340px,1fr))",gap:18}}>
+      <div>
+        <div style={{fontSize:11,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:6}}>CallGrid's reasons ({rAll.toLocaleString()} pings)</div>
+        {reasons===null?<Skeleton rows={4}/>:!rRows.length?<div style={{fontSize:12,color:C.dim}}>No ping results in this range.</div>:
+          rRows.map(r=><div key={r.key} style={{display:"grid",gridTemplateColumns:"1fr 130px 90px",gap:8,alignItems:"center",padding:"3px 0",fontSize:12.5,color:C.text}}>
+            <span>{r.key}</span>{bar(r.share,r.key.startsWith("Accepted")?C.green:C.amber)}<span style={{...mono,textAlign:"right"}}>{r.n.toLocaleString()} · {pct(r.share)}</span></div>)}
+      </div>
+      <div>
+        <div style={{fontSize:11,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:6}}>Ping by ping ({cAll.toLocaleString()} pings)</div>
+        {codes===null?<Skeleton rows={4}/>:!grpRows.length?<div style={{fontSize:12,color:C.dim}}>No response codes recorded yet in this range. They are counted from Dec 8 onward.</div>:
+          grpRows.map(r=><div key={r.key} style={{display:"grid",gridTemplateColumns:"1fr 130px 90px",gap:8,alignItems:"center",padding:"3px 0",fontSize:12.5,color:r.key==="Not labeled yet"?C.amber:C.text}}>
+            <span>{r.key}</span>{bar(r.share,r.key==="Bid placed"?C.green:r.key==="Not labeled yet"?C.dim:C.accent)}<span style={{...mono,textAlign:"right"}}>{r.n.toLocaleString()} · {pct(r.share)}</span></div>)}
+      </div>
+    </div>
+    {codeRows.length>0&&<details style={{marginTop:12}}>
+      <summary style={{cursor:"pointer",fontSize:12.5,color:C.accent,fontWeight:600}}>Outcomes by buyer target{unlabeled?` (${cAll?pct(unlabeled/cAll):"0%"} of pings not labeled yet: teach them below)`:""}</summary>
+      <div style={{fontSize:11,color:C.dim,margin:"6px 0"}}>Each outcome has a built-in meaning. If you know what an outcome really means for a buyer (for example, that their "said no" is almost always capacity full), teach it once and the charts above use it. A label for one buyer target wins over a label for all buyers. Why a buyer said no is inside the buyer's reply, which CallGrid only reads once value extraction is set up on that destination in CallGrid.</div>
+      <Table dense exportName={`Ping_response_codes_${start}_${end}`} rows={codeRows} cols={[
+        {key:"destination_name",label:"Buyer target",render:v=><span style={{fontSize:12}}>{v||"—"}</span>},
+        {key:"ping_code",label:"Outcome",render:v=><span style={{...mono,fontSize:11.5}}>{v}</span>},
+        {key:"label",label:"Means",render:(v,r)=>v?<span style={{fontSize:12}}>{v} <span style={{color:C.dim,fontSize:10.5}}>({r.grp}; {r.scope})</span></span>:<span style={{fontSize:12,color:C.amber}}>Not labeled</span>},
+        {key:"pings",label:"Pings",right:true,render:v=><span style={mono}>{Number(v).toLocaleString()}</span>},
+        {key:"bids",label:"Bids",right:true,render:v=><span style={mono}>{Number(v).toLocaleString()}</span>},
+        {key:"_t",label:"",render:(_,r)=><Btn outline color={C.sub} onClick={()=>setTeach({destination_id:r.destination_id,dest_name:r.destination_name,ping_code:r.ping_code,label:r.label||"",grp:r.grp||"Other",scope:r.scope==="all buyers"?"all":"one"})} style={{padding:"2px 9px",fontSize:11}}>{r.label?"Edit":"Teach"}</Btn>},
+      ]} emptyMsg="No codes."/>
+    </details>}
+    {teach&&<Modal title={`What does "${teach.ping_code}" mean${teach.dest_name?` for ${teach.dest_name}`:""}?`} onClose={()=>setTeach(null)}>
+      <Field label="Plain-English meaning"><Input value={teach.label} onChange={e=>setTeach({...teach,label:e.target.value})} placeholder="e.g. Capacity full, no destinations available"/></Field>
+      <Field label="Group"><Select value={teach.grp} onChange={e=>setTeach({...teach,grp:e.target.value})}>{PING_GROUPS.map(g=><option key={g} value={g}>{g}</option>)}</Select></Field>
+      <Field label="Applies to"><Select value={teach.scope} onChange={e=>setTeach({...teach,scope:e.target.value})}>
+        <option value="all">Every buyer that sends this code</option><option value="one">Only {teach.dest_name||"this buyer target"}</option></Select></Field>
+      <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}><Btn outline color={C.sub} onClick={()=>setTeach(null)}>Cancel</Btn><Btn disabled={!teach.label.trim()} onClick={saveLabel}>Save</Btn></div>
+    </Modal>}
+  </div>;
+}
+// Daily ping archive (Dec 8 2026): ping-archive writes one CSV per Eastern
+// hour to the private storage bucket ping-archive every night. Here a whole
+// day downloads as one CSV (opens in Excel).
+function PingArchiveList(){
+  const [days,setDays]=useState(null);
+  const [busy,setBusy]=useState(null);
+  useEffect(()=>{(async()=>{try{setDays(await sb("GET","ping_archive_days?select=*&order=date.desc&limit=120")||[]);}catch(e){setDays([]);}})();},[]);
+  async function download(d){
+    setBusy(d.date);
+    try{
+      const tok=JSON.parse(sessionStorage.getItem("nyala_session")||"{}").access_token;
+      const parts=[];
+      for(let h=0;h<24;h++){
+        const r=await fetch(`${SUPABASE_URL}/storage/v1/object/authenticated/ping-archive/${d.date}/${String(h).padStart(2,"0")}.csv`,{headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${tok}`}});
+        if(!r.ok)continue;
+        const t=await r.text();const nl=t.indexOf("\n");
+        parts.push(parts.length?(nl>=0?t.slice(nl+1):""):t);
+      }
+      if(!parts.length)throw new Error("No files found for that day");
+      const blob=new Blob([parts.filter(Boolean).join("\n")+"\n"],{type:"text/csv"});
+      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`Bid_pings_${d.date}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    }catch(e){alert(`Could not download: ${e?.message||e}`);}
+    setBusy(null);
+  }
+  return <div style={{...card,marginTop:14}}>
+    <div style={{fontSize:14,fontWeight:700,color:C.text,marginBottom:4}}>Ping archive</div>
+    <div style={{fontSize:11.5,color:C.sub,marginBottom:8}}>Every night the previous day's bid pings are saved as a file, so history is kept after pings leave the dashboard. One CSV per day; opens in Excel.</div>
+    {days===null?<Skeleton rows={2}/>:!days.length?<div style={{fontSize:12,color:C.dim}}>No days archived yet. The first archive runs overnight after the archive job is switched on.</div>:
+      <div style={{display:"flex",flexWrap:"wrap",gap:6}}>{days.map(d=><Btn key={d.date} outline color={d.complete?C.sub:C.amber} disabled={busy===d.date} onClick={()=>download(d)} title={`${Number(d.rows).toLocaleString()} bid pings${d.complete?"":" (some hours failed)"}`} style={{padding:"3px 10px",fontSize:11.5}}>{busy===d.date?"…":"⬇"} {d.date}{d.complete?"":" !"}</Btn>)}</div>}
+  </div>;
+}
+// ── Pings Report (Dec 9 2026, operations' asks) ──
+// 1. CallGrid's own Pings report, same columns, same groupings, plus Won
+//    Call %: accepted pings that turned into a call the buyer won. Counted by
+//    callgrid-ping-sync v7.6 into ping_flags_daily (from Dec 9, noon ET).
+// 2. Not accepted, and why: the buyer's own reply ("no_agent_online",
+//    eligible agents 0, "Capacity is full"), read from CallGrid one ping at a
+//    time by ping-replies every 15 minutes (up to 2 per buyer target each run),
+//    so it is a sample. This is what goes back to the buyer.
+// 3. Why they are not winning: for each accepted ping, what happened on that
+//    call (ping_win_analysis, rolled up hourly).
+// 4. Ping Details: one ping as CallGrid shows it (request, response, flags),
+//    read live from CallGrid through ping-replies.
+const PG_GROUPS=[["campaign","Campaign"],["buyer","Buyer"],["destination","Destination"],["vendor","Vendor"],["source","Source"]];
+const pgPct=(n,d)=>d?n/d:null;
+const pgFmtPct=v=>v==null?"—":(v*100).toFixed(v<0.1&&v>0?2:1)+"%";
+const pgReasonLabel=k=>({
+  no_agent_online:"No agent online",agents_busy:"Agents busy",not_available:"Not available (yes/no answer)",
+  campaign_not_active:"Buyer campaign not active",attachment_paused:"Buyer paused this source",
+  ping_guard_reused:"Ping Guard reused an earlier answer",empty_reply:"Empty reply",
+  no_external_bids:"No bids from their buyers",duplicate_bid_for_callerid:"Duplicate caller (already pinged)",
+})[k]||null;
+// What kind of "no" a reply is (Dec 10 review): Ping Guard and duplicate checks
+// are CallGrid working as intended, not errors; "no match"-style answers are
+// the buyer's own rejection to chase; only broken replies are errors.
+const pgReasonTone=k=>{const x=String(k||"").toLowerCase();
+  if(/^ping_guard|duplicate|already_seen/.test(x))return {kind:"system",color:C.accent,note:"CallGrid's duplicate protection working as intended"};
+  if(/empty_reply|unauthor|error|invalid|timeout|api_fail|code_5|http_5|_404|_500|unknown/.test(x))return {kind:"error",color:C.red,note:"The buyer's endpoint did not answer properly"};
+  return {kind:"buyer",color:C.amber,note:"The buyer's own answer: chase with the buyer"};};
+function PingDetailModal({id,onClose}){
+  const [d,setD]=useState(null);
+  const [err,setErr]=useState("");
+  useEffect(()=>{let dead=false;(async()=>{
+    try{
+      const tok=JSON.parse(sessionStorage.getItem("nyala_session")||"{}").access_token;
+      const r=await fetch(`${SUPABASE_URL}/functions/v1/ping-replies`,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${tok||SUPABASE_ANON_KEY}`},body:JSON.stringify({detail_id:id})});
+      const j=await r.json().catch(()=>({error:`HTTP ${r.status}`}));
+      if(dead)return;
+      if(j.error)setErr(j.error);else setD(j);
+    }catch(e){if(!dead)setErr(String(e.message||e));}
+  })();return()=>{dead=true;};},[id]);
+  const yn=v=><span style={{fontWeight:700,color:v?C.green:C.red}}>{v?"Yes":"No"}</span>;
+  const pre=v=><pre style={{...mono,fontSize:11.5,background:"rgba(0,0,0,0.25)",border:`1px solid ${C.border}`,borderRadius:6,padding:10,whiteSpace:"pre-wrap",overflowWrap:"anywhere",maxHeight:260,overflow:"auto",margin:0,color:C.text}}>{v==null?"(none)":typeof v==="string"?v:JSON.stringify(v,null,2)}</pre>;
+  const lab=t=><div style={{fontSize:10.5,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.06em",margin:"12px 0 4px"}}>{t}</div>;
+  return <Modal title="Ping Details" onClose={onClose} wide>
+    {err?<div style={{fontSize:13,color:C.red}}>{err}</div>:!d?<Skeleton rows={6}/>:<div>
+      <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap",marginBottom:8}}>
+        <span style={{fontSize:12,fontWeight:800,padding:"3px 10px",borderRadius:6,color:d.accepted?C.green:C.red,border:`1px solid ${d.accepted?C.green:C.red}`}}>{d.accepted?"ACCEPTED":"NOT ACCEPTED"}</span>
+        <span style={{fontSize:13,color:C.text,fontWeight:600}}>{d.destination||d.buyer||"—"}</span>
+        <span style={{fontSize:11.5,color:C.dim}}>{d.time?new Date(d.time).toLocaleString("en-US",{timeZone:"America/New_York"})+" ET":""}</span>
+      </div>
+      {d.reason&&<div style={{fontSize:13.5,color:d.accepted?C.text:C.amber,marginBottom:6}}>Buyer's answer: <b>{d.reason}</b></div>}
+      {d.guarded&&<div style={{fontSize:12,color:C.accent,border:`1px solid ${C.accent}`,borderRadius:6,padding:"6px 10px",marginBottom:6}}>Ping Guard reused this ping: CallGrid answered from an earlier ping to this buyer instead of sending a new one.</div>}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(150px,1fr))",gap:"6px 16px",fontSize:12.5,color:C.text}}>
+        <div><span style={{color:C.sub}}>Code </span><span style={mono}>{d.code||"—"}</span></div>
+        <div><span style={{color:C.sub}}>Latency </span><span style={mono}>{d.latency_ms?`${d.latency_ms} ms`:"—"}</span></div>
+        <div><span style={{color:C.sub}}>Ping Won </span>{yn(d.ping_won)}</div>
+        <div><span style={{color:C.sub}}>Won Call </span>{yn(d.won_call)}</div>
+        <div><span style={{color:C.sub}}>Bid </span><span style={mono}>{d.bid?`$${Number(d.bid).toFixed(2)}`:"—"}</span></div>
+        <div><span style={{color:C.sub}}>Duration </span><span style={mono}>{d.duration?`${d.duration}s`:"—"}</span></div>
+        <div><span style={{color:C.sub}}>Campaign </span>{d.campaign||"—"}</div>
+        <div><span style={{color:C.sub}}>Source </span>{d.source||"—"}</div>
+      </div>
+      {d.flags&&Object.keys(d.flags).length>0&&<div style={{fontSize:11.5,color:C.dim,marginTop:6}}>CallGrid flags: {Object.entries(d.flags).map(([k,v])=>`${k}${v!==1?` ${v}`:""}`).join(", ")}</div>}
+      {lab("URL")}{pre(d.url)}
+      {lab("Request")}{pre(d.request)}
+      {lab("Response")}{pre(d.response)}
+      <div style={{fontSize:11,color:C.dim,marginTop:8}}>Read live from CallGrid. Caller numbers are masked to the last 4 digits. Ping id {d.id}</div>
+    </div>}
+  </Modal>;
+}
+// The top filter on the Pings & Bids pages. Rows that carry a CallGrid buyer
+// name filter on it directly; for a publisher, buyer-side data (replies, win
+// analysis, hourly bids) is kept to the destinations that publisher's pings
+// reached, read from the same ping counts.
+function usePingFilter(start,end){
+  const gf=React.useContext(GlobalFilterCtx);
+  const buyers=gf.buyers||[],vendors=gf.vendors||[];
+  const bKey=buyers.join("|"),vKey=vendors.join("|");
+  const [dests,setDests]=useState(null);
+  useEffect(()=>{let dead=false;setDests(null);
+    if(!vendors.length)return;
+    sb("POST","rpc/ping_report",{p_start:start,p_end:end,p_group:"destination",p_buyers:buyers.length?buyers:null,p_vendors:vendors})
+      .then(r=>{if(!dead)setDests(new Set((r||[]).map(x=>x.grp)));}).catch(()=>{if(!dead)setDests(new Set());});
+    return()=>{dead=true;};
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[start,end,bKey,vKey]);
+  const bset=new Set(buyers.map(x=>x.trim().toLowerCase()));
+  const keep=(buyer,dest)=>(!bset.size||bset.has(String(buyer||"").trim().toLowerCase()))&&(!vendors.length||(dests!=null&&dests.has(dest)));
+  return {on:!!(buyers.length||vendors.length),label:gf.label,buyers,vendors,bKey,vKey,keep,
+    rpcArgs:{p_buyers:buyers.length?buyers:null,p_vendors:vendors.length?vendors:null},
+    note:gf.label?<div style={{fontSize:12,color:C.amber,border:`1px solid ${C.amber}`,borderRadius:8,padding:"6px 10px",marginBottom:10}}>Filtered by the top filter: <b>{gf.label}</b>{vendors.length?". Buyer replies, win analysis and bids show the destinations this publisher's pings reached.":""}</div>:null};
+}
+function PingReport({start,end}){
+  const pf=usePingFilter(start,end);
+  const [group,setGroup]=usePersistentState("pr_group","destination");
+  const [rows,setRows]=useState(null);
+  const [repliesRaw,setReplies]=useState(null);
+  const [vsCamp,setVsCamp]=useState(new Map());
+  const [winsRaw,setWins]=useState(null);
+  const [err,setErr]=useState("");
+  const [open,setOpen]=useState(null);
+  const [openWhy,setOpenWhy]=useState(null);
+  const [detail,setDetail]=useState(null);
+  const load=React.useCallback(async()=>{
+    setErr("");setRows(null);
+    try{setRows(await sb("POST","rpc/ping_report",{p_start:start,p_end:end,p_group:group,...pf.rpcArgs})||[]);}catch(e){setRows([]);setErr(String(e.message||e));}
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[start,end,group,pf.bKey,pf.vKey]);
+  useEffect(()=>{load();},[load]);
+  const [subErr,setSubErr]=useState({});
+  useEffect(()=>{let dead=false;setReplies(null);setWins(null);setSubErr({});
+    sbAll(`ping_replies?date=gte.${start}&date=lte.${end}&select=ping_id,ts,destination_name,buyer_name,campaign_name,reason,reason_key,agents,guarded&order=ts.desc`)
+      .then(r=>{if(!dead)setReplies(r||[]);}).catch(e=>{if(!dead){setReplies([]);setSubErr(x=>({...x,replies:String(e.message||e)}));}});
+    sb("POST","rpc/ping_win_analysis",{p_start:start,p_end:end})
+      .then(r=>{if(!dead)setWins(r||[]);}).catch(e=>{if(!dead){setWins([]);setSubErr(x=>({...x,wins:String(e.message||e)}));}});
+    // Dec 10: each destination's average bid against its campaign's
+    sb("POST","rpc/ping_bid_vs_campaign",{p_start:start,p_end:end})
+      .then(r=>{if(!dead)setVsCamp(new Map((r||[]).map(x=>[x.destination,x])));}).catch(()=>{if(!dead)setVsCamp(new Map());});
+    return()=>{dead=true;};},[start,end]);
+  const N=v=>Number(v||0);
+  // the top filter applies to the replies and win analysis as well
+  const replies=repliesRaw==null?null:repliesRaw.filter(r=>pf.keep(r.buyer_name,r.destination_name));
+  const wins=winsRaw==null?null:winsRaw.filter(w=>pf.keep(w.buyer_name,w.destination_name));
+  const fin=r=>({...r,key:r.grp||"(none)",pings:N(r.pings),accepted:N(r.accepted),ping_won:N(r.ping_won),won_call:N(r.won_call),
+    failed_accept:N(r.failed_accept),tag_rules:N(r.tag_rules),min_rev:N(r.min_rev),max_duration:N(r.max_duration),invalid_number:N(r.invalid_number),
+    suppressed:N(r.suppressed),guarded:N(r.guarded),timeouts:N(r.timeouts),api_failed:N(r.api_failed),rate_limited:N(r.rate_limited),
+    timeout_pct:pgPct(N(r.timeouts),N(r.pings)),accept_pct:pgPct(N(r.accepted),N(r.pings)),ping_won_pct:pgPct(N(r.ping_won),N(r.accepted)),
+    won_call_pct:pgPct(N(r.won_call),N(r.accepted)),avg_bid:r.avg_bid==null?null:Number(r.avg_bid),avg_bid_duration:r.avg_bid_duration==null?null:Number(r.avg_bid_duration),
+    avg_ping_ms:r.avg_ping_ms==null?null:Number(r.avg_ping_ms)});
+  const list=(rows||[]).map(fin);
+  const tot=list.reduce((a,r)=>{for(const k of ["pings","accepted","ping_won","won_call","failed_accept","tag_rules","min_rev","max_duration","invalid_number","suppressed","guarded","timeouts","api_failed","rate_limited"])a[k]=(a[k]||0)+r[k];return a;},{});
+  const totRow=list.length?{...fin({grp:"— TOTAL —",...tot}),key:"— TOTAL —"}:null;
+  const n=v=><span style={mono}>{Number(v||0).toLocaleString()}</span>;
+  const pc=(v,good)=><span style={{...mono,color:v==null?C.dim:good==null?C.text:good(v)?C.green:C.amber}}>{pgFmtPct(v)}</span>;
+  // replies grouped by buyer (or destination when grouping by destination)
+  const repKey=r=>group==="destination"?(r.destination_name||"(unknown)"):(r.buyer_name||"(unknown)");
+  const rep=new Map();for(const r of (replies||[])){const k=repKey(r);let a=rep.get(k);if(!a){a={n:0,reasons:new Map(),samples:[],eligible:[]};rep.set(k,a);}
+    a.n++;const rk=r.reason_key||"unknown";const e=a.reasons.get(rk)||{n:0,text:r.reason};e.n++;a.reasons.set(rk,e);if(a.samples.length<25)a.samples.push(r);
+    const el=r.agents&&(r.agents.eligible_agents??r.agents.eligibleAgents);if(el!=null)a.eligible.push(Number(el));}
+  const topReasons=a=>[...a.reasons].sort((x,y)=>y[1].n-x[1].n).map(([k,e])=>({k,label:pgReasonLabel(k)||e.text||k,n:e.n,share:e.n/a.n}));
+  const whyCell=key=>{const a=rep.get(key);if(!a)return <span style={{color:C.dim,fontSize:11.5}}>{replies===null?"…":"not sampled yet"}</span>;
+    const t=topReasons(a);return <span style={{fontSize:12}}>{t.slice(0,2).map(x=>`${x.label} ${Math.round(x.share*100)}%`).join(" · ")}<span style={{color:C.dim}}> ({a.n} read)</span></span>;};
+  const canDrill=group==="destination"||group==="buyer";
+  const winBy=new Map();for(const w of (wins||[])){const k=group==="destination"?w.destination_name:(w.buyer_name||"(unknown)");const a=winBy.get(k)||{accepted:0,won_call:0,lost_higher_bid:0,lost_shorter_duration:0,lost_same_or_lower_price:0,no_winner:0};
+    for(const f of Object.keys(a))a[f]+=N(w[f]);winBy.set(k,a);}
+  const cols=[
+    {key:"key",label:PG_GROUPS.find(g=>g[0]===group)?.[1]||"Name",render:(v,r)=>canDrill&&v!=="— TOTAL —"?
+      <button onClick={()=>setOpen(open===v?null:v)} style={{background:"none",border:"none",color:C.text,cursor:"pointer",padding:0,fontSize:12.5,display:"flex",gap:6,alignItems:"center",textAlign:"left"}}>
+        <span style={{color:C.accent,fontSize:11}}>{open===v?"▾":"▸"}</span>{v}</button>:<span style={{fontSize:12.5,fontWeight:v==="— TOTAL —"?700:400}}>{v}</span>},
+    {key:"pings",label:"Pings",right:true,render:n},
+    {key:"accepted",label:"Accepted",right:true,render:n},
+    {key:"ping_won",label:"Ping Won",right:true,render:n},
+    {key:"won_call",label:"Won Call",right:true,render:v=><span style={{...mono,color:v?C.green:C.text}}>{Number(v).toLocaleString()}</span>},
+    {key:"failed_accept",label:"Failed Accept",right:true,render:n},
+    {key:"tag_rules",label:"Tag Rules",right:true,render:n},
+    {key:"min_rev",label:"Min Rev",right:true,render:n},
+    {key:"max_duration",label:"Max Duration",right:true,render:n},
+    {key:"invalid_number",label:"Invalid #",right:true,render:n},
+    {key:"suppressed",label:"Suppressed",right:true,render:n},
+    {key:"guarded",label:"Guarded",right:true,tip:"Ping Guard: CallGrid's duplicate protection reused an earlier answer for a repeat caller instead of pinging the buyer again. This is the system working, not an error.",render:v=><span style={{...mono,color:v?C.accent:C.text}}>{Number(v||0).toLocaleString()}</span>},
+    {key:"timeouts",label:"Timeout",right:true,render:n},
+    {key:"timeout_pct",label:"Timeout %",right:true,render:v=>pc(v,x=>x<0.05)},
+    {key:"api_failed",label:"API Failed",right:true,render:n},
+    {key:"rate_limited",label:"Rate Ltd",right:true,render:n},
+    {key:"accept_pct",label:"Accept %",right:true,render:v=>pc(v)},
+    {key:"ping_won_pct",label:"Ping Won %",right:true,tip:"Pings won out of pings accepted",render:v=>pc(v)},
+    {key:"won_call_pct",label:"Won Call %",right:true,tip:"Calls won out of pings accepted. CallGrid's report does not show this; it is the number buyers are judged on.",render:v=>pc(v,x=>x>=0.05)},
+    {key:"avg_bid",label:"Avg Bid",right:true,render:v=><span style={{...mono,color:C.green}}>{v==null?"—":`$${v.toFixed(2)}`}</span>},
+    ...(group==="destination"?[{key:"_campbid",label:"Campaign Avg Bid",right:true,tip:"Average bid across every destination on the campaign this destination takes most of its pings from (win confirmations left out). Green: this destination bids above the campaign average; amber: below.",
+      exportValue:r=>vsCamp.get(r.key)?.campaign_avg_bid??"",
+      render:(_,r)=>{const x=vsCamp.get(r.key);if(!x||x.campaign_avg_bid==null||r.key==="— TOTAL —")return <span style={{color:C.dim}}>—</span>;
+        const d=r.avg_bid!=null?r.avg_bid-Number(x.campaign_avg_bid):null;
+        return <span title={`${x.campaign_name}: ${x.campaign_destinations} destinations`} style={mono}>${Number(x.campaign_avg_bid).toFixed(2)}{d!=null&&Math.abs(d)>=0.01?<span style={{color:d>0?C.green:C.amber}}> ({d>0?"+":""}{d.toFixed(2)})</span>:null}</span>;}}]:[]),
+    {key:"avg_bid_duration",label:"Avg Dur",right:true,render:v=><span style={mono}>{v==null?"—":`${Math.round(v)}s`}</span>},
+    {key:"avg_ping_ms",label:"Avg ms",right:true,render:v=><span style={mono}>{v==null?"—":Math.round(v).toLocaleString()}</span>},
+    ...(canDrill?[{key:"_why",label:"Not accepted: buyer's top reasons",exportValue:r=>{const a=rep.get(r.key);return a?topReasons(a).slice(0,3).map(x=>`${x.label} ${Math.round(x.share*100)}%`).join("; "):"";},render:(_,r)=>r.key==="— TOTAL —"?null:whyCell(r.key)}]:[]),
+  ];
+  const sampleTable=(samples)=><Table dense exportName={`Ping_replies_${start}_${end}`} rows={samples.map(s=>({...s,id:s.ping_id}))} cols={[
+    {key:"ts",label:"Time (ET)",nowrap:true,render:v=><span style={mono}>{new Date(v).toLocaleString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</span>},
+    {key:"destination_name",label:"Destination",render:v=><span style={{fontSize:12}}>{v||"—"}</span>},
+    {key:"reason",label:"Buyer's answer",render:(v,r)=><span title={pgReasonTone(r.reason_key).note} style={{fontSize:12,color:pgReasonTone(r.reason_key).color}}>{pgReasonLabel(r.reason_key)||v||"—"}{pgReasonLabel(r.reason_key)&&v&&pgReasonLabel(r.reason_key)!==v?<span style={{color:C.dim}}> ({v})</span>:null}</span>},
+    {key:"agents",label:"Agents",render:v=>v?<span style={{...mono,fontSize:11}}>{Object.entries(v).map(([k,x])=>`${k.replace(/_/g," ")} ${x}`).join(", ")}</span>:<span style={{color:C.dim}}>—</span>,exportValue:r=>r.agents?JSON.stringify(r.agents):""},
+    {key:"ping_id",label:"",render:v=><Btn outline color={C.accent} onClick={()=>setDetail(v)} style={{padding:"2px 9px",fontSize:11}}>Ping Details</Btn>,exportValue:r=>r.ping_id},
+  ]} emptyMsg="No replies read yet."/>;
+  const winLine=(a)=>{if(!a||!a.accepted)return null;const lost=a.accepted-a.won_call;
+    const parts=[["no_winner","no pinged buyer won the call"],["lost_higher_bid","another buyer bid more"],["lost_shorter_duration","another buyer paid the same or less but asked for a shorter call"],["lost_same_or_lower_price","another buyer won at the same or a lower price"]]
+      .map(([k,t])=>({t,n:a[k]})).filter(x=>x.n>0).sort((x,y)=>y.n-x.n);
+    return <div style={{fontSize:12.5,color:C.text,lineHeight:1.6}}>
+      Accepted {a.accepted.toLocaleString()} pings, won {a.won_call.toLocaleString()} calls ({pgFmtPct(pgPct(a.won_call,a.accepted))}).
+      {lost>0&&<> Of the {lost.toLocaleString()} it did not win: {parts.map(x=>`${x.t} ${x.n.toLocaleString()} (${pgFmtPct(x.n/lost)})`).join("; ")}.</>}
+    </div>;};
+  // why-not-winning table
+  const W=(wins||[]).map(w=>{const acc=N(w.accepted),wc=N(w.won_call),lost=acc-wc;const nw=N(w.no_winner),hb=N(w.lost_higher_bid),sd=N(w.lost_shorter_duration),sl=N(w.lost_same_or_lower_price);
+    const verdict=!acc?"":wc/acc>=0.2?"Winning its share":lost&&nw/lost>=0.7?"Calls mostly went to no pinged buyer (caller gone or routed elsewhere before the win)":lost&&hb/lost>=0.4?"Outbid: raise payout to win more":lost&&sd/lost>=0.4?"Duration: others ask for shorter calls at the same price":lost&&sl/lost>=0.4?"Losing at equal or better price (priority or routing order)":"Mixed reasons";
+    return {...w,key:w.destination_name,accepted:acc,won_call:wc,win_pct:pgPct(wc,acc),no_winner:nw,lost_higher_bid:hb,lost_shorter_duration:sd,lost_same_or_lower_price:sl,
+      avg_own_bid:w.avg_own_bid==null?null:Number(w.avg_own_bid),avg_winning_bid:w.avg_winning_bid==null?null:Number(w.avg_winning_bid),
+      avg_own_duration:w.avg_own_duration==null?null:Number(w.avg_own_duration),avg_winning_duration:w.avg_winning_duration==null?null:Number(w.avg_winning_duration),verdict};}).filter(w=>w.accepted>0);
+  const wTot=W.reduce((a,w)=>{a.accepted+=w.accepted;a.won_call+=w.won_call;a.no_winner+=w.no_winner;return a;},{accepted:0,won_call:0,no_winner:0});
+  const sec=t=><div style={{fontSize:14,fontWeight:700,color:C.text}}>{t}</div>;
+  return <div>
+    {pf.note}
+    <div style={card}>
+      <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:10}}>
+        {sec("Pings")}
+        <span style={{fontSize:11,color:C.sub}}>{start} to {end} · CallGrid's Pings report, plus Won Call %</span>
+        <div style={{display:"flex",border:`1px solid ${C.border}`,borderRadius:8,overflow:"hidden",marginLeft:"auto"}}>
+          {PG_GROUPS.map(([id,l])=><button key={id} onClick={()=>{setGroup(id);setOpen(null);}} style={{background:group===id?C.accent:"transparent",color:group===id?C.accentFg:C.sub,border:"none",padding:"6px 12px",fontSize:11.5,fontWeight:700,cursor:"pointer"}}>{l}</button>)}
+        </div>
+        <Btn outline onClick={load} style={{padding:"5px 10px",fontSize:11.5}}>↻</Btn>
+      </div>
+      {err&&<div style={{fontSize:12,color:C.red,marginBottom:6}}>{err}</div>}
+      {rows===null?<Skeleton rows={6}/>:
+        <Table dense exportName={`Pings_by_${group}_${start}_${end}`} rows={totRow?[...list,totRow]:list} cols={cols} expandedRow={open}
+          renderExpanded={r=>{const a=rep.get(r.key);const wa=winBy.get(r.key);
+            return <div style={{padding:"10px 18px 16px 30px",background:"rgba(255,255,255,0.02)"}}>
+              <div style={{fontSize:11,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:6}}>Why {r.key} is not winning</div>
+              {wins===null?<Skeleton rows={1}/>:winLine(wa)||<div style={{fontSize:12,color:C.dim}}>No accepted pings in the win analysis for this range.</div>}
+              <div style={{fontSize:11,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.06em",margin:"14px 0 6px"}}>Not accepted, and why (buyer's own reply{a?`, ${a.n} pings read`:""})</div>
+              {!a?<div style={{fontSize:12,color:C.dim}}>No replies read for this one yet. Replies are read every 15 minutes, up to 2 not-accepted pings per destination each time.</div>:<>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 140px 90px",gap:"3px 10px",maxWidth:620,marginBottom:6}}>
+                  {topReasons(a).map(x=>[<span key={x.k+"l"} title={pgReasonTone(x.k).note} style={{fontSize:12.5,color:C.text}}>{x.label}</span>,
+                    <div key={x.k+"b"} style={{height:6,borderRadius:3,background:C.border,alignSelf:"center"}}><div style={{height:6,borderRadius:3,width:`${x.share*100}%`,background:pgReasonTone(x.k).color}}/></div>,
+                    <span key={x.k+"n"} style={{...mono,fontSize:12,textAlign:"right"}}>{x.n} · {Math.round(x.share*100)}%</span>])}
+                </div>
+                {a.eligible.length>0&&<div style={{fontSize:12,color:C.sub,marginBottom:6}}>Eligible agents reported: {a.eligible.filter(x=>x===0).length} of {a.eligible.length} replies said 0.</div>}
+                {sampleTable(a.samples)}
+              </>}
+            </div>;}}
+          emptyMsg="No ping counts in this range. These counts start Dec 9, 2026 at about noon ET; earlier days are on the Buyer Summary tab."/>}
+      <div style={{fontSize:11,color:C.dim,marginTop:8}}>Same columns as CallGrid's Pings report. Accept % is of pings; Ping Won % and Won Call % are of accepted pings. Counts start Dec 9, 2026 at about noon ET. Click a {group==="buyer"?"buyer":"destination"} for why it is not winning and the buyer's own reasons for saying no.</div>
+    </div>
+
+    <div style={{...card,marginTop:14}}>
+      <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:4}}>
+        {sec("Not accepted, and why")}
+        <span style={{fontSize:11,color:C.sub}}>The buyer's own reply to the ping, as CallGrid's Ping Details shows it</span>
+      </div>
+      {subErr.replies&&<div style={{fontSize:12,color:C.red,marginBottom:6}}>Could not load the replies: {subErr.replies}</div>}
+      <div style={{display:"flex",gap:14,flexWrap:"wrap",fontSize:11.5,marginBottom:6}}>
+        <span style={{color:C.amber}}>● Buyer's own no (chase with the buyer)</span>
+        <span style={{color:C.accent}}>● Ping Guard or duplicate check (CallGrid working as intended)</span>
+        <span style={{color:C.red}}>● Broken reply (their endpoint)</span>
+      </div>
+      <div style={{fontSize:11.5,color:C.dim,marginBottom:8}}>Read from CallGrid every 15 minutes, up to 2 not-accepted pings per destination each time, so these are samples: the percentages show the mix of reasons, not exact counts. {replies?`${replies.length.toLocaleString()} replies read in this range.`:""}</div>
+      {replies===null?<Skeleton rows={4}/>:!replies.length?<div style={{fontSize:12,color:C.dim}}>No replies read in this range yet. Reading started Dec 9, 2026.</div>:
+        <Table dense exportName={`Not_accepted_why_${start}_${end}`} rows={[...new Map((replies||[]).map(r=>[r.buyer_name||"(unknown)",1])).keys()].map(b=>{
+            const rs=replies.filter(r=>(r.buyer_name||"(unknown)")===b);const a={n:rs.length,reasons:new Map()};
+            for(const r of rs){const k=r.reason_key||"unknown";const e=a.reasons.get(k)||{n:0,text:r.reason};e.n++;a.reasons.set(k,e);}
+            const t=topReasons(a);const el=rs.map(r=>r.agents&&(r.agents.eligible_agents??r.agents.eligibleAgents)).filter(x=>x!=null).map(Number);
+            return {key:b,id:b,read:rs.length,top:t[0]?.label,top_k:t[0]?.k,top_share:t[0]?.share,others:t.slice(1,4).map(x=>`${x.label} ${Math.round(x.share*100)}%`).join(" · "),zero_agents:el.length?`${el.filter(x=>x===0).length} of ${el.length}`:"",samples:rs.slice(0,25)};
+          }).sort((x,y)=>y.read-x.read)} expandedRow={openWhy}
+          renderExpanded={r=><div style={{padding:"8px 16px 14px 30px",background:"rgba(255,255,255,0.02)"}}>{sampleTable(r.samples)}</div>}
+          cols={[
+            {key:"key",label:"Buyer",render:v=><button onClick={()=>setOpenWhy(openWhy===v?null:v)} style={{background:"none",border:"none",color:C.text,cursor:"pointer",padding:0,fontSize:12.5,display:"flex",gap:6,alignItems:"center",textAlign:"left"}}><span style={{color:C.accent,fontSize:11}}>{openWhy===v?"▾":"▸"}</span>{v}</button>},
+            {key:"read",label:"Replies read",right:true,render:n},
+            {key:"top",label:"Top reason",render:(v,r)=><span title={pgReasonTone(r.top_k).note} style={{fontSize:12.5,color:pgReasonTone(r.top_k).color}}>{v} <span style={{...mono,color:C.text}}>{Math.round((r.top_share||0)*100)}%</span></span>},
+            {key:"others",label:"Other reasons",render:v=><span style={{fontSize:12,color:C.sub}}>{v||"—"}</span>},
+            {key:"zero_agents",label:"Said 0 eligible agents",right:true,render:v=><span style={mono}>{v||"—"}</span>},
+          ]}/>}
+    </div>
+
+    <div style={{...card,marginTop:14}}>
+      <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:4}}>
+        {sec("Why they are not winning")}
+        <span style={{fontSize:11,color:C.sub}}>Every accepted ping, and what happened on that call</span>
+      </div>
+      {subErr.wins&&<div style={{fontSize:12,color:C.red,marginBottom:6}}>Could not load the win analysis: {subErr.wins}</div>}
+      {wins===null?<Skeleton rows={4}/>:!W.length?<div style={{fontSize:12,color:C.dim}}>No accepted pings rolled up for this range yet. The rollup runs every hour for the hour before last, starting Dec 8, 2026.</div>:<>
+        {wTot.accepted>0&&wTot.no_winner/Math.max(1,wTot.accepted-wTot.won_call)>0.5&&<div style={{fontSize:12.5,color:C.text,border:`1px solid ${C.amber}`,borderRadius:8,padding:"8px 12px",marginBottom:10,lineHeight:1.5}}>
+          <b>Most lost pings are not lost to another buyer.</b> Of {(wTot.accepted-wTot.won_call).toLocaleString()} accepted pings that did not become a won call, {wTot.no_winner.toLocaleString()} ({pgFmtPct(wTot.no_winner/Math.max(1,wTot.accepted-wTot.won_call))}) were on calls no pinged buyer won: the caller hung up, the call went to a static or non-ping destination, or the ping was never followed by a call. Price and duration explain only the rest.
+        </div>}
+        <Table dense exportName={`Why_not_winning_${start}_${end}`} rows={W} cols={[
+          {key:"key",label:"Destination",render:v=><span style={{fontSize:12.5}}>{v}</span>},
+          {key:"accepted",label:"Accepted",right:true,render:n},
+          {key:"won_call",label:"Won Call",right:true,render:v=><span style={{...mono,color:v?C.green:C.text}}>{v.toLocaleString()}</span>},
+          {key:"win_pct",label:"Won Call %",right:true,render:v=>pc(v,x=>x>=0.05)},
+          {key:"no_winner",label:"No buyer won",right:true,tip:"Accepted, but no pinged buyer won this call: the caller dropped, or the call was routed to a static or non-ping destination.",render:n},
+          {key:"lost_higher_bid",label:"Outbid",right:true,tip:"Another buyer won the call with a higher bid.",render:n},
+          {key:"lost_shorter_duration",label:"Lost on duration",right:true,tip:"Another buyer won at the same or a lower price but asked for a shorter billable duration.",render:n},
+          {key:"lost_same_or_lower_price",label:"Lost at equal or better price",right:true,tip:"Another buyer won with the same or a lower bid and no shorter duration: priority or routing order.",render:n},
+          {key:"avg_own_bid",label:"Their avg bid",right:true,render:v=><span style={mono}>{v==null?"—":`$${v.toFixed(2)}`}</span>},
+          {key:"avg_winning_bid",label:"Winner's avg bid",right:true,render:v=><span style={{...mono,color:C.green}}>{v==null?"—":`$${v.toFixed(2)}`}</span>},
+          {key:"avg_own_duration",label:"Their dur",right:true,render:v=><span style={mono}>{v==null?"—":`${Math.round(v)}s`}</span>},
+          {key:"avg_winning_duration",label:"Winner's dur",right:true,render:v=><span style={mono}>{v==null?"—":`${Math.round(v)}s`}</span>},
+          {key:"top_winners",label:"Lost to",render:v=><span style={{fontSize:11.5,color:C.sub}}>{v||"—"}</span>},
+          {key:"verdict",label:"In short",render:v=><span style={{fontSize:12}}>{v}</span>},
+        ]}/>
+        <div style={{fontSize:11,color:C.dim,marginTop:6}}>Winner's bid and duration are averaged over the calls this destination lost to another buyer. Rolled up hourly; today's last two hours fill in on the next runs.</div>
+      </>}
+    </div>
+    {detail&&<PingDetailModal id={detail} onClose={()=>setDetail(null)}/>}
+  </div>;
+}
 function PingsBids(){
   const etD=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"});
   const today=etD.format(new Date());
   const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return etD.format(d);};
-  const [tab,setTab]=usePersistentState("pb_tab","summary");
+  const [tab,setTab]=usePersistentState("pb_tab2","report");
   const [start,end,setStart,setEnd]=usePersistentRange("pb_range",7);
-  const [rows,setRows]=useState([]);           // hourly aggregates
+  const [rowsRaw,setRows]=useState([]);        // hourly aggregates
+  const pf=usePingFilter(start,end);
+  const rows=rowsRaw.filter(r=>pf.keep(r.buyer_name,r.destination_name));
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   const [grain,setGrain]=usePersistentState("pb_grain2","destination"); // destination | hour | day | week | month
@@ -12662,6 +13865,7 @@ function PingsBids(){
   const [exLoading,setExLoading]=useState(false);
   const [exErr,setExErr]=useState("");
   const [exOpen,setExOpen]=useState(null);
+  const [pdId,setPdId]=useState(null);
   const [exOffset,setExOffset]=useState(0);
   const [exporting,setExporting]=useState(false);
   const [sources,setSources]=useState([]); // distinct source names seen in recent bid rows
@@ -12672,17 +13876,28 @@ function PingsBids(){
   const buyerOpts=[...new Set(rows.map(r=>r.buyer_name).filter(Boolean))].sort();
   const destOpts=[...new Set(rows.filter(r=>!f.buyer||r.buyer_name===f.buyer).map(r=>r.destination_name).filter(Boolean))].sort();
   useEffect(()=>{if(tab!=="explorer")return;let dead=false;
-    sb("GET",`ping_bids?select=source_name&date=gte.${start}&date=lte.${end}&order=ts.desc&limit=3000`)
+    sb("GET",`ping_bids?select=source_name&has_bid=is.true&order=ts.desc&limit=3000`)
       .then(r=>{if(!dead)setSources([...new Set((r||[]).map(x=>x.source_name).filter(Boolean))].sort());})
       .catch(()=>{});
     return ()=>{dead=true;};
   },[tab,start,end]);
+  // UTC instant of Eastern midnight starting day ds (handles daylight saving)
+  const etMidnightIso=ds=>{const g=new Date(`${ds}T12:00:00Z`);const h=Number(new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"2-digit",hour12:false}).format(g))%24;return new Date(Date.parse(`${ds}T00:00:00Z`)+(12-h)*3600e3).toISOString();};
+  const nextDay=ds=>{const d=new Date(`${ds}T12:00:00Z`);d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10);};
   function exQuery(offset,limit){
-    let q=`ping_bids?select=*&date=gte.${start}&date=lte.${end}&order=ts.desc,id&limit=${limit||200}&offset=${offset}`;
+    // Bounded on ts as well as date (Dec 8 2026): the list is ordered by ts,
+    // so a ts range lets Postgres read only the chosen days from the
+    // (ts desc, id) index. Filtering on date alone made it walk every newer
+    // ping first, which timed out ("canceling statement due to statement
+    // timeout") for older ranges or narrow filters such as all buyers + won.
+    let q=`ping_bids?select=*&date=gte.${start}&date=lte.${end}&ts=gte.${encodeURIComponent(etMidnightIso(start))}&ts=lt.${encodeURIComponent(etMidnightIso(nextDay(end)))}&order=ts.desc,id&limit=${limit||200}&offset=${offset}`;
     const kind=f.kind||"bid";
     if(kind==="bid")q+="&has_bid=is.true";
     else if(kind==="nobid")q+="&has_bid=is.false";
     if(f.buyer)q+=`&buyer_name=eq.${encodeURIComponent(f.buyer)}`;
+    const inList=a=>`(${a.map(x=>`"${encodeURIComponent(x.replace(/"/g,'\\"'))}"`).join(",")})`;
+    if(pf.buyers.length)q+=`&buyer_name=in.${inList(pf.buyers)}`;
+    if(pf.vendors.length)q+=`&vendor_name=in.${inList(pf.vendors)}`;
     if(f.dest)q+=`&destination_name=eq.${encodeURIComponent(f.dest)}`;
     if(f.source)q+=`&source_name=eq.${encodeURIComponent(f.source)}`;
     if(f.state.trim())q+=`&state_code=ilike.${encodeURIComponent(f.state.trim())}`;
@@ -12771,11 +13986,14 @@ function PingsBids(){
       <Field label="From"><Input type="date" value={start} onChange={e=>setStart(e.target.value)}/></Field>
       <Field label="To"><Input type="date" value={end} onChange={e=>setEnd(e.target.value)}/></Field>
       <div style={{display:"flex",border:`1px solid ${C.border}`,borderRadius:8,overflow:"hidden",marginBottom:14}}>
-        {[["summary","Buyer Summary"],["explorer","Ping Explorer"]].map(([id,l])=>
+        {[["report","Pings Report"],["summary","Buyer Summary"],["explorer","Ping Explorer"]].map(([id,l])=>
           <button key={id} onClick={()=>setTab(id)} style={{background:tab===id?C.accent:"transparent",color:tab===id?C.accentFg:C.sub,border:"none",padding:"8px 18px",fontSize:12,fontWeight:700,cursor:"pointer"}}>{l}</button>)}
       </div>
     </div>
     {error&&<div style={{color:C.red,fontSize:12,marginBottom:10}}>{error}</div>}
+    {tab!=="report"&&pf.note}
+    {tab==="report"&&<PingReport start={start} end={end}/>}
+    {pdId&&<PingDetailModal id={pdId} onClose={()=>setPdId(null)}/>}
 
     {tab==="summary"&&<div>
       <div style={{display:"flex",gap:10,alignItems:"flex-end",flexWrap:"wrap",marginBottom:10}}>
@@ -12790,7 +14008,7 @@ function PingsBids(){
       {loading?<Skeleton rows={5}/>:
        !entities.length?<div style={{...card,textAlign:"center",color:C.sub}}>No ping data in this range yet. Data collects going forward from v5; use the backfill loop for recent history.</div>:
        <div style={card}>
-        <Table cols={metricCols("Buyer",true)}
+        <Table dense cols={metricCols("Buyer",true)}
           rows={totals?[...entities,{...totals,key:"— TOTAL —"}]:entities}
           expandedRow={openKey}
           renderExpanded={row=>{
@@ -12801,12 +14019,14 @@ function PingsBids(){
                 :(a,b)=>String(a.key).localeCompare(String(b.key)));
             return <div style={{padding:"8px 16px 16px 32px",background:"rgba(255,255,255,0.02)"}}>
               <div style={{fontSize:11,color:C.sub,textTransform:"uppercase",letterSpacing:"0.06em",margin:"8px 0"}}>{row.key} · {grain==="destination"?"by buyer target":"by "+grain}</div>
-              <Table cols={metricCols(grain==="destination"?"Buyer Target":grain[0].toUpperCase()+grain.slice(1),false)} rows={sub} emptyMsg="No data."/>
+              <Table dense cols={metricCols(grain==="destination"?"Buyer Target":grain[0].toUpperCase()+grain.slice(1),false)} rows={sub} emptyMsg="No data."/>
             </div>;
           }}
           emptyMsg="No data."/>
         <div style={{fontSize:11,color:C.dim,marginTop:8}}>Bids % is of pings sent; Winning Bids % is of bids returned; Calls Won % is of winning bids. Late Bids arrived after the ping timeout (count · avg bid · avg response).</div>
       </div>}
+      <PingPlainEnglish start={start} end={end}/>
+      <PingArchiveList/>
     </div>}
 
     {tab==="explorer"&&<div>
@@ -12844,7 +14064,7 @@ function PingsBids(){
       </div>
       {exErr&&<div style={{color:C.red,fontSize:12,marginBottom:10}}>{exErr}</div>}
       <div style={card}>
-        <Table cols={[
+        <Table dense cols={[
           {key:"ts",label:"Time (ET)",nowrap:true,render:v=><span style={mono}>{etTime(v)}</span>},
           {key:"destination_name",label:"Buyer Target",render:(v,r)=><button onClick={()=>setExOpen(exOpen===r.id?null:r.id)} style={{background:"none",border:"none",color:C.text,cursor:"pointer",padding:0,fontSize:13,display:"flex",gap:6,alignItems:"center",textAlign:"left"}}>
             <span style={{color:C.accent,fontSize:11}}>{exOpen===r.id?"▾":"▸"}</span>{v||r.buyer_name||"—"}</button>},
@@ -12858,12 +14078,16 @@ function PingsBids(){
             {r.won_call?chip("CALL WON",C.green):r.won_bid?chip("WON BID",C.green):null}
             {r.accepted&&!r.won_bid?chip("ACCEPTED",C.accent):null}
             {r.ping_timeout?chip("AFTER TIMEOUT",C.amber):null}
-            {r.bid_amount==null&&!r.won_bid&&!r.won_call?chip("NO BID",C.dim)
+            {r.bid_amount==null&&r.won_bid&&!r.has_bid?<span title="When a bid wins, CallGrid logs a second record for the same ping: the win confirmation sent to the buyer. It carries no price; it is not a second bid.">{chip("WIN CONFIRMATION",C.accent)}</span>
+              :r.bid_amount==null&&!r.won_bid&&!r.won_call?chip("NO BID",C.dim)
               :!r.won_bid&&!r.accepted&&!r.ping_timeout?chip("LOST",C.dim):null}
           </span>},
         ]} rows={ex} expandedRow={exOpen}
           renderExpanded={r=><div style={{padding:"10px 18px 16px",background:"rgba(255,255,255,0.02)"}}>
-            <div style={{fontSize:11,color:C.sub,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:8}}>Full ping record · id {r.id}</div>
+            <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}>
+              <div style={{fontSize:11,color:C.sub,textTransform:"uppercase",letterSpacing:"0.06em"}}>Full ping record · id {r.id}</div>
+              <Btn outline color={C.accent} onClick={()=>setPdId(r.id)} style={{padding:"2px 10px",fontSize:11}}>Ping Details (request and buyer's reply)</Btn>
+            </div>
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(260px,1fr))",gap:"4px 18px"}}>
               {Object.entries(r.raw||{}).map(([k,v])=><div key={k} style={{fontSize:11,borderBottom:`1px solid rgba(255,255,255,0.05)`,padding:"3px 0",display:"flex",justifyContent:"space-between",gap:10}}>
                 <span style={{color:C.sub}}>{k}</span><span style={{...mono,color:C.text,overflowWrap:"anywhere",textAlign:"right"}}>{v==null?"null":typeof v==="object"?JSON.stringify(v):String(v)}</span>
@@ -13714,6 +14938,58 @@ function CreativeLabs({user}){
 // Bullet rows with % chips, target attainment from each campaign's Daily
 // Call Target, and click-to-drill into campaigns and source/destination
 // pairs. Downloadable as a styled workbook.
+// Dec 11: how fast each buyer picks up a call it won (CallGrid CallRingTime,
+// stored as callgrid_calls.ring_time_s). Auto-connect centers answer in 1 to
+// 2 seconds; a buyer whose agents must click accept rings longer, and every
+// extra second is a caller who may hang up (a yield leak). Rows are by buyer,
+// expandable to each destination. "Slow" = average 4s or more, or 25% or
+// more of calls ringing 6s or longer.
+function AnswerSpeedCard({start,end,buyerMatch,title,compact}){
+  const [rows,setRows]=useState(null);
+  const [err,setErr]=useState("");
+  const [open,setOpen]=useState(null);
+  useEffect(()=>{let live=true;setRows(null);setErr("");
+    sb("POST","rpc/buyer_answer_speed",{p_start:start,p_end:end}).then(r=>{if(live)setRows(r||[]);}).catch(e=>{if(live){setRows([]);setErr(String(e.message||e));}});
+    return ()=>{live=false;};},[start,end]);
+  const keys=(buyerMatch||[]).map(k=>String(k).trim().toLowerCase()).filter(Boolean);
+  const mine=(rows||[]).filter(r=>Number(r.timed)>0&&(!keys.length||keys.some(k=>String(r.buyer||"").toLowerCase().includes(k)||String(r.destination||"").toLowerCase().startsWith(k))));
+  const by=new Map();
+  for(const r of mine){const b=by.get(r.buyer)||{buyer:r.buyer,calls:0,timed:0,ringSum:0,slowN:0,btcSum:0,btcN:0,p75:0,dests:[]};
+    const t=Number(r.timed);b.calls+=Number(r.calls);b.timed+=t;b.ringSum+=Number(r.avg_ring||0)*t;b.slowN+=Number(r.slow_share||0)/100*t;
+    if(r.avg_bid_to_call!=null){b.btcSum+=Number(r.avg_bid_to_call)*t;b.btcN+=t;}
+    b.p75=Math.max(b.p75,t>=10?Number(r.p75_ring||0):0);b.dests.push(r);by.set(r.buyer,b);}
+  const list=[...by.values()].map(b=>({...b,avg:b.timed?b.ringSum/b.timed:null,slow:b.timed?b.slowN/b.timed:null,btc:b.btcN?b.btcSum/b.btcN:null}))
+    .map(b=>({...b,flag:b.timed>=10&&((b.avg??0)>=4||(b.slow??0)>=0.25)})).sort((x,y)=>(y.flag-x.flag)||((y.avg??0)-(x.avg??0)));
+  const tot=list.reduce((a,b)=>({t:a.t+b.timed,s:a.s+b.ringSum}),{t:0,s:0});
+  const ringCol=v=>v==null?C.dim:v>=4?C.red:v>=3?C.amber:C.green;
+  const sec=v=>v==null?"—":`${Number(v).toFixed(1)}s`;
+  return <div style={{...card,marginBottom:18}}>
+    <div style={{display:"flex",alignItems:"baseline",gap:12,flexWrap:"wrap",marginBottom:6}}>
+      <div style={{fontSize:15,fontWeight:800,color:C.text}}>{title||"Buyer answer speed"}</div>
+      <span style={{fontSize:12,color:C.sub}}>{fmtShort(start)} to {fmtShort(end)} · connected calls · time the buyer's line rang before pickup (CallGrid)</span>
+      {tot.t>0&&<span style={{fontSize:12,color:C.sub,marginLeft:"auto"}}>{keys.length?"Overall":"All buyers"}: <b style={{...mono,color:ringCol(tot.s/tot.t)}}>{sec(tot.s/tot.t)}</b> avg · {list.filter(b=>b.flag).length} slow</span>}
+    </div>
+    {!compact&&<div style={{fontSize:11.5,color:C.dim,marginBottom:8}}>Auto-connect centers pick up in 1 to 2 seconds. Buyers whose agents click to accept ring longer, and callers hang up while they wait. Slow: average 4s or more, or a quarter of calls ringing 6s or longer (buyers with 10 or more timed calls). Click a buyer for each destination.</div>}
+    {rows===null?<div style={{color:C.sub,fontSize:12.5}}>Loading answer speed…</div>
+    :err?<div style={{color:C.red,fontSize:12.5}}>{err}</div>
+    :!list.length?<div style={{color:C.sub,fontSize:12.5}}>No timed calls in this range yet (answer timing is stored from Nov 13 on).</div>
+    :<Table dense rows={list.map(b=>({...b,key:b.buyer}))} exportName="Buyer_answer_speed" cols={[
+      {key:"buyer",label:"Buyer",nowrap:true,render:(v,r)=><span>
+        <button onClick={()=>setOpen(open===v?null:v)} style={{background:"none",border:"none",color:C.text,cursor:"pointer",padding:0,fontWeight:700,fontSize:13}}>
+          <span style={{color:C.accent,fontSize:11,marginRight:6}}>{open===v?"▾":"▸"}</span>{v}</button>
+        {r.flag&&<span style={{marginLeft:8,fontSize:10.5,fontWeight:800,color:C.red,border:`1px solid ${C.red}`,borderRadius:8,padding:"0 6px"}}>SLOW PICKUP</span>}
+        {open===v&&<div style={{marginTop:6,paddingLeft:18}}>{r.dests.sort((a,b)=>Number(b.avg_ring)-Number(a.avg_ring)).map(d=><div key={d.destination} style={{fontSize:11.5,color:C.sub,display:"flex",gap:10}}>
+          <span style={{minWidth:260}}>{d.destination||"(no destination)"}</span>
+          <span style={{...mono,color:ringCol(Number(d.avg_ring))}}>{sec(d.avg_ring)} avg</span><span style={mono}>p75 {sec(d.p75_ring)}</span><span style={mono}>{d.timed} timed</span></div>)}</div>}
+      </span>,exportValue:r=>r.buyer},
+      {key:"timed",label:"Timed calls",right:true,render:v=><span style={mono}>{Number(v).toLocaleString()}</span>},
+      {key:"avg",label:"Avg ring",right:true,render:v=><span style={{...mono,fontWeight:700,color:ringCol(v)}}>{sec(v)}</span>,exportValue:r=>r.avg==null?"":Math.round(r.avg*10)/10},
+      {key:"p75",label:"Worst p75 (dest.)",right:true,render:v=><span style={mono}>{v?sec(v):"—"}</span>},
+      {key:"slow",label:"Rang 6s+",right:true,render:v=><span style={{...mono,color:(v??0)>=0.25?C.red:C.sub}}>{v==null?"—":`${Math.round(v*100)}%`}</span>,exportValue:r=>r.slow==null?"":Math.round(r.slow*100)},
+      {key:"btc",label:"Bid to call",right:true,render:v=><span style={{...mono,color:C.sub}}>{sec(v)}</span>,exportValue:r=>r.btc==null?"":Math.round(r.btc*10)/10},
+    ]}/>}
+  </div>;
+}
 function StateOfUnion({data,user}){
   const calls=data.callgridCalls||[];
   const clients=data.clients||[], pubs=data.publishers||[];
@@ -13725,6 +15001,9 @@ function StateOfUnion({data,user}){
   const [kpiDim,setKpiDim]=usePersistentState("sotu_kpi_dim","vertical"); // vertical | buyer | publisher | campaign
   const [kpiOpen,setKpiOpen]=useState(null);
   const [kpiAll,setKpiAll]=useState(false);
+  // vertical shown in the top tiles (Dec 10 review: RPC, cost per call and EPC
+  // should change with the vertical, e.g. Final Expense)
+  const [tileVert,setTileVert]=usePersistentState("sotu_tile_vert","All");
   const [cmpMarkRows]=useComparisonMarks();
   const [pbToday,setPbToday]=useState(null); // today's hourly ping rows, for the buyer shut-off board
   const [launchSide,setLaunchSide]=usePersistentState("sotu_launch_side","all"); // all | Buyer | Publisher
@@ -13797,6 +15076,27 @@ function StateOfUnion({data,user}){
     elapsedBD+=(mode==="wtd"&&d===A[1])?Math.min(1,Math.max(0.1,nowMin/1440)):1;
   }
   elapsedBD=Math.max(0.2,elapsedBD);
+
+  // Buyer trend arrows (Dec 11 leadership review): every buyer with calls
+  // today or on the same weekday last week, today through this time against
+  // that day through the same time. Green up 10% or more, red down 10% or
+  // more, yellow in between. A holiday or paused day last week steps back a
+  // week at a time to the latest clean one, like the rest of the page.
+  const trendBack=cleanBack(today,today);
+  const trendDay=shift(today,-7*trendBack);
+  const buyerTrend=React.useMemo(()=>{
+    const m=new Map();
+    for(const c of calls){
+      const d=String(c.date||"").slice(0,10);
+      const side=d===today?"a":d===trendDay?"b":null;
+      if(!side||callMin(c)>nowMin)continue;
+      const k=c.client||c.target_name;if(!k)continue;
+      const e=m.get(k)||{name:k,a:{n:0,rev:0},b:{n:0,rev:0}};
+      e[side].n++;e[side].rev+=Number(c.revenue)||0;m.set(k,e);
+    }
+    return [...m.values()].filter(e=>e.a.n+e.b.n>0).sort((x,y)=>Math.max(y.a.rev,y.b.rev)-Math.max(x.a.rev,x.b.rev));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[calls,today,trendDay,Math.floor(nowMin/10)]);
 
   // aggregate one side (buyers or publishers)
   const dOf=c=>String(c.date||"").slice(0,10);
@@ -13905,8 +15205,10 @@ function StateOfUnion({data,user}){
       let w=(d>=A[0]&&d<=A[1])?"a":(d>=B[0]&&d<=B[1])?"b":null;
       if(w==="b"&&mode==="wtd"&&d===B[1]&&callMin(c)>nowMin)w=null;
       return w;};
-    const zero=()=>({n:0,conn:0,bill:0,rev:0,pay:0,dur:0});
-    const add=(t,c)=>{t.n++;if(c.connected){t.conn++;t.dur+=Number(c.call_length_seconds)||0;}
+    const zero=()=>({n:0,conn:0,bill:0,rev:0,pay:0,dur:0,s2:0,l10:0});
+    // s2 / l10: connected calls under 2 minutes and 10 minutes or more, an
+    // intent signal by publisher or buyer when dispositions are thin (Dec 11)
+    const add=(t,c)=>{t.n++;if(c.connected){const d=Number(c.call_length_seconds)||0;t.conn++;t.dur+=d;if(d<120)t.s2++;if(d>=600)t.l10++;}
       if(isBillCall(c))t.bill++;t.rev+=c.revenue||0;t.pay+=c.payout||0;};
     const dims={vertical:vertOfCall,buyer:c=>c.target_name||null,publisher:c=>c.publisher_name||null,campaign:c=>c.campaign_name||null};
     const tot={a:zero(),b:zero()};
@@ -13933,12 +15235,22 @@ function StateOfUnion({data,user}){
       for(const k in maps)for(const o of maps[k].values()){sc(o.b);
         for(const sm of Object.values(o.subs))for(const x of sm.values()){x.b.rev/=nb;x.b.bill/=nb;}}
       for(const l of lanes.values())sc(l.b);}
-    return {tot,maps,lanes:[...lanes.values()]};
+    // distinct caller numbers in the current window, overall and per vertical
+    // (revenue per unique caller); the prior side is not needed for the tile
+    const uniq={All:new Set()};
+    for(const c of calls){if(!c.caller_id)continue;const d=dOf(c);if(win(c,d)!=="a")continue;const v=vertOfCall(c);
+      (uniq[v]||(uniq[v]=new Set())).add(c.caller_id);uniq.All.add(c.caller_id);}
+    return {tot,maps,lanes:[...lanes.values()],uniqN:Object.fromEntries(Object.entries(uniq).map(([k,v])=>[k,v.size]))};
   // the windows are fully described by these values; the clock is bucketed to
   // 5 minutes so typing elsewhere on the page does not recompute 100k calls
   },[calls,ccs,pcs,view,mode,A[0],A[1],B[0],B[1],baseDays.join(","),today,Math.floor(nowMin/5)]);
+  // Per-call metrics (Dec 10): RPC = revenue per call, cost per call = payout
+  // per call, EPC = earnings (revenue minus payout) per call; all calls in the
+  // denominator. Same definitions as Ask Claude's calls_summary.
   const insR=t=>({cr:t.n?t.conn/t.n:null,br:t.conn?t.bill/t.conn:null,rpb:t.bill?t.rev/t.bill:null,ppb:t.bill?t.pay/t.bill:null,
-    mar:t.rev-t.pay,mp:t.rev>0?(t.rev-t.pay)/t.rev:null,len:t.conn?t.dur/t.conn:null});
+    rpc:t.n?t.rev/t.n:null,cpc:t.n?t.pay/t.n:null,epc:t.n?(t.rev-t.pay)/t.n:null,
+    mar:t.rev-t.pay,mp:t.rev>0?(t.rev-t.pay)/t.rev:null,len:t.conn?t.dur/t.conn:null,
+    short:t.conn?t.s2/t.conn:null,long:t.conn?t.l10/t.conn:null});
 
   const Chip=({t,c})=><span style={{fontSize:10,fontWeight:700,color:c,border:`1px solid ${c}`,borderRadius:4,padding:"1px 6px",marginLeft:6,whiteSpace:"nowrap"}}>{t}</span>;
   function DrillTable({map,label}){
@@ -14188,7 +15500,8 @@ function StateOfUnion({data,user}){
           bill:o.a.bill,billPrior:Math.round(o.b.bill*10)/10,billD:chg(o.a.bill,o.b.bill),
           br:ra.br,brPrior:rb.br,brD:pts(ra.br,rb.br),
           rev:o.a.rev,revPrior:o.b.rev,revD:chg(o.a.rev,o.b.rev),
-          rpb:ra.rpb,rpbPrior:rb.rpb,
+          rpb:ra.rpb,rpbPrior:rb.rpb,short:ra.short,shortPrior:rb.short,long:ra.long,longPrior:rb.long,
+          rpc:ra.rpc,rpcPrior:rb.rpc,cpc:ra.cpc,cpcPrior:rb.cpc,epc:ra.epc,epcPrior:rb.epc,
           pay:o.a.pay,mar:ra.mar,marPrior:rb.mar,marD:ra.mar-rb.mar,
           mp:ra.mp,mpPrior:rb.mp,mpD:pts(ra.mp,rb.mp),
           share:totRev>0?o.a.rev/totRev:null};
@@ -14207,7 +15520,14 @@ function StateOfUnion({data,user}){
         {key:"br",label:"Billable rate",right:true,render:(v,r)=><Two dir main={pct1(v)} sub={ptsTxt(r.brD)} subColor={r.brD==null?C.dim:r.brD>=1?C.green:r.brD<=-1?C.red:C.dim}/>,exportValue:r=>r1(r.br)},
         {key:"rev",label:"Revenue",right:true,render:(v,r)=><Two dir main={fmt$(v)} sub={chgTxt(r.revD)} subColor={chgCol(r.revD)}/>,exportValue:r=>r2(r.rev)},
         {key:"revPrior",label:view==="day"?"Revenue, avg day":"Revenue, prior",hidden:true,exportValue:r=>r2(r.revPrior)},
+        {key:"rpc",label:"RPC",right:true,tip:"Revenue per call: revenue divided by all calls",render:(v,r)=><Two main={usd2(v)} sub={r.rpcPrior!=null?`${priorWord} ${usd2(r.rpcPrior)}`:""}/>,exportValue:r=>r2(r.rpc)},
+        {key:"cpc",label:"Cost / call",right:true,tip:"Payout per call: payout divided by all calls",render:(v,r)=><Two main={usd2(v)} sub={r.cpcPrior!=null?`${priorWord} ${usd2(r.cpcPrior)}`:""}/>,exportValue:r=>r2(r.cpc)},
+        {key:"epc",label:"EPC",right:true,tip:"Earnings per call: revenue minus payout, divided by all calls",render:(v,r)=><Two main={usd2(v)} color={v!=null&&v<0?C.red:undefined} sub={r.epcPrior!=null?`${priorWord} ${usd2(r.epcPrior)}`:""}/>,exportValue:r=>r2(r.epc)},
         {key:"rpb",label:"Rev / billable",right:true,render:(v,r)=><Two main={usd2(v)} sub={r.rpbPrior!=null?`${priorWord} ${usd2(r.rpbPrior)}`:""}/>,exportValue:r=>r2(r.rpb)},
+        {key:"short",label:"Under 2 min",right:true,tip:"Share of connected calls shorter than 2 minutes: a low-intent signal by publisher or buyer when dispositions are thin. Amber at 40% or more.",
+          render:(v,r)=><Two main={pct1(v)} color={v!=null&&v>=0.4?C.amber:undefined} sub={r.shortPrior!=null?`${priorWord} ${pct1(r.shortPrior)}`:""}/>,exportValue:r=>r1(r.short)},
+        {key:"long",label:"10+ min",right:true,tip:"Share of connected calls lasting 10 minutes or more: a high-intent signal that does not depend on the buyer.",
+          render:(v,r)=><Two main={pct1(v)} sub={r.longPrior!=null?`${priorWord} ${pct1(r.longPrior)}`:""}/>,exportValue:r=>r1(r.long)},
         {key:"pay",label:"Payout",right:true,render:v=><span style={mono}>{fmt$(v)}</span>,exportValue:r=>r2(r.pay)},
         {key:"mar",label:"Margin $",right:true,render:(v,r)=>{const big=Math.abs(r.marD)>=Math.max(25,Math.abs(r.marPrior)*0.05);
           return <Two dir main={fmt$(v)} color={v<0?C.red:C.text} sub={hasPrior?sgn$(r.marD):""} subColor={!big?C.dim:r.marD>0?C.green:C.red}/>;},exportValue:r=>r2(r.mar)},
@@ -14246,8 +15566,17 @@ function StateOfUnion({data,user}){
       const underRev=under.reduce((s2,x)=>s2+x.rev,0);
 
       const tile=(label,value,d,min,sub)=>{const c=tone(d,min);return <KPI label={label} value={(c===C.green?"▲ ":c===C.red?"▼ ":"")+value} color={c} sub={sub}/>;};
-      const dCr=pts(ta.cr,tb.cr),dBr=pts(ta.br,tb.br),dMp=pts(ta.mp,tb.mp);
-      const dLen=ta.len!=null&&tb.len!=null?ta.len-tb.len:null;
+      // the tile row follows the vertical picker; key points below stay company-wide
+      const vertNames=[...ins.maps.vertical.values()].filter(o=>o.a.n+o.b.n>0).sort((x,y)=>y.a.rev-x.a.rev).map(o=>o.name);
+      const tv=tileVert!=="All"&&ins.maps.vertical.get(tileVert)?ins.maps.vertical.get(tileVert):null;
+      const tA0=tv?tv.a:ins.tot.a,tB0=tv?tv.b:ins.tot.b;
+      const va=insR(tA0),vb=insR(tB0),vPrior=tB0.n>0;
+      const dCr=pts(va.cr,vb.cr),dBr=pts(va.br,vb.br),dMp=pts(va.mp,vb.mp);
+      const dLen=va.len!=null&&vb.len!=null?va.len-vb.len:null;
+      const per$=(x,y,min)=>x==null||y==null?null:Math.abs(x-y)<min?0:(x-y);
+      const dRpc=per$(va.rpc,vb.rpc,0.25),dCpc=per$(vb.cpc,va.cpc,0.25),dEpc=per$(va.epc,vb.epc,0.1);
+      const uN=ins.uniqN?.[tv?tileVert:"All"]||0;
+      const rpu=uN?tA0.rev/uN:null;
       // key points: the few things worth reading first, worst news on top
       const points=[];
       const vsWord=view==="day"?"an average day through this time":"the prior period";
@@ -14269,7 +15598,18 @@ function StateOfUnion({data,user}){
       if(hasPrior&&riser&&riser.d>=rowMin)points.push({c:C.green,sev:3,t:<>Biggest gain: <b>{riser.name}</b> <span style={mono}>{sgn$(riser.d)}</span> ({fmt$(riser.a)} vs {fmt$(riser.b)}).</>});
       points.sort((x,y)=>x.sev-y.sev);
       const Dot=({c})=><span style={{display:"inline-block",width:9,height:9,borderRadius:"50%",background:c,marginRight:6,verticalAlign:"baseline"}}/>;
+      // Zero revenue (Dec 11 leadership review): a buyer that normally has real
+      // money in by now (Day view: $200+ on an average day through this time;
+      // Week view: $1,000+ in the prior period) at $0. Shown on its own, above
+      // Key Points, so it cannot get lost in the list. The alert engine raises
+      // the same case for everyone (client_zero_revenue).
+      const zeroRev=hasPrior?[...ins.maps.buyer.values()].filter(o=>o.a.rev<=0&&o.b.rev>=(view==="day"?200:1000)).sort((x,y)=>y.b.rev-x.b.rev):[];
       return <div style={{marginBottom:18}}>
+        {zeroRev.length>0&&<div style={{...card,marginBottom:14,background:`${C.red}14`,border:`2px solid ${C.red}`,padding:"14px 18px"}}>
+          <div style={{fontSize:15,fontWeight:800,color:C.red,marginBottom:6}}>⚠ Zero revenue: {zeroRev.length} buyer{zeroRev.length===1?"":"s"} at $0 {view==="day"?"today":"this period"}</div>
+          {zeroRev.map(o=><div key={o.name} style={{fontSize:13.5,color:C.text,padding:"2px 0"}}><b>{o.name}</b>: <span style={mono}>$0</span> on <span style={mono}>{Math.round(o.a.n).toLocaleString()}</span> call{Math.round(o.a.n)===1?"":"s"}, normally <b style={mono}>{fmt$(o.b.rev)}</b> {view==="day"?"by this time":"in the prior period"}.</div>)}
+          <div style={{fontSize:11.5,color:C.sub,marginTop:6}}>Check whether they turned pings off, are out of hours or capped, or are losing every bid (Pings & Bids). Everyone also gets this as a red alert from 10 AM.</div>
+        </div>}
         {points.length>0&&<div style={{...card,marginBottom:14,borderLeft:`4px solid ${points[0].c}`}}>
           <div style={{...secHead,marginBottom:8}}>Key points</div>
           {points.slice(0,7).map((pt,i2)=><div key={i2} style={{display:"flex",alignItems:"baseline",gap:4,fontSize:13,color:C.text,padding:"3px 0",lineHeight:1.45}}>
@@ -14282,11 +15622,23 @@ function StateOfUnion({data,user}){
           </div>
         </div>}
         <div style={{display:"flex",gap:12,flexWrap:"wrap",marginBottom:18}}>
-          {tile("Connect rate",pct1(ta.cr),dCr,1,hasPrior?`${priorWord} ${pct1(tb.cr)} (${ptsTxt(dCr)}) · connected of all calls`:"connected of all calls")}
-          {tile("Billable rate",pct1(ta.br),dBr,1,hasPrior?`${priorWord} ${pct1(tb.br)} (${ptsTxt(dBr)}) · billable of connected`:"billable of connected")}
-          {tile("Margin %",pct1(ta.mp),dMp,1,hasPrior?`${priorWord} ${pct1(tb.mp)} (${ptsTxt(dMp)}) · floor ${Math.round(INS_FLOOR*100)}%`:`floor ${Math.round(INS_FLOOR*100)}%`)}
-          <KPI label="Payout per billable" value={usd2(ta.ppb)} color={C.accent} sub={hasPrior?`${priorWord} ${usd2(tb.ppb)}`:""}/>
-          {tile("Avg call length",mmss(ta.len),dLen,15,hasPrior?`${priorWord} ${mmss(tb.len)} · connected calls`:"connected calls")}
+          <div style={{flexBasis:"100%",display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+            <span style={{fontSize:11,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.06em"}}>Showing</span>
+            <div style={{display:"flex",border:`1px solid ${C.border}`,borderRadius:8,overflow:"hidden",flexWrap:"wrap"}}>
+              {["All",...vertNames].map(v=><button key={v} onClick={()=>setTileVert(v)} style={{background:(tv?tileVert:"All")===v?C.accent:"transparent",color:(tv?tileVert:"All")===v?C.accentFg:C.sub,border:"none",padding:"5px 12px",fontSize:11.5,fontWeight:700,cursor:"pointer"}}>{v==="All"?"All verticals":v}</button>)}
+            </div>
+            <span style={{fontSize:11,color:C.dim}}>{Math.round(tA0.n).toLocaleString()} calls · {fmt$(tA0.rev)} revenue{vPrior?` · ${priorWord} ${Math.round(tB0.n).toLocaleString()} calls`:""}</span>
+          </div>
+          {tile("Connect rate",pct1(va.cr),dCr,1,vPrior?`${priorWord} ${pct1(vb.cr)} (${ptsTxt(dCr)}) · connected of all calls`:"connected of all calls")}
+          {tile("Billable rate",pct1(va.br),dBr,1,vPrior?`${priorWord} ${pct1(vb.br)} (${ptsTxt(dBr)}) · billable of connected`:"billable of connected")}
+          {tile("RPC",usd2(va.rpc),dRpc,0.01,vPrior?`${priorWord} ${usd2(vb.rpc)} · revenue per call (buyer side)`:"revenue per call (buyer side)")}
+          {tile("Cost per call",usd2(va.cpc),dCpc,0.01,vPrior?`${priorWord} ${usd2(vb.cpc)} · payout per call (publisher side)`:"payout per call (publisher side)")}
+          {tile("EPC",usd2(va.epc),dEpc,0.01,vPrior?`${priorWord} ${usd2(vb.epc)} · earnings per call (internal)`:"earnings per call (internal)")}
+          {tile("Margin %",pct1(va.mp),dMp,1,vPrior?`${priorWord} ${pct1(vb.mp)} (${ptsTxt(dMp)}) · floor ${Math.round(INS_FLOOR*100)}%`:`floor ${Math.round(INS_FLOOR*100)}%`)}
+          <KPI label="Rev per billable" value={usd2(va.rpb)} color={C.accent} sub={vPrior?`${priorWord} ${usd2(vb.rpb)}`:""}/>
+          <KPI label="Payout per billable" value={usd2(va.ppb)} color={C.accent} sub={vPrior?`${priorWord} ${usd2(vb.ppb)}`:""}/>
+          <KPI label="Rev per unique caller" value={usd2(rpu)} color={C.accent} sub={uN?`${uN.toLocaleString()} unique callers`:""}/>
+          {tile("Avg call length",mmss(va.len),dLen,15,vPrior?`${priorWord} ${mmss(vb.len)} · connected calls`:"connected calls")}
         </div>
 
         <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:6}}>
@@ -14307,6 +15659,28 @@ function StateOfUnion({data,user}){
             <button onClick={()=>setKpiAll(!kpiAll)} style={{background:"none",border:"none",color:C.accent,cursor:"pointer",fontSize:12,fontWeight:700}}>{kpiAll?`Show the top ${KPI_CAP} only`:`Show all ${allRows.length}`}</button></div>}
         </div>
 
+        {buyerTrend.length>0&&(()=>{
+          const arrow=(a,b)=>{if(b<=0&&a<=0)return {g:"–",c:C.dim,t:"none either day"};if(b<=0)return {g:"▲",c:C.green,t:"new today"};
+            const ch=(a-b)/b;return ch>=0.1?{g:"▲",c:C.green,t:`${pc100(ch)}`}:ch<=-0.1?{g:"▼",c:C.red,t:`${pc100(ch)}`}:{g:"▶",c:C.amber,t:`${pc100(ch)}`};};
+          const cell=(a,b,f)=>{const x=arrow(a,b);return <span style={{display:"inline-flex",alignItems:"center",gap:6,whiteSpace:"nowrap"}}>
+            <span style={{color:x.c,fontWeight:800,fontSize:15}}>{x.g}</span><span style={{...mono,fontWeight:700}}>{f(a)}</span>
+            <span style={{fontSize:11,color:C.dim}}>vs {f(b)} · <span style={{color:x.c}}>{x.t}</span></span></span>;};
+          const n0=v=>Math.round(v).toLocaleString();
+          const cnt={g:0,r:0,y:0};buyerTrend.forEach(e=>{const x=arrow(e.a.rev,e.b.rev);if(x.c===C.green)cnt.g++;else if(x.c===C.red)cnt.r++;else if(x.c===C.amber)cnt.y++;});
+          return <div style={{...card,marginBottom:18}}>
+            <div style={{display:"flex",alignItems:"baseline",gap:12,flexWrap:"wrap",marginBottom:8}}>
+              <div style={{...secHead,marginBottom:0}}>Buyer trends</div>
+              <span style={{fontSize:12,color:C.sub}}>Today through {new Date().toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"})} ET vs {fmtShort(trendDay)} through the same time{trendBack>1?` (${trendBack} weeks back: last week had a holiday or paused day)`:""}.</span>
+              <span style={{fontSize:12,marginLeft:"auto"}}><b style={{color:C.green}}>▲ {cnt.g} up</b> · <b style={{color:C.amber}}>▶ {cnt.y} steady</b> · <b style={{color:C.red}}>▼ {cnt.r} down</b> <span style={{color:C.dim}}>(revenue, 10% either way)</span></span>
+            </div>
+            <Table dense rows={buyerTrend.map(e=>({...e,key:e.name,revA:e.a.rev,revB:e.b.rev,nA:e.a.n,nB:e.b.n}))} exportName="Buyer_trends_today_vs_last_week" cols={[
+              {key:"name",label:"Buyer",nowrap:true,render:(v,r)=>{const x=arrow(r.revA,r.revB);return <span style={{fontWeight:700}}><span style={{display:"inline-block",width:4,height:16,borderRadius:2,background:x.c,marginRight:8,verticalAlign:"middle"}}/>{v}</span>;}},
+              {key:"revA",label:"Revenue",right:true,render:(v,r)=>cell(v,r.revB,fmt$),exportValue:r=>Math.round(r.revA*100)/100},
+              {key:"nA",label:"Calls",right:true,render:(v,r)=>cell(v,r.nB,n0)},
+              {key:"revB",label:`Revenue ${fmtShort(trendDay)}`,hidden:true,exportValue:r=>Math.round(r.revB*100)/100},
+            ].filter(c=>!c.hidden)}/>
+          </div>;})()}
+        <AnswerSpeedCard start={shift(today,-6)} end={today} title="Buyer answer speed, last 7 days"/>
         {hasPrior&&<div style={{marginBottom:18}}>
           <div style={secHead}>What drove the change</div>
           <div style={{fontSize:12,color:C.sub,marginBottom:8}}>Revenue is <span style={{...mono,color:dRev>=0?C.green:C.red,fontWeight:700}}>{sgn$(dRev)}</span> and margin is <span style={{...mono,color:dMar>=0?C.green:C.red,fontWeight:700}}>{sgn$(dMar)}</span> against {view==="day"?"an average day through this time":"the prior period"}. The five largest moves in each group:</div>
@@ -14826,7 +16200,7 @@ const fmtDur=s=>{if(!isFinite(s)||s<=0)return "—";const m=Math.floor(s/60),ss=
 // week (like-for-like, same hours), money being left on the floor (unanswered
 // calls and calls cut before the billing mark, priced at each buyer's own
 // revenue per billable), buyer and publisher scoreboards with a red / yellow /
-// green flag and one suggested action each, ping-lane waste, the Kaliper AI
+// green flag and one suggested action each, ping-lane waste, the AI
 // pulse, a 7-day same-weekday comparison, then the finance snapshot that used
 // to be this whole tab.
 function Dashboard({data}) {
@@ -14871,7 +16245,7 @@ function Dashboard({data}) {
   const buyers=grp(last7,c=>c.target_name).sort((a,b)=>b.rev-a.rev);
   const pubs=grp(last7,c=>c.publisher_name).sort((a,b)=>b.rev-a.rev);
 
-  // Kaliper AI layer for the same window (lazy; columns fill in when loaded)
+  // AI analysis layer (call_analysis) for the same window (lazy; columns fill in when loaded)
   const [kal,setKal]=useState(null);
   useEffect(()=>{let dead=false;(async()=>{
     try{
@@ -15211,7 +16585,7 @@ function Dashboard({data}) {
         </div>
       </div>
       {FEATURES.kaliper&&<div style={{flex:1,minWidth:280}}>
-        {secHdr("AI pulse — Kaliper, last 7 days")}
+        {secHdr("AI pulse, last 7 days")}
         <div style={{...card,height:"auto"}}>
           {!kal&&<div style={{color:C.dim,fontSize:13}}>Loading call analysis…</div>}
           {kal&&aiAll&&<>
@@ -15221,7 +16595,7 @@ function Dashboard({data}) {
               <KPI label="Callbacks to work" value={aiAll.cb.toLocaleString()} color={C.amber} sub="Scheduled callbacks detected"/>
               <KPI label="Dead air" value={`${aiAll.deadAir.toLocaleString()} (${pctTxt(aiAll.deadAir,aiAll.an)})`} color={aiAll.an&&aiAll.deadAir/aiAll.an>=0.2?C.red:C.text}/>
             </div>
-            <div style={{fontSize:11,color:C.dim,marginTop:10}}>AI sales are Kaliper-detected conversions; compare against recorded sales in Dispositions. Callbacks are revenue sitting with the buyers.</div>
+            <div style={{fontSize:11,color:C.dim,marginTop:10}}>AI sales are conversions CallGrid's AI detected on the call; compare against recorded sales in Dispositions. Callbacks are revenue sitting with the buyers.</div>
           </>}
         </div>
       </div>}
@@ -18733,8 +20107,25 @@ function HRPortal({user,isAdmin}) {
   const [newsModal,setNewsModal]=useState(null);
   const [saving,setSaving]=useState(false);
   const me=user?.email||"";
+  const meL=me.toLowerCase();
+  // Who approves whose time off (Dec 8 meeting: requests go to the person's
+  // direct manager; once approved they show on the Calendar). Table
+  // hr_reports_to, set by admins below. With no manager set, admins approve.
+  const [reportsTo,setReportsTo]=useState([]);
+  const [staff,setStaff]=useState([]);
+  const [showRT,setShowRT]=useState(false);
+  const myManager=(reportsTo.find(x=>String(x.email).toLowerCase()===meL)||{}).manager_email||null;
+  async function setManager(email,manager){
+    try{
+      if(manager)await fetch(`${SUPABASE_URL}/rest/v1/hr_reports_to`,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${JSON.parse(sessionStorage.getItem("nyala_session")||"{}").access_token||SUPABASE_ANON_KEY}`,Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({email:email.toLowerCase(),manager_email:manager.toLowerCase(),set_by:meL,set_at:new Date().toISOString()})}).then(async r=>{if(!r.ok)throw new Error(await r.text());});
+      else await sb("DELETE",`hr_reports_to?email=eq.${encodeURIComponent(email.toLowerCase())}`);
+      setReportsTo(await sb("GET","hr_reports_to?select=*&order=email").catch(()=>[]));
+    }catch(e){alert(`Could not save: ${e?.message||e}`);}
+  }
   async function load(){
     try{
+      sb("GET","hr_reports_to?select=*&order=email").then(setReportsTo).catch(()=>setReportsTo([]));
+      if(isAdmin)sb("GET","user_profiles?select=email,role&order=email").then(r=>setStaff((r||[]).filter(x=>x.email&&x.role!=="agent"))).catch(()=>setStaff([]));
       const [r,h,d,n]=await Promise.all([
         sb("GET","hr_time_off?select=*&order=created_at.desc").catch(()=>[]),
         sb("GET","hr_holidays?select=*&order=date.asc").catch(()=>[]),
@@ -18762,7 +20153,7 @@ function HRPortal({user,isAdmin}) {
     if(f.end_date<f.start_date)return alert("End date is before start date");
     setSaving(true);
     try{
-      await sb("POST","hr_time_off",{user_id:user.id,requester_email:me,kind:f.kind,start_date:f.start_date,end_date:f.end_date,days:weekdays(f.start_date,f.end_date),notes:f.notes||null});
+      await sb("POST","hr_time_off",{user_id:user.id,requester_email:me,...(myManager?{approver_email:myManager}:{}),kind:f.kind,start_date:f.start_date,end_date:f.end_date,days:weekdays(f.start_date,f.end_date),notes:f.notes||null});
       setToModal(null);await load();
     }catch(e){alert(e.message);}
     setSaving(false);
@@ -18775,7 +20166,9 @@ function HRPortal({user,isAdmin}) {
     try{await sb("PATCH",`hr_time_off?id=eq.${r.id}`,{status:"cancelled"});await load();}catch(e){alert(e.message);}
   }
   const mine=reqs.filter(r=>r.user_id===user?.id);
-  const pending=reqs.filter(r=>r.status==="pending");
+  // Admins see every pending request; a manager sees the ones sent to them.
+  const pending=reqs.filter(r=>r.status==="pending"&&(isAdmin||String(r.approver_email||"").toLowerCase()===meL)&&r.user_id!==user?.id);
+  const waitingOnMe=pending.filter(r=>String(r.approver_email||"").toLowerCase()===meL);
   const myApprovedDays=mine.filter(r=>r.status==="approved"&&String(r.start_date).slice(0,4)===today.slice(0,4)).reduce((s,r)=>s+Number(r.days||0),0);
   const upcomingHols=hols.filter(h=>h.date>=today);
   const visDocs=isAdmin?docs:docs.filter(d=>d.active);
@@ -18785,7 +20178,7 @@ function HRPortal({user,isAdmin}) {
     <div style={{display:"flex",gap:8,marginBottom:16,flexWrap:"wrap",alignItems:"center"}}>
       {[["timeoff","Time Off"],["holidays","Holidays"],["docs","Documents"],["news",`Announcements${news.length?` (${news.length})`:""}`]].map(([id,l])=>
         <button key={id} onClick={()=>setHTab(id)} style={{background:hTab===id?C.accent:"transparent",border:`1px solid ${hTab===id?C.accent:C.border}`,borderRadius:6,color:hTab===id?C.accentFg:C.sub,padding:"7px 16px",fontSize:13,fontWeight:600,cursor:"pointer"}}>{l}</button>)}
-      {isAdmin&&pending.length>0&&<span style={{fontSize:11,fontWeight:800,color:C.amber,marginLeft:6}}>{pending.length} pending approval{pending.length!==1?"s":""}</span>}
+      {pending.length>0&&<span style={{fontSize:11,fontWeight:800,color:C.amber,marginLeft:6}}>{pending.length} pending approval{pending.length!==1?"s":""}</span>}
     </div>
 
     {hTab==="timeoff"&&<div>
@@ -18794,10 +20187,29 @@ function HRPortal({user,isAdmin}) {
         <div style={{...card,flex:1,minWidth:160}}><div style={{fontSize:11,color:C.sub}}>MY PENDING</div><div style={{fontSize:22,fontWeight:800,color:C.amber,marginTop:6}}>{mine.filter(r=>r.status==="pending").length}</div></div>
         <div style={{...card,flex:2,minWidth:200,display:"flex",alignItems:"center",justifyContent:"flex-end"}}><Btn onClick={()=>setToModal({form:{kind:"pto",start_date:"",end_date:"",notes:""}})}>+ Request Time Off</Btn></div>
       </div>
-      {isAdmin&&pending.length>0&&<div style={{...card,marginBottom:16,border:`1px solid ${C.amber}55`}}>
-        <div style={{fontSize:13,fontWeight:700,marginBottom:10,color:C.amber}}>Pending Approval</div>
+      <div style={{fontSize:11.5,color:C.sub,marginBottom:12}}>{myManager?<>Your requests go to <b>{myManager}</b> for approval. Approved time off shows on the Calendar automatically.</>:<>No manager is set for you yet, so an admin approves your requests. Approved time off shows on the Calendar automatically.</>}</div>
+      {isAdmin&&<div style={{...card,marginBottom:16}}>
+        <div style={{display:"flex",alignItems:"center",gap:8}}>
+          <div style={{fontSize:13,fontWeight:700}}>Who approves whose time off</div>
+          <span style={{fontSize:11,color:C.sub}}>{reportsTo.length} of {staff.length} set</span>
+          <Btn outline color={C.sub} onClick={()=>setShowRT(!showRT)} style={{marginLeft:"auto",padding:"3px 11px",fontSize:11.5}}>{showRT?"Hide":"Set managers"}</Btn>
+        </div>
+        {showRT&&<div style={{marginTop:8}}>
+          {staff.map(u=>{const cur=(reportsTo.find(x=>String(x.email).toLowerCase()===String(u.email).toLowerCase())||{}).manager_email||"";
+            return <div key={u.email} style={{display:"flex",gap:10,alignItems:"center",padding:"4px 0",borderBottom:`1px solid ${C.border}`}}>
+              <span style={{fontSize:12.5,minWidth:260}}>{u.email}</span>
+              <span style={{fontSize:11,color:C.dim,minWidth:70}}>{u.role}</span>
+              <Select value={cur} onChange={e=>setManager(u.email,e.target.value)} style={{width:260}}>
+                <option value="">No manager (admins approve)</option>
+                {staff.filter(x=>x.email!==u.email).map(x=><option key={x.email} value={String(x.email).toLowerCase()}>{x.email}</option>)}
+              </Select>
+            </div>;})}
+        </div>}
+      </div>}
+      {pending.length>0&&<div style={{...card,marginBottom:16,border:`1px solid ${C.amber}55`}}>
+        <div style={{fontSize:13,fontWeight:700,marginBottom:10,color:C.amber}}>{waitingOnMe.length?`Waiting on me (${waitingOnMe.length})`:"Pending Approval"}{isAdmin&&pending.length>waitingOnMe.length&&waitingOnMe.length?` · ${pending.length-waitingOnMe.length} more for other managers`:""}</div>
         {pending.map(r=><div key={r.id} style={{display:"flex",gap:12,alignItems:"center",padding:"8px 0",borderBottom:`1px solid ${C.border}`,flexWrap:"wrap"}}>
-          <span style={{fontSize:12.5,fontWeight:600,minWidth:180}}>{r.requester_email||"(unknown)"}</span>
+          <span style={{fontSize:12.5,fontWeight:600,minWidth:180}}>{r.requester_email||"(unknown)"}{r.approver_email&&String(r.approver_email).toLowerCase()!==meL?<span style={{fontSize:10.5,color:C.dim,fontWeight:400}}> · for {r.approver_email}</span>:null}</span>
           <span style={{fontSize:12,color:C.sub}}>{KIND_LABEL[r.kind]||r.kind} · {r.start_date} → {r.end_date} · {r.days} day{Number(r.days)!==1?"s":""}</span>
           {r.notes&&<span style={{fontSize:11.5,color:C.dim,flex:1}}>{r.notes}</span>}
           <span style={{marginLeft:"auto",display:"flex",gap:8}}>
@@ -19362,7 +20774,7 @@ function PublisherReports({callgridCalls}){
         ]} rows={dayRows} emptyMsg="No calls in range."/>
       </div>
       {FEATURES.kaliper&&<div style={card}>
-        <h3 style={{margin:"0 0 14px",fontSize:15}}>AI Dispositions (Kaliper, per call)</h3>
+        <h3 style={{margin:"0 0 14px",fontSize:15}}>AI Dispositions (per call)</h3>
         {(()=>{
           const byAI=new Map();let anc=0;
           for(const r of rows){const a=aiOf(r);if(!a)continue;anc++;const lab=a.disposition||"(no label)";byAI.set(lab,(byAI.get(lab)||0)+1);}
@@ -19395,7 +20807,6 @@ function PublisherReports({callgridCalls}){
     </div>
   </div>;
 }
-
 // External Reports hub: client-facing and publisher-facing report generators
 function ExternalReports(props){
   const [extTab,setExtTab]=usePersistentState("nyala_extreports_tab","clients");
@@ -20849,7 +22260,7 @@ function normalizeDispoWorkbook(sheets){
   }
   return {format:"CTV workbook",rows,used,skipped};
 }
-// Kaliper AI analysis rows for a set of CallGrid call ids (chunked in-lists)
+// AI analysis rows (call_analysis) for a set of CallGrid call ids (chunked in-lists)
 async function fetchCallAnalysis(ids){
   const out=new Map();
   if(!FEATURES.kaliper)return out;
@@ -20878,7 +22289,7 @@ function Dispositions({clients,callgridCalls,user}){
   const [leadRows,setLeadRows]=useState([]);
   const [uploads,setUploads]=useState([]);
   const [dLoading,setDLoading]=useState(true);
-  const [kalMap,setKalMap]=useState(new Map()); // inbound_call_id -> Kaliper AI analysis
+  const [kalMap,setKalMap]=useState(new Map()); // inbound_call_id -> AI analysis row
   const [vertTab,setVertTab]=useState("FE");
   const etFmt=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"});
   const [start,end,setStart,setEnd]=usePersistentRange("dispo_range",14);
@@ -20888,6 +22299,35 @@ function Dispositions({clients,callgridCalls,user}){
   const [pending,setPending]=useState(null); // {filename,rows,preview} awaiting confirm
   const [importing,setImporting]=useState(false);
   const [uploadMsg,setUploadMsg]=useState("");
+  // ── email inbox (Dec 10): files clients emailed to the dispositions address
+  const [inbox,setInbox]=useState(null);
+  const [inboxPick,setInboxPick]=useState({});
+  const sessTok=()=>{try{return JSON.parse(sessionStorage.getItem("nyala_session")||"{}").access_token||SUPABASE_ANON_KEY;}catch(_e){return SUPABASE_ANON_KEY;}};
+  async function loadInbox(){try{setInbox(await sb("GET","dispo_inbox?status=eq.new&select=*&order=received_at.desc&limit=100")||[]);}catch(_e){setInbox([]);}}
+  useEffect(()=>{loadInbox();},[]);
+  async function openInboxFile(item,f){
+    const cid=inboxPick[item.id]||item.client_id;
+    if(!cid){alert("Pick the client this sender belongs to first.");return;}
+    try{
+      const r=await fetch(`${SUPABASE_URL}/storage/v1/object/authenticated/dispo-inbox/${String(f.path).split("/").map(encodeURIComponent).join("/")}`,{headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${sessTok()}`}});
+      if(!r.ok)throw new Error(`Could not open the file (${r.status})`);
+      const file=new File([await r.blob()],f.name,{type:f.type||""});
+      setClientId(cid);
+      await handleFile(file,cid,{id:item.id,name:f.name,from:item.from_email});
+    }catch(e){setUploadMsg(String(e.message||e));}
+  }
+  async function inboxPatch(id,patch){
+    await fetch(`${SUPABASE_URL}/rest/v1/dispo_inbox?id=eq.${id}`,{method:"PATCH",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${sessTok()}`},body:JSON.stringify({...patch,updated_at:new Date().toISOString()})});
+  }
+  async function inboxLoaded(ib,cid,res){
+    const item=(inbox||[]).find(x=>x.id===ib.id);if(!item)return;
+    const files=(item.files||[]).map(f=>f.name===ib.name?{...f,loaded_at:new Date().toISOString(),upload_note:`${res.leads_in_file} leads, ${res.matched_pct}% matched`}:f);
+    await inboxPatch(item.id,{files,client_id:cid,status:files.every(f=>f.loaded_at)?"loaded":"new"});
+    // remember the sender for next time
+    if(item.from_email)await fetch(`${SUPABASE_URL}/rest/v1/dispo_senders?on_conflict=email`,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${sessTok()}`,Prefer:"resolution=merge-duplicates,return=minimal"},
+      body:JSON.stringify([{email:item.from_email,client_id:cid,learned_by:user?.email||null}])});
+    await loadInbox();
+  }
 
   async function loadDispo(){
     if(!effClientId){setLeadRows([]);setUploads([]);setDLoading(false);return;}
@@ -20919,6 +22359,10 @@ function Dispositions({clients,callgridCalls,user}){
     const file=e.target.files?.[0];
     if(fileRef.current)fileRef.current.value="";
     if(!file||!effClientId)return;
+    await handleFile(file,effClientId,null);
+  }
+  // one path for every file, typed in by hand or from the email inbox (Dec 10)
+  async function handleFile(file,cid,fromInbox){
     setParsing(true);setUploadMsg("");
     try{
       let norm=null;
@@ -20942,8 +22386,9 @@ function Dispositions({clients,callgridCalls,user}){
         }
         if(!norm)throw new Error("Unrecognized disposition format — supported: EnrollHere call export (CSV), dialer lead export (CSV with Phone Number / Date Created / Status), the partner dispo tracker (Pub ID / Disposition / Talk Time), or the CTV tracking workbook (.xlsx).");
       }
-      const preview=await callIngest({client_id:effClientId,filename:file.name,rows:norm.rows,dry_run:true});
-      setPending({filename:file.name,rows:norm.rows,preview,format:norm.format,used:norm.used||null,skipped:norm.skipped||null,client_name:client?.name||""});
+      const preview=await callIngest({client_id:cid,filename:file.name,rows:norm.rows,dry_run:true});
+      setPending({filename:file.name,rows:norm.rows,preview,format:norm.format,used:norm.used||null,skipped:norm.skipped||null,client_id:cid,inbox:fromInbox,
+        client_name:activeClients.find(c=>c.id===cid)?.name||""});
     }catch(err){setUploadMsg(String(err.message||err));}
     setParsing(false);
   }
@@ -20951,8 +22396,9 @@ function Dispositions({clients,callgridCalls,user}){
     if(!pending)return;
     setImporting(true);
     try{
-      const res=await callIngest({client_id:effClientId,filename:pending.filename,rows:pending.rows});
+      const res=await callIngest({client_id:pending.client_id||effClientId,filename:pending.filename,rows:pending.rows});
       setUploadMsg(`Imported ${pending.filename}: ${res.leads_in_file} leads (${res.leads_new} new, ${res.leads_updated} updated), ${res.matched_pct}% matched to publishers.`);
+      if(pending.inbox)await inboxLoaded(pending.inbox,pending.client_id,res).catch(()=>{});
       setPending(null);
       await loadDispo();
     }catch(err){setUploadMsg(`Import failed: ${String(err.message||err)}`);}
@@ -21003,7 +22449,7 @@ function Dispositions({clients,callgridCalls,user}){
     queue:{label:"Queue",call:r=>leadByPhone.get(dg10(r.caller_id))?.queue||"(no dispo)",lead:l=>l.queue||"(unknown)"},
     hour:{label:"Hour (ET)",order:HOURS,call:r=>hourLabel(etHour(r.call_datetime)),lead:l=>hourLabel(l.first_call_hour==null?null:Number(l.first_call_hour))},
     client_dispo:{label:"Client Disposition (file)",call:r=>leadByPhone.get(dg10(r.caller_id))?.last_result||"(no dispo match)",lead:l=>l.last_result||"(blank)"},
-    ...(FEATURES.kaliper?{ai_dispo:{label:"AI Disposition (Kaliper)",call:aiLabelOf,lead:l=>phoneAI.get(dg10(l.phone))||"(not analyzed)"}}:{}),
+    ...(FEATURES.kaliper?{ai_dispo:{label:"AI Disposition",call:aiLabelOf,lead:l=>phoneAI.get(dg10(l.phone))||"(not analyzed)"}}:{}),
     dow:{label:"Day of Week",order:DOWS,call:r=>dowOf(r.date),lead:l=>dowOf(l.first_call_date)},
   };
   const [groupBy,setGroupBy]=usePersistentState("nyala_dispo_groupby","publisher");
@@ -21089,7 +22535,7 @@ function Dispositions({clients,callgridCalls,user}){
     const vtLabel=vt==="FE"?"Final Expense":vt;
     const R=rptScaffold(10);
     R.title(`Dispositions Report — ${client?.name||""} — ${vtLabel}`,
-      `${start} → ${end} · grouped by ${DIMS[gb].label}${tb!=="none"?` then ${DIMS[tb].label}`:""} · CallGrid billable calls × client dispositions × Kaliper AI analysis · generated ${new Date().toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})}`);
+      `${start} → ${end} · grouped by ${DIMS[gb].label}${tb!=="none"?` then ${DIMS[tb].label}`:""} · CallGrid billable calls × client dispositions × CallGrid AI analysis · generated ${new Date().toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})}`);
     // ── key metrics ──
     R.section("KEY METRICS");
     R.kpi("Billable Calls",{v:totCalls,t:"n",s:XS.CELL});
@@ -21103,7 +22549,7 @@ function Dispositions({clients,callgridCalls,user}){
     R.gap();
     // ── AI analysis: always included, independent of the grouping ──
     if(FEATURES.kaliper){
-    R.section("AI CALL ANALYSIS (KALIPER)");
+    R.section("AI CALL ANALYSIS");
     const pairsAI=vCalls.map(r=>({r,a:kalMap.get(r.inbound_call_id)})).filter(x=>x.a&&x.a.status==="ANALYSED");
     if(!pairsAI.length){
       R.kpi("Coverage",{v:"No AI-analyzed calls in this range yet",s:XS.CELL});
@@ -21182,6 +22628,7 @@ function Dispositions({clients,callgridCalls,user}){
       <div>
         <h2 style={{margin:0,fontSize:20}}>Dispositions</h2>
         <div style={{fontSize:12,color:C.sub,marginTop:4}}>Client outcomes layered on CallGrid billable calls — call counts and revenue tie to CallGrid for {client?.name||"the client"}.</div>
+        <AccountTermsChips client={client} style={{marginTop:6}}/>
       </div>
       <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}}>
         <Select value={effClientId} onChange={e=>setClientId(e.target.value)} style={{...inputStyle,cursor:"pointer",width:200}}>
@@ -21194,6 +22641,24 @@ function Dispositions({clients,callgridCalls,user}){
         <input ref={fileRef} type="file" accept=".csv,.xlsx,.pdf" style={{display:"none"}} onChange={onFile}/>
       </div>
     </div>
+    {inbox&&inbox.length>0&&<div style={{...card,marginBottom:16,padding:"12px 16px",borderLeft:`3px solid ${C.accent}`}}>
+      <div style={{fontSize:13,fontWeight:700,color:C.text,marginBottom:4}}>Inbox: {inbox.length} emailed disposition {inbox.length===1?"file set":"file sets"} waiting</div>
+      <div style={{fontSize:11.5,color:C.sub,marginBottom:8}}>Files clients emailed to the dispositions address. Load runs the same check as Upload Dispo File, then you confirm. A sender is remembered once you load a file for them.</div>
+      {inbox.map(it=><div key={it.id} style={{padding:"6px 0",borderTop:`1px dashed ${C.border}`,display:"flex",gap:10,alignItems:"center",flexWrap:"wrap",fontSize:12.5}}>
+        <span style={{color:C.dim,minWidth:120}}>{new Date(it.received_at).toLocaleString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})} ET</span>
+        <span style={{minWidth:200}}><b>{it.from_name||it.from_email}</b>{it.from_name?<span style={{color:C.dim}}> {it.from_email}</span>:null}<div style={{fontSize:11.5,color:C.sub}}>{it.subject||"(no subject)"}</div></span>
+        <Select value={inboxPick[it.id]||it.client_id||""} onChange={e=>setInboxPick(p=>({...p,[it.id]:e.target.value}))} style={{...inputStyle,width:190,padding:"4px 8px",fontSize:12}}>
+          <option value="">{it.client_id?"":"New sender: pick the client"}</option>
+          {activeClients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+        </Select>
+        {it.match_how&&!inboxPick[it.id]&&<span style={{fontSize:10.5,color:C.dim}}>matched by {it.match_how==="hubspot_contact"?"HubSpot contact":it.match_how}</span>}
+        <span style={{display:"flex",gap:6,flexWrap:"wrap"}}>{(it.files||[]).map(f=>f.loaded_at
+          ?<span key={f.name} style={{fontSize:11,color:C.green}}>✓ {f.name}</span>
+          :<Btn key={f.name} outline disabled={parsing} onClick={()=>openInboxFile(it,f)} style={{padding:"3px 10px",fontSize:11.5}}>Load {f.name}</Btn>)}</span>
+        <Btn outline color={C.dim} onClick={async()=>{if(!confirm("Set this email aside? Its files stay stored."))return;await inboxPatch(it.id,{status:"ignored"});loadInbox();}} style={{padding:"3px 10px",fontSize:11,marginLeft:"auto"}}>Set aside</Btn>
+        {it.note&&<div style={{flexBasis:"100%",fontSize:11,color:C.amber}}>{it.note}</div>}
+      </div>)}
+    </div>}
     {!dLoading&&(()=>{ // coverage indicator: what dispo data exists for this client
       if(!leadRows.length)return <div style={{...card,padding:"10px 16px",marginBottom:16,fontSize:13,color:C.amber}}>No disposition data uploaded for {client?.name||"this client"} yet — upload their first file to populate this page.</div>;
       const ds=[...new Set(leadRows.map(l=>String(l.first_call_date||"").slice(0,10)).filter(Boolean))].sort();
@@ -21225,7 +22690,53 @@ function Dispositions({clients,callgridCalls,user}){
       <KPI label="Dead Air" value={pc(totDead,vLeads.length)} sub="of dispo'd leads" color={vLeads.length&&totDead/vLeads.length>0.07?C.red:C.sub}/>
       <KPI label="Dispo Coverage" value={pc(covAll,uniqAll.size)} sub="billable callers in client file" color={C.sub}/>
     </div>
-    {(()=>{ // Kaliper AI analysis over this scope's billable calls
+    {(()=>{ // Dec 11: consultative buyer insights (leadership review): their
+      // cost per sale, which of our sources and hours sell best for them,
+      // call quality signals and talking points for the AM.
+      if(!vCalls.length)return null;
+      const cps=totSold?totRev/totSold:null;
+      const ltv=Number(client?.est_value_per_sale)||null;
+      const pubs=buildRows("publisher",vCalls,vLeads).filter(r=>r.calls>=20);
+      const sellers=pubs.filter(r=>r.sold>0&&r.cps!=null).sort((a,b)=>a.cps-b.cps);
+      const best=sellers.slice(0,3),worst=sellers.length>3?sellers.slice(-3).reverse():[];
+      const dry=pubs.filter(r=>r.calls>=30&&r.sold===0&&r.leads>0).sort((a,b)=>b.rev-a.rev).slice(0,3);
+      const hours=buildRows("hour",vCalls,vLeads).filter(r=>r.calls>=15&&r.close!=null);
+      const hBest=[...hours].sort((a,b)=>b.close-a.close)[0],hWorst=[...hours].sort((a,b)=>a.close-b.close)[0];
+      const durs=vCalls.map(r=>Number(r.call_length_seconds||0));
+      const u2=durs.filter(d=>d<120).length/durs.length,o10=durs.filter(d=>d>=600).length/durs.length;
+      const deadP=vLeads.length?totDead/vLeads.length:0;
+      const pts=[];
+      if(cps!=null)pts.push(`They are paying about ${fmt$(cps)} per sale on ${vt==="FE"?"Final Expense":vt} (${totSold} sales on ${totCalls.toLocaleString()} billable calls, ${pc(totSold,totCalls)} close).`);
+      if(cps!=null&&ltv)pts.push(ltv/cps>=2?`At about ${fmt$(ltv)} per sale, every $1 they spend with us returns about $${(ltv/cps).toFixed(1)}: room to ask for more volume or a higher cap.`:`At about ${fmt$(ltv)} per sale they return only $${(ltv/cps).toFixed(1)} per $1: steer volume to the sources below before asking for more.`);
+      if(best.length)pts.push(`Best sources for them: ${best.map(r=>`${r.dim} (${fmt$(r.cps)}/sale)`).join(", ")}. Offer more of these.`);
+      if(worst.length&&worst[0].cps>(cps||0)*1.3)pts.push(`Most expensive: ${worst.map(r=>`${r.dim} (${fmt$(r.cps)}/sale)`).join(", ")}. Check fit with them before they cut us.`);
+      if(dry.length)pts.push(`No sales yet from ${dry.map(r=>`${r.dim} (${r.calls} calls)`).join(", ")}: confirm their agents are working these calls, or move the volume.`);
+      if(hBest&&hWorst&&hBest!==hWorst&&hBest.close>hWorst.close*1.5)pts.push(`They close best around ${hBest.dim} ET (${(hBest.close*100).toFixed(1)}%) and worst around ${hWorst.dim} (${(hWorst.close*100).toFixed(1)}%): an agent staffing conversation.`);
+      if(deadP>0.07)pts.push(`${pc(totDead,vLeads.length)} of their dispositioned leads are dead air: suggest a pickup and greeting check for their agents.`);
+      if(u2>=0.35)pts.push(`${Math.round(u2*100)}% of billable calls end under 2 minutes: worth a coaching look at the first minute (greeting, qualifying).`);
+      else if(o10>=0.3)pts.push(`${Math.round(o10*100)}% of calls run 10 minutes or more: callers are engaged; a close-rate gap here is about agent skill, not lead quality.`);
+      if(!vLeads.length)pts.push("No disposition file in this range: ask them for dispositions so we can show cost per sale.");
+      const pubTbl=(rs)=>rs.map(r=><div key={r.dim} style={{fontSize:12,display:"flex",justifyContent:"space-between",gap:10,padding:"2px 0"}}><span>{r.dim}</span><span style={mono}>{fmt$(r.cps)}/sale · {(r.close*100).toFixed(1)}%</span></div>);
+      return <div style={{...card,marginBottom:20,borderLeft:`3px solid ${C.accent}`}}>
+        <h3 style={{margin:"0 0 4px",fontSize:15}}>Buyer insights: {client?.name} · {vt==="FE"?"Final Expense":vt}</h3>
+        <div style={{fontSize:11.5,color:C.dim,marginBottom:10}}>Their side of the deal: cost per sale from their dispositions, which of our sources and hours sell for them, and call-quality signals for agent coaching. Sources need 20+ billable calls in range. {ltv?"":"Add their value per sale (Configuration, client) to see return per $1."}</div>
+        <div style={{display:"flex",gap:14,flexWrap:"wrap",marginBottom:12}}>
+          <KPI label="Their cost / sale" value={cps!=null?fmt$(cps):"—"} sub={ltv?`value ${fmt$(ltv)} per sale`:"value per sale not set"}/>
+          <KPI label="Return per $1" value={cps&&ltv?`$${(ltv/cps).toFixed(1)}`:"—"} color={cps&&ltv?(ltv/cps>=2?C.green:C.amber):C.sub}/>
+          <KPI label="Under 2 min" value={`${Math.round(u2*100)}%`} sub="of billable calls" color={u2>=0.35?C.amber:C.sub}/>
+          <KPI label="10+ min" value={`${Math.round(o10*100)}%`} sub="of billable calls"/>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",gap:16,marginBottom:12}}>
+          <div><div style={{fontSize:12,fontWeight:800,color:C.green,marginBottom:4}}>Lowest cost per sale</div>{best.length?pubTbl(best):<div style={{fontSize:12,color:C.dim}}>Not enough sales yet.</div>}</div>
+          <div><div style={{fontSize:12,fontWeight:800,color:C.red,marginBottom:4}}>Highest cost per sale</div>{worst.length?pubTbl(worst):<div style={{fontSize:12,color:C.dim}}>Not enough sources with sales.</div>}</div>
+        </div>
+        <div style={{fontSize:12,fontWeight:800,color:C.text,marginBottom:4}}>Talking points for the account manager</div>
+        <ol style={{margin:"0 0 6px 18px",padding:0,fontSize:12.5,color:C.text,lineHeight:1.55}}>{pts.map((t,i)=><li key={i}>{t}</li>)}</ol>
+        <div style={{fontSize:11,color:C.dim}}>Only share recordings or creatives with this client if Account permissions above say allowed.</div>
+      </div>;
+    })()}
+    <AnswerSpeedCard start={start} end={end} buyerMatch={buyerKeys} title={`Answer speed: ${client?.name||""}`} compact/>
+    {(()=>{ // AI analysis over this scope's billable calls
       const pairs=vCalls.map(r=>({r,a:kalMap.get(r.inbound_call_id)})).filter(x=>x.a&&x.a.status==="ANALYSED");
       if(!pairs.length)return null;
       const qcs=pairs.map(x=>Number(x.a.qc_score)).filter(v=>Number.isFinite(v));
@@ -21242,7 +22753,7 @@ function Dispositions({clients,callgridCalls,user}){
       }
       const rows2=[...byD.values()].map(b=>({...b,qc:b.qcs.length?b.qcs.reduce((a,c)=>a+c,0)/b.qcs.length:null})).sort((x,y)=>y.calls-x.calls);
       return <div style={{...card,marginBottom:20}}>
-        <h3 style={{margin:"0 0 6px",fontSize:15}}>AI Call Analysis (Kaliper) — {vt==="FE"?"Final Expense":vt}</h3>
+        <h3 style={{margin:"0 0 6px",fontSize:15}}>AI Call Analysis: {vt==="FE"?"Final Expense":vt}</h3>
         <div style={{fontSize:12,color:C.dim,marginBottom:12}}>
           {pairs.length.toLocaleString()} of {vCalls.length.toLocaleString()} billable calls analyzed ({pc(pairs.length,vCalls.length)}) · QC pass {pc(qcPass,pairs.length)}{avgQc!=null?` · avg QC ${(avgQc*100).toFixed(0)}%`:""} · {convs} AI-detected conversions
         </div>
@@ -21337,7 +22848,6 @@ function Dispositions({clients,callgridCalls,user}){
     </Modal>}
   </div>;
 }
-
 function Team({currentUser}) {
   const [users,setUsers]=useState([]);
   const [showModal,setShowModal]=useState(false);
@@ -21472,6 +22982,9 @@ function GlobalFilters({data, filters, onChange, onClear}) {
     </select>
     <select value={filters.duration||"All"} onChange={e=>onChange({...filters,duration:e.target.value})} style={{...inputStyle,width:"auto",fontSize:12,padding:"5px 10px"}}>
       <option value="All">All Durations</option>{durations.map(d=><option key={d}>{d}</option>)}
+    </select>
+    <select value={filters.media||"All"} onChange={e=>onChange({...filters,media:e.target.value})} style={{...inputStyle,width:"auto",fontSize:12,padding:"5px 10px"}}>
+      <option value="All">All Media</option><option value="TV">TV (all)</option><option value="Digital">Digital (all)</option>{MEDIA_TYPES.map(m=><option key={m} value={m}>{m}</option>)}
     </select>
     {hasFilters&&<button onClick={onClear} style={{background:"none",border:`1px solid ${C.red}`,borderRadius:6,color:C.red,cursor:"pointer",fontSize:12,padding:"5px 10px",fontWeight:600}}>✕ Clear</button>}
     {hasFilters&&<span style={{fontSize:11,color:C.amber}}>Filters active</span>}
@@ -21671,6 +23184,8 @@ const ALERT_PLAYBOOKS={
   volume_drop:{means:"This campaign's billable calls are running well behind its 7-day pace.",steps:["Find which publisher fell off: Overview scoreboard or State of the Union drill-down","Confirm the campaign and its CallGrid link are still active","Ask the pub whether budget or creative rotation changed"]},
   overdue_invoices:{means:"AR invoices or AP bills are past their due date above the alert threshold.",steps:["Open Billing and filter to Overdue","Chase the largest AR items first","Confirm any AP holds are intentional before paying"]},
   launch_no_calls:{means:"A campaign past its launch date has not taken a single call. Something between the pub and routing is not connected.",steps:["Verify the CallGrid campaign link, DID and routing plan","Confirm the pub actually started sending (ask for dial logs)","Check rate and daily target are set so routing can engage","If the launch slipped, update the start date so this stops firing"]},
+  client_zero_revenue:{means:"A buyer that normally earns $1,000 or more a day, and has real money in by this time, is at $0 today. Everyone gets this one; it is also shown at the top of State of the Union.",steps:["Check Pings & Bids: did they stop accepting pings, or accept but lose every bid?","Check their hours, caps and whether the campaign or destination is paused in CallGrid","Contact the buyer: agents online, pings on, any change on their side","If it is seasonal or planned (training, states being set up), note it on the alert so the team knows"]},
+  dest_low_accept_win:{means:"This line accepts only a small share of the calls we offer and wins few of the ones it accepts. Everyone gets this alert; it goes to Operations for a technical check before anyone contacts the buyer.",steps:["Check the line's hours and caps in CallGrid","Compare the bid and duration it returns with the line's price (Pings & Bids, Ping Explorer)","Check our routing order and priority for its campaigns","Then take it to the buyer: staffing, hours, or a better bid"]},
   no_route_spike:{means:"A large share of this campaign's calls arrived with no buyer to take them. That is paid traffic with nowhere to go.",steps:["See which destinations should be catching these calls and check their caps and schedules","Full caps at peak hours are the usual cause — ask the likely buyer for a raise or re-open","Check bid floors: calls priced above what every buyer will pay also route nowhere","Consider a backstop buyer lane for overflow hours"]},
   pub_share_behind:{means:"This publisher is far below what its share of the last 7 days predicts for today, even accounting for today's total volume.",steps:["Compare their hourly curve today vs usual (SOTU Day view)","Ask the pub whether budget, creative or a source changed","Check our schedules and caps are not rejecting them"]},
   buyer_conversion:{means:"This buyer's billable rate collapsed vs its 7-day rate, or a buyer that usually takes calls has gone silent today.",steps:["Check Pings & Bids: are they still bidding and accepting?","Pull recordings: are calls reaching agents or dying in their queue?","Ask the buyer about staffing or queue changes today","If silent, confirm caps or pauses before re-routing the traffic"]},
@@ -21704,34 +23219,199 @@ const ALERT_METRIC_LABEL={buyer_accept_rate:"Buyer accept %",publisher_pace:"Pub
 // its next run.
 const V4_LABEL={volume_surge:"Volume surge",pub_behind_pace:"Behind its own pace",low_billable_vs_norm:"Billable rate under its normal",
   ad_promise:"Ad promise (AI tag)",transfer_inbound:"Transfers on inbound (AI tag)",nontv_source:"Non-TV source on TV (AI tag)",dead_air_insight:"Dead air (AI tag)",
-  buyer_behind_pace:"Buyer behind its own pace",buyer_billable_vs_norm:"Buyer billable rate under its normal",buyer_rpc_drop:"Buyer revenue per call under its normal",losing_lane:"Money-losing lane"};
+  buyer_behind_pace:"Buyer behind its own pace",buyer_billable_vs_norm:"Buyer billable rate under its normal",buyer_rpc_drop:"Buyer revenue per call under its normal",losing_lane:"Money-losing lane",dest_failing:"Destination failing (no answer, busy, 2s)",
+  // account-manager profile checks (alert-engine-v4 v4.3, Dec 9): only on the profile AM's accounts
+  buyer_rejecting:"Buyer declining every call",integration_error:"Buyer integration error",instant_fails:"Instant fails (concurrency)",
+  unanswered_rate:"Unanswered calls",short_billable:"Short billable calls",settings_check:"Line settings check",our_change:"Our own change",no_route_spike:"No-route spike",
+  // publisher ping and money checks (v4.4, Dec 10: publisher manager profile)
+  pub_pings_no_calls:"Pings but no calls",pub_accept_no_win:"Accepted but not winning",pub_buyer_accept:"Buyers not taking pings",
+  pub_low_pings:"Publisher pinging less",fe_ctv_rpc:"FE CTV RPC under floor",paid_not_billed:"Paid but not billed",
+  buyer_no_route:"Calls with no buyer",dest_low_accept_win:"Line accepting few pings, winning few calls",client_zero_revenue:"Zero revenue today"};
+// Lanes (Dec 8 meeting): red = Operations (technical, may need traffic shut
+// off or redirected), yellow = account managers and sales (volume and account
+// changes while calls still connect), qa = compliance-type AI-tag checks that
+// live on the QA tab and reach the Alerts page only when escalated.
+const V4_LANE_OF={client_zero_revenue:"red",dest_low_accept_win:"red",buyer_no_route:"red",dest_failing:"red",losing_lane:"red",pub_pings_no_calls:"red",paid_not_billed:"red",buyer_rejecting:"red",integration_error:"red",instant_fails:"red",settings_check:"red",no_route_spike:"red",ad_promise:"qa",transfer_inbound:"qa",nontv_source:"qa",dead_air_insight:"qa"};
+const v4Lane=r=>r.lane||V4_LANE_OF[r.metric]||"yellow";
+const V4_LANES=[["red","Red: Operations"],["yellow","Yellow: Account managers & sales"],["qa","QA"]];
+const v4LaneColor=l=>l==="red"?C.red:l==="qa"?C.purple:C.amber;
+const V4_DELIVERY=[["dashboard","Dashboard only"],["email","Email"],["slack","Slack"]];
 const V4_CALLFLAG={ad_promise:"promise",transfer_inbound:"transfer",nontv_source:"nontv",dead_air_insight:"dead"};
 const V4_SEV={critical:0,warning:1,info:2};
-function AccountAlerts({user,onViewCalls,openCalls,onCount}){
+// ── Approved drafts open in Outlook (Dec 10): no Microsoft app consent is
+// needed (the Graph "save to Drafts" route needs tenant consent). Approving now
+// opens a new message in Outlook on the web, already addressed and written;
+// the AM reviews it there and clicks Send. Nothing is sent from Dash and no
+// Microsoft app permission is needed.
+const OUTLOOK_COMPOSE="https://outlook.office.com/mail/deeplink/compose";
+function outlookComposeUrl(d,withBody=true){
+  const q=new URLSearchParams();
+  if(d.to_email)q.set("to",String(d.to_email).split(/[,;]\s*/).map(x=>x.trim()).filter(Boolean).join(";"));
+  if(d.cc_email)q.set("cc",String(d.cc_email).split(/[,;]\s*/).map(x=>x.trim()).filter(Boolean).join(";"));
+  if(d.subject)q.set("subject",d.subject);
+  if(withBody&&d.body)q.set("body",d.body);
+  return `${OUTLOOK_COMPOSE}?${q.toString().replace(/\+/g,"%20")}`;
+}
+function AlertDraftsPanel({drafts,myEmail,profile,onChanged,table="alert_drafts",title}){
+  const [edit,setEdit]=useState({});
+  const [busy,setBusy]=useState(null);
+  const val=(d,k)=>edit[d.id]?.[k]??d[k]??"";
+  const setV=(d,k,v)=>setEdit(e=>({...e,[d.id]:{...(e[d.id]||{}),[k]:v}}));
+  const cfg=profile?.rules?.email_drafts||{};
+  const first=String(profile?.am||"").split(/\s+/)[0]||"the AM";
+  async function save(d,patch){
+    const r=await fetch(`${SUPABASE_URL}/rest/v1/${table}?id=eq.${d.id}`,{method:"PATCH",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${JSON.parse(sessionStorage.getItem("nyala_session")||"{}").access_token||SUPABASE_ANON_KEY}`,Prefer:"return=representation"},body:JSON.stringify({...patch,updated_at:new Date().toISOString()})});
+    const j=await r.json().catch(()=>[]);
+    if(!r.ok||!j?.length)throw new Error(r.ok?"Only the account manager can change these drafts.":`${r.status}`);
+  }
+  async function approve(d){
+    const cur={to_email:val(d,"to_email"),cc_email:val(d,"cc_email"),subject:val(d,"subject"),body:val(d,"body")};
+    if(d.channel==="email"&&!cur.to_email.trim()){alert("Add the recipient's email first.");return;}
+    setBusy(d.id);
+    try{
+      if(d.channel==="email"){
+        // open first, inside the click, so the browser does not block the new tab;
+        // a very long email goes without its body (copied instead) to stay under URL limits
+        let url=outlookComposeUrl(cur,true),pasted=false;
+        if(url.length>7000){url=outlookComposeUrl(cur,false);pasted=true;try{await navigator.clipboard.writeText(cur.body);}catch(_e){}}
+        window.open(url,"_blank","noopener");
+        if(pasted)alert("This email is long, so Outlook opens with the address and subject only. The body is copied: paste it into the message.");
+      }
+      await save(d,{...cur,status:"approved",approved_at:new Date().toISOString(),approved_by:myEmail});
+      oToast(d.channel==="email"?"Opened in Outlook: review it there and click Send":"Marked done");onChanged();
+    }catch(e){alert(String(e?.message||e));}
+    setBusy(null);
+  }
+  async function discard(d){if(!confirm("Discard this draft?"))return;try{await save(d,{status:"discarded"});onChanged();}catch(e){alert(String(e?.message||e));}}
+  async function copy(d){try{await navigator.clipboard.writeText((val(d,"subject")?`Subject: ${val(d,"subject")}\n\n`:"")+val(d,"body"));oToast("Copied");}catch(_e){alert("Could not copy");}}
+  const lab=d=>d.kind==="internal"?`Internal note to ${d.to_name||"colleague"}`:d.channel==="telegram"?"Telegram message (copy and send yourself)":d.channel==="direct"?"Direct message (copy and send yourself)":"Partner email";
+  return <div style={{margin:"2px 0 8px",padding:"8px 10px",border:`1px solid ${C.border}`,borderRadius:8}}>
+    <div style={{fontSize:10.5,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:4}}>{title||`Drafts in ${first}'s style · nothing has been sent`}</div>
+    {drafts.map(d=>{const mine=String(d.am_email||"").toLowerCase()===myEmail;const open=d.status==="draft";
+      return <div key={d.id} style={{padding:"6px 0",borderTop:`1px dashed ${C.border}`}}>
+        <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",fontSize:12,marginBottom:4}}>
+          <b style={{color:C.text}}>{lab(d)}</b>
+          {d.status==="approved"&&<span style={{fontSize:10,fontWeight:700,color:C.green,border:`1px solid ${C.green}`,borderRadius:4,padding:"1px 6px"}}>{d.channel==="email"?"OPENED IN OUTLOOK":"DONE"}</span>}
+          {d.status==="discarded"&&<span style={{fontSize:10,fontWeight:700,color:C.dim,border:`1px solid ${C.dim}`,borderRadius:4,padding:"1px 6px"}}>DISCARDED</span>}
+          {d.status==="approved"&&d.channel==="email"&&<a href={outlookComposeUrl({to_email:val(d,"to_email"),cc_email:val(d,"cc_email"),subject:val(d,"subject"),body:val(d,"body")})} target="_blank" rel="noreferrer" style={{fontSize:11.5,color:C.accent}}>Open in Outlook again</a>}
+          {d.approved_at&&<span style={{fontSize:10.5,color:C.dim}}>{new Date(d.approved_at).toLocaleString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})} ET</span>}
+        </div>
+        {d.channel==="email"&&<div style={{display:"grid",gridTemplateColumns:"60px 1fr",gap:"4px 8px",alignItems:"center",fontSize:12,marginBottom:4}}>
+          <span style={{color:C.sub}}>To</span><Input value={val(d,"to_email")} disabled={!mine||!open} onChange={e=>setV(d,"to_email",e.target.value)} placeholder="name@company.com" style={{padding:"4px 8px",fontSize:12}}/>
+          <span style={{color:C.sub}}>CC</span><Input value={val(d,"cc_email")} disabled={!mine||!open} onChange={e=>setV(d,"cc_email",e.target.value)} placeholder="optional" style={{padding:"4px 8px",fontSize:12}}/>
+          <span style={{color:C.sub}}>Subject</span><Input value={val(d,"subject")} disabled={!mine||!open} onChange={e=>setV(d,"subject",e.target.value)} style={{padding:"4px 8px",fontSize:12}}/>
+        </div>}
+        <textarea value={val(d,"body")} disabled={!mine||!open} onChange={e=>setV(d,"body",e.target.value)} rows={Math.min(16,Math.max(6,String(val(d,"body")).split("\n").length+1))}
+          style={{...inputStyle,width:"100%",fontFamily:"inherit",fontSize:12.5,lineHeight:1.45,resize:"vertical"}}/>
+        <div style={{display:"flex",gap:6,justifyContent:"flex-end",marginTop:4,flexWrap:"wrap"}}>
+          <Btn outline color={C.sub} onClick={()=>copy(d)} style={{padding:"3px 10px",fontSize:11}}>Copy</Btn>
+          {mine&&open&&<Btn outline color={C.dim} onClick={()=>discard(d)} style={{padding:"3px 10px",fontSize:11}}>Discard</Btn>}
+          {mine&&open&&<Btn disabled={busy===d.id} onClick={()=>approve(d)} style={{padding:"3px 12px",fontSize:11.5}}
+            title={d.channel==="email"?"Opens the email in Outlook on the web, ready to send":""}>{busy===d.id?"Working…":d.channel==="email"?"Approve: open in Outlook":"Mark done"}</Btn>}
+        </div>
+        {!mine&&open&&<div style={{fontSize:10.5,color:C.dim,textAlign:"right"}}>Only {first} can approve these.</div>}
+      </div>;})}
+  </div>;
+}
+// ── Daily client reports (Dec 10): am-daily-reports drafts a report email per
+// account each weekday morning; the AM reviews, edits and approves here (into
+// their Outlook Drafts) or copies it. Mine by default; everyone can look.
+function DailyReportsPanel({user}){
+  const myEmail=String(user?.email||"").toLowerCase();
+  const etToday=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const [date,setDate]=useState(()=>{try{const q=sessionStorage.getItem("dash_open_reports");return q&&/^\d{4}-\d{2}-\d{2}$/.test(q)?q:etToday;}catch(_e){return etToday;}});
+  const [rows,setRows]=useState(null);
+  const [profiles,setProfiles]=useState([]);
+  const [who,setWho]=useState("mine");
+  const [open,setOpen]=useState(()=>{try{return !!sessionStorage.getItem("dash_open_reports");}catch(_e){return false;}});
+  const [openId,setOpenId]=useState(null);
+  const load=React.useCallback(async()=>{
+    try{setRows(await sb("GET",`daily_report_drafts?report_date=eq.${date}&order=am,account_name&select=*`)||[]);}catch(_e){setRows([]);}
+  },[date]);
+  useEffect(()=>{load();},[load]);
+  useEffect(()=>{sb("GET","alert_am_profiles?select=am,email,rules").then(r=>setProfiles(r||[])).catch(()=>{});
+    try{if(sessionStorage.getItem("dash_open_reports")){sessionStorage.removeItem("dash_open_reports");setTimeout(()=>document.getElementById("daily-reports")?.scrollIntoView({behavior:"smooth",block:"start"}),300);}}catch(_e){}},[]);
+  const mineRows=(rows||[]).filter(r=>String(r.am_email||"").toLowerCase()===myEmail);
+  const shown=(who==="mine"&&mineRows.length?mineRows:(rows||[])).filter(r=>!String(r.body||"").startsWith("(no draft"));
+  const pending=mineRows.filter(r=>r.status==="draft").length;
+  const vC={needs_work:C.red,mixed:C.amber,good:C.green},vL={needs_work:"Needs work",mixed:"Mixed",good:"Looks good"};
+  const ord={needs_work:0,mixed:1,good:2};
+  const list=[...shown].sort((a,b)=>(a.am||"").localeCompare(b.am||"")||(ord[a.verdict]??1)-(ord[b.verdict]??1)||a.account_name.localeCompare(b.account_name));
+  return <div id="daily-reports" style={{...card,marginBottom:14}}>
+    <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+      <button onClick={()=>setOpen(!open)} style={{background:"none",border:"none",color:C.text,cursor:"pointer",padding:0,fontSize:15,fontWeight:700,display:"flex",gap:8,alignItems:"center"}}>
+        <span style={{color:C.accent,fontSize:12}}>{open?"▾":"▸"}</span>Daily client reports</button>
+      {pending>0&&<span style={{fontSize:11,fontWeight:700,color:C.accentFg,background:C.accent,borderRadius:10,padding:"1px 8px"}}>{pending} to review</span>}
+      <span style={{fontSize:11,color:C.sub}}>{rows===null?"…":`${shown.length} draft${shown.length===1?"":"s"}`} for {date}{list[0]?` (covering ${list[0].period_from===list[0].period_to?list[0].period_to:`${list[0].period_from} to ${list[0].period_to}`})`:""}</span>
+      <div style={{marginLeft:"auto",display:"flex",gap:6,alignItems:"center"}}>
+        <Input type="date" value={date} onChange={e=>setDate(e.target.value)} style={{padding:"3px 6px",fontSize:11.5,width:140}}/>
+        <div style={{display:"flex",border:`1px solid ${C.border}`,borderRadius:8,overflow:"hidden"}}>
+          {[["mine","Mine"],["all","Everyone"]].map(([k,l])=><button key={k} onClick={()=>setWho(k)} style={{background:who===k?C.accent:"transparent",color:who===k?C.accentFg:C.sub,border:"none",padding:"4px 10px",fontSize:11,fontWeight:700,cursor:"pointer"}}>{l}</button>)}
+        </div>
+      </div>
+    </div>
+    {open&&<div style={{marginTop:8}}>
+      <div style={{fontSize:11.5,color:C.dim,marginBottom:6}}>Written each weekday at about 8 AM ET for every account with calls the day before (Mondays cover Friday through Sunday), in your style. Each one shows only that side's numbers: buyers see what they were billed, publishers what they are owed. Nothing is sent: Approve puts it in your Outlook Drafts.</div>
+      {rows!==null&&!list.length&&<div style={{fontSize:12,color:C.dim}}>No reports for this date{who==="mine"?" on your accounts":""}.</div>}
+      {list.map(r=>{const t=r.facts?.totals||{};const isOpen=openId===r.id;const prof=profiles.find(p=>p.am===r.am);
+        return <div key={r.id} style={{borderTop:`1px solid ${C.border}`,padding:"6px 0"}}>
+          <div onClick={()=>setOpenId(isOpen?null:r.id)} style={{display:"flex",gap:8,alignItems:"center",cursor:"pointer",flexWrap:"wrap",fontSize:12.5}}>
+            <span style={{color:C.accent,fontSize:11}}>{isOpen?"▾":"▸"}</span>
+            <b style={{color:C.text}}>{r.account_name}</b><span style={{color:C.dim}}>({r.side})</span>
+            <span style={{fontSize:10,fontWeight:700,color:vC[r.verdict]||C.sub,border:`1px solid ${vC[r.verdict]||C.sub}`,borderRadius:4,padding:"1px 6px"}}>{vL[r.verdict]||r.verdict}</span>
+            <span style={{...mono,fontSize:11.5,color:C.sub}}>{t.calls??0} calls · {t.billable??0} billable{t.billed!=null?` · $${Number(t.billed).toFixed(2)} billed`:t.owed_to_them!=null?` · $${Number(t.owed_to_them).toFixed(2)} owed`:""}</span>
+            {who!=="mine"&&<span style={{fontSize:11,color:C.dim}}>{r.am}</span>}
+            {r.status!=="draft"&&<span style={{fontSize:10,fontWeight:700,color:r.status==="approved"?C.green:C.dim}}>{r.status==="approved"?"IN OUTLOOK":"DISCARDED"}</span>}
+          </div>
+          {isOpen&&<AlertDraftsPanel table="daily_report_drafts" title={`Report draft in ${String(r.am).split(" ")[0]}'s style · nothing has been sent`} drafts={[{...r,kind:"partner"}]} myEmail={myEmail} profile={prof} onChanged={load}/>}
+        </div>;})}
+    </div>}
+  </div>;
+}
+function AccountAlerts({user,onViewCalls,openCalls,onCount,mode}){
+  const qaMode=mode==="qa"; // QA tab: every QA-lane record; Alerts page: red, yellow and escalated QA
   const myEmail=(user?.email||"").toLowerCase();
   const myFirst=myEmail.split("@")[0].split(/[._-]/)[0];
   const [rows,setRows]=useState(null);
   const [err,setErr]=useState(null);
   const [scope,setScope]=useState(null); // "mine" | "all" | "unassigned"
-  const [showInfo,setShowInfo]=useState(false);
+  const [showInfo,setShowInfo]=usePersistentState("v4_show_opps",true); // opportunities (healthy surges) shown by default, Dec 8
   const [unmatched,setUnmatched]=useState([]);
   const [accts,setAccts]=useState(null);
   const [linkPick,setLinkPick]=useState({});
   // per-person settings (alert_view_prefs) and account notes (account_notes)
-  const [prefs,setPrefs]=useState({muted_metrics:[],min_severity:"info"});
+  const [prefs,setPrefs]=useState({muted_metrics:[],min_severity:"info",lanes:["red","yellow","qa"],delivery:{},slack_handle:""});
+  const [laneF,setLaneF]=useState(null); // null = my lanes from settings
+  const [showShadow,setShowShadow]=useState(false);
   const [showSettings,setShowSettings]=useState(false);
   const [showMuted,setShowMuted]=useState(false);
   const [notes,setNotes]=useState([]);
+  // Account-manager profiles (alert_am_profiles, Dec 9): an AM's own first
+  // moves and partner notes show on alerts for that AM's accounts.
+  const [amProfiles,setAmProfiles]=useState([]);
+  useEffect(()=>{sb("GET","alert_am_profiles?select=am,email,rules,first_moves,partners,seasonal").then(r=>setAmProfiles(r||[])).catch(()=>setAmProfiles([]));},[]);
+  // drafts written by am-alert-drafter for the alerts on this page
+  const [drafts,setDrafts]=useState([]);
+  const loadDrafts=React.useCallback(async ids=>{
+    if(!ids.length){setDrafts([]);return;}
+    try{setDrafts(await sb("GET",`alert_drafts?alert_id=in.(${ids.join(",")})&order=kind.desc&select=*`)||[]);}catch(_e){setDrafts([]);}
+  },[]);
+  const [focusId,setFocusId]=useState(()=>{try{return sessionStorage.getItem("dash_open_alert");}catch(_e){return null;}});
+  const profFor=r=>amProfiles.find(p=>String(p.am||"").trim().toLowerCase()===String(r.account_manager||"").trim().toLowerCase())||null;
+  const partnerNotes=r=>{const hay=`${r.subject||""} ${r.account_name||""}`.toLowerCase();const out=[];
+    for(const p of amProfiles)for(const n of (p.partners||[]))if(n.match&&hay.includes(String(n.match).toLowerCase()))out.push({...n,am:p.am});return out;};
+  const DRAFT_TAG={internal:["INTERNAL ONLY: no partner email",C.red],none:["No automated draft",C.red],telegram:["Message on Telegram, not email",C.amber],direct:["Message directly, no email draft",C.amber],adam:["Drafts only with Adam looped in",C.amber],review:["Internal work first: review and forward yourself",C.amber],email:["",C.sub]};
+  const myProfile=amProfiles.find(p=>String(p.email||"").toLowerCase()===myEmail)||null;
   const [noteFor,setNoteFor]=useState(null);   // alert id whose note box is open
   const [noteText,setNoteText]=useState("");
   const [freeNote,setFreeNote]=useState({side:"publisher",account:"",text:""});
   const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   const loadNotes=React.useCallback(async()=>{try{setNotes(await sb("GET",`account_notes?note_date=eq.${today}&order=created_at.desc&limit=200&select=*`)||[]);}catch(e){setNotes([]);}},[today]);
-  useEffect(()=>{(async()=>{try{const r=await sb("GET",`alert_view_prefs?email=eq.${encodeURIComponent(myEmail)}&select=*`);if(r?.[0])setPrefs({muted_metrics:r[0].muted_metrics||[],min_severity:r[0].min_severity||"info"});}catch(e){}})();loadNotes();},[myEmail,loadNotes]);
+  useEffect(()=>{(async()=>{try{const r=await sb("GET",`alert_view_prefs?email=eq.${encodeURIComponent(myEmail)}&select=*`);if(r?.[0])setPrefs({muted_metrics:r[0].muted_metrics||[],min_severity:r[0].min_severity||"info",lanes:Array.isArray(r[0].lanes)&&r[0].lanes.length?r[0].lanes:["red","yellow","qa"],delivery:r[0].delivery||{},slack_handle:r[0].slack_handle||""});}catch(e){}})();loadNotes();},[myEmail,loadNotes]);
   async function savePrefs(next){
     setPrefs(next);
     try{
-      const body={email:myEmail,muted_metrics:next.muted_metrics,min_severity:next.min_severity,updated_at:new Date().toISOString()};
+      const body={email:myEmail,muted_metrics:next.muted_metrics,min_severity:next.min_severity,lanes:next.lanes,delivery:next.delivery||{},slack_handle:next.slack_handle||null,updated_at:new Date().toISOString()};
       const r=await fetch(`${SUPABASE_URL}/rest/v1/alert_view_prefs`,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${JSON.parse(sessionStorage.getItem("nyala_session")||"{}").access_token||SUPABASE_ANON_KEY}`,Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(body)});
       if(!r.ok)throw new Error(await r.text());
       oToast("Alert settings saved");
@@ -21752,19 +23432,31 @@ function AccountAlerts({user,onViewCalls,openCalls,onCount}){
     }catch(e){setErr(String(e?.message||e));setRows([]);}
   },[]);
   useEffect(()=>{load();const t=setInterval(()=>{if(document.visibilityState==="visible")load();},60000);return()=>clearInterval(t);},[load]);
+  useEffect(()=>{if(rows)loadDrafts(rows.map(r=>r.id));},[rows,loadDrafts]);
+  // opened from an alert email (?alert=<id>): show every account, scroll to the card
+  useEffect(()=>{if(!focusId||!rows)return;setScope("all");
+    const t=setTimeout(()=>{const el=document.getElementById(`alert-card-${focusId}`);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});try{sessionStorage.removeItem("dash_open_alert");}catch(_e){}}},400);
+    return()=>clearTimeout(t);},[focusId,rows]);
   const amFirst=a=>String(a||"").trim().split(/\s+/)[0].toLowerCase();
   const isMine=r=>!!myFirst&&amFirst(r.account_manager)===myFirst;
   const anyMine=(rows||[]).some(isMine);
   const eff=scope||(anyMine?"mine":"all");
   const SEVR={info:0,warning:1,critical:2};
-  const mutedByPrefs=r=>(prefs.muted_metrics||[]).includes(r.metric)||(SEVR[r.severity]??0)<(SEVR[prefs.min_severity]??0);
-  const nMutedHidden=(rows||[]).filter(mutedByPrefs).length;
-  const list=(rows||[]).filter(r=>eff==="all"?true:eff==="mine"?isMine(r):!r.account_manager)
+  const mutedByPrefs=r=>(prefs.muted_metrics||[]).includes(r.metric)||(SEVR[r.severity]??0)<(SEVR[prefs.min_severity]??0)||(!laneF&&!qaMode&&!(prefs.lanes||[]).includes(v4Lane(r)));
+  const isOpp=r=>r.tone==="opportunity"||(r.metric==="volume_surge"&&r.severity==="info");
+  // what belongs on this page at all
+  const onPage=r=>qaMode?v4Lane(r)==="qa":(v4Lane(r)!=="qa"||r.escalated);
+  const base=(rows||[]).filter(onPage).filter(r=>showShadow||!r.shadow);
+  const nShadow=(rows||[]).filter(onPage).filter(r=>r.shadow).length;
+  const nMutedHidden=base.filter(mutedByPrefs).length;
+  const inScope=r=>eff==="all"?true:eff==="mine"?isMine(r):!r.account_manager;
+  const list=base.filter(inScope)
+    .filter(r=>!laneF||v4Lane(r)===laneF)
     .filter(r=>showMuted||!mutedByPrefs(r))
-    .filter(r=>showInfo||r.severity!=="info")
+    .filter(r=>showInfo||!isOpp(r))
     .sort((a,b)=>(V4_SEV[a.severity]??3)-(V4_SEV[b.severity]??3)||String(b.last_seen_at).localeCompare(String(a.last_seen_at)));
-  const nInfo=(rows||[]).filter(r=>r.severity==="info").length;
-  const redCount=(rows||[]).filter(r=>r.severity!=="info").length;
+  const nInfo=base.filter(isOpp).length;
+  const redCount=base.filter(r=>!isOpp(r)).length;
   useEffect(()=>{if(onCount)onCount(redCount);},[redCount,onCount]);
   async function review(r,status,label){
     const n2=prompt(label);if(n2==null)return;
@@ -21788,25 +23480,43 @@ function AccountAlerts({user,onViewCalls,openCalls,onCount}){
   }
   const chip=(c)=>({fontSize:10,fontWeight:700,color:c,border:`1px solid ${c}`,borderRadius:10,padding:"1px 9px",whiteSpace:"nowrap"});
   const sevC=s=>s==="critical"?C.red:s==="warning"?C.amber:C.sub;
+  const laneBtn=(k,l)=>{const n=base.filter(inScope).filter(r=>!k||v4Lane(r)===k).length;return <Btn key={k||"all"} outline color={laneF===k?(k?v4LaneColor(k):C.accent):C.dim} onClick={()=>setLaneF(k)} style={{padding:"3px 11px",fontSize:11.5}}>{k&&<span style={{display:"inline-block",width:8,height:8,borderRadius:4,background:v4LaneColor(k),marginRight:5}}/>}{l} ({n})</Btn>;};
   const fmtS=s=>s==null?"":`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")}`;
   const fmtT=ts=>ts?new Date(ts).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"America/New_York"}):"";
   const scopeBtn=(k,l,n)=><Btn key={k} outline color={eff===k?C.accent:C.sub} onClick={()=>setScope(k)} style={{padding:"3px 11px",fontSize:11.5}}>{l} ({n})</Btn>;
-  const nMine=(rows||[]).filter(r=>isMine(r)&&(showInfo||r.severity!=="info")).length;
-  const nAll=(rows||[]).filter(r=>showInfo||r.severity!=="info").length;
-  const nUn=(rows||[]).filter(r=>!r.account_manager&&(showInfo||r.severity!=="info")).length;
+  const nMine=base.filter(r=>isMine(r)&&(showInfo||!isOpp(r))).length;
+  const nAll=base.filter(r=>showInfo||!isOpp(r)).length;
+  const nUn=base.filter(r=>!r.account_manager&&(showInfo||!isOpp(r))).length;
   return <div style={{...card,marginBottom:16}}>
     <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginBottom:4}}>
-      <div style={{fontSize:14,fontWeight:700,color:C.text}}>Account alerts</div>
-      <span style={{fontSize:11,color:C.sub}}>buyer or publisher, account manager, vs that account's own normal</span>
+      <div style={{fontSize:14,fontWeight:700,color:C.text}}>{qaMode?"QA alerts":"Account alerts"}</div>
+      <span style={{fontSize:11,color:C.sub}}>{qaMode?"compliance-type checks from call AI tags; the egregious ones also show on the Alerts page":"buyer or publisher, account manager, vs that account's own normal"}</span>
       <div style={{display:"flex",gap:6,marginLeft:"auto",flexWrap:"wrap"}}>
         {scopeBtn("mine","My accounts",nMine)}{scopeBtn("all","All",nAll)}{scopeBtn("unassigned","Unassigned",nUn)}
-        {nInfo>0&&<Btn outline color={showInfo?C.accent:C.dim} onClick={()=>setShowInfo(!showInfo)} style={{padding:"3px 11px",fontSize:11.5}}>{showInfo?"Hide":"Show"} healthy surges ({nInfo})</Btn>}
+        {nInfo>0&&<Btn outline color={showInfo?C.green:C.dim} onClick={()=>setShowInfo(!showInfo)} style={{padding:"3px 11px",fontSize:11.5}}>{showInfo?"Hide":"Show"} opportunities ({nInfo})</Btn>}
+        {nShadow>0&&<Btn outline color={showShadow?C.accent:C.dim} onClick={()=>setShowShadow(!showShadow)} title="Rules still being tuned: recorded but not counted" style={{padding:"3px 11px",fontSize:11.5}}>{showShadow?"Hide":"Show"} shadow-mode ({nShadow})</Btn>}
         {nMutedHidden>0&&<Btn outline color={showMuted?C.accent:C.dim} onClick={()=>setShowMuted(!showMuted)} style={{padding:"3px 11px",fontSize:11.5}}>{showMuted?"Hide":"Show"} muted ({nMutedHidden})</Btn>}
         <Btn outline color={showSettings?C.accent:C.sub} onClick={()=>setShowSettings(!showSettings)} style={{padding:"3px 11px",fontSize:11.5}}>⚙ My alert settings</Btn>
         <Btn outline color={C.sub} onClick={load} style={{padding:"3px 11px",fontSize:11.5}}>↻</Btn>
       </div>
     </div>
+    {!qaMode&&<div style={{display:"flex",gap:6,flexWrap:"wrap",margin:"4px 0 6px"}}>
+      {laneBtn(null,"My lanes")}{laneBtn("red","Red: Operations")}{laneBtn("yellow","Yellow: AMs & sales")}{laneBtn("qa","QA (escalated)")}
+    </div>}
     {showSettings&&<div style={{border:`1px dashed ${C.border}`,borderRadius:8,padding:"10px 12px",margin:"6px 0 8px"}}>
+      <div style={{fontSize:11.5,color:C.sub,marginBottom:6}}>Lanes you follow ("My lanes" shows only these) and how you want each delivered.</div>
+      {V4_LANES.map(([k,l])=><div key={k} style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap",marginBottom:4}}>
+        <label style={{display:"flex",gap:6,alignItems:"center",fontSize:12,color:C.text,cursor:"pointer",minWidth:250}}>
+          <input type="checkbox" checked={(prefs.lanes||[]).includes(k)} style={{accentColor:v4LaneColor(k)}}
+            onChange={e=>{const m=new Set(prefs.lanes||[]);if(e.target.checked)m.add(k);else m.delete(k);savePrefs({...prefs,lanes:[...m]});}}/>
+          <span style={{display:"inline-block",width:9,height:9,borderRadius:5,background:v4LaneColor(k)}}/>{l}</label>
+        <Select value={(prefs.delivery||{})[k]||"dashboard"} onChange={e=>savePrefs({...prefs,delivery:{...(prefs.delivery||{}),[k]:e.target.value}})} style={{width:160}}>
+          {V4_DELIVERY.map(([v,t])=><option key={v} value={v}>{t}</option>)}
+        </Select>
+      </div>)}
+      {Object.values(prefs.delivery||{}).includes("slack")&&<label style={{fontSize:12,color:C.text,display:"flex",gap:8,alignItems:"center",marginBottom:4}}>Your Slack name
+        <Input value={prefs.slack_handle||""} onChange={e=>setPrefs({...prefs,slack_handle:e.target.value})} onBlur={()=>savePrefs(prefs)} placeholder="@yourname" style={{width:180}}/></label>}
+      <div style={{fontSize:11,color:C.amber,marginBottom:10}}>Email and Slack delivery are saved but not switched on yet. Alerts show on this page only until sending is approved.</div>
       <div style={{fontSize:11.5,color:C.sub,marginBottom:6}}>Your own settings ({myEmail||"signed-in user"}): untick an alert type you never want to see, and pick the lowest severity to show. Only your view changes; emails will follow the same settings when they are switched on.</div>
       <div style={{display:"flex",flexWrap:"wrap",gap:"4px 16px",marginBottom:8}}>
         {Object.entries(V4_LABEL).map(([k,l])=><label key={k} style={{display:"flex",gap:6,alignItems:"center",fontSize:12,color:C.text,cursor:"pointer"}}>
@@ -21818,23 +23528,37 @@ function AccountAlerts({user,onViewCalls,openCalls,onCount}){
           <option value="info">Info and up</option><option value="warning">Warning and up</option><option value="critical">Critical only</option>
         </Select></label>
     </div>}
+    {!qaMode&&myProfile&&(myProfile.seasonal||[]).filter(x=>x.from<=today&&today<=x.to).map((x,i)=><div key={i} style={{fontSize:12.5,color:C.text,border:`1px solid ${C.amber}`,borderRadius:8,padding:"7px 11px",marginBottom:8}}>📅 {x.text}</div>)}
     <div style={{fontSize:11,color:C.dim,marginBottom:6}}>One card per problem per day; it updates in place instead of repeating. Checked every 15 minutes against the last 7 normal like-days (holidays and very light days left out).{!anyMine&&myFirst?` No open alerts on accounts managed by ${myFirst[0].toUpperCase()+myFirst.slice(1)}.`:""}</div>
     {err&&<div style={{fontSize:12,color:C.red}}>Could not load account alerts: {err}</div>}
     {rows===null&&<Skeleton rows={4}/>}
     {rows&&!list.length&&!err&&<div style={{fontSize:12,color:C.green}}>Nothing open here.</div>}
-    {list.map((r,i)=><div key={r.id} className={r.severity==="critical"?"o-crit":"o-alert-in"} style={{animationDelay:`${Math.min(i*40,600)}ms`,borderTop:`1px solid ${C.border}`,borderLeft:`4px solid ${sevC(r.severity)}`,padding:"9px 12px",marginTop:6}}>
+    {list.map((r,i)=><div key={r.id} id={`alert-card-${r.id}`} className={r.severity==="critical"&&!r.shadow?"o-crit":"o-alert-in"} style={{animationDelay:`${Math.min(i*40,600)}ms`,boxShadow:String(r.id)===String(focusId)?`0 0 0 2px ${C.accent}`:undefined,borderTop:`1px solid ${C.border}`,borderLeft:`4px solid ${isOpp(r)?C.green:v4LaneColor(v4Lane(r))}`,padding:"9px 12px",marginTop:6,opacity:r.shadow?0.7:1}}>
       <div style={{display:"flex",alignItems:"center",gap:7,flexWrap:"wrap",marginBottom:4}}>
-        <span style={chip(sevC(r.severity))}>{String(r.severity).toUpperCase()}</span>
+        <span style={chip(isOpp(r)?C.green:v4LaneColor(v4Lane(r)))}>{isOpp(r)?"OPPORTUNITY":v4Lane(r)==="red"?"RED FLAG":v4Lane(r)==="qa"?"QA":"YELLOW FLAG"}</span>
+        {!isOpp(r)&&<span style={chip(sevC(r.severity))}>{String(r.severity).toUpperCase()}</span>}
+        {r.shadow&&<span style={chip(C.dim)} title="Rule still being tuned">SHADOW</span>}
         <span style={{fontWeight:700,fontSize:13.5,color:C.text}}>{r.subject}</span>
         <span style={chip(r.side==="buyer"?C.accent:C.teal)}>{String(r.side||"").toUpperCase()}</span>
         <span style={{fontSize:11.5,color:C.sub}}>{V4_LABEL[r.metric]||r.metric}{r.vertical?` · ${r.vertical}`:""}{r.campaign_name?` · ${r.campaign_name}`:""}</span>
         <span style={{...chip(r.account_manager?C.accent:C.red),marginLeft:"auto"}} title={r.account_name||"No HubSpot account linked"}>{r.account_manager?`AM: ${r.account_manager}`:(r.account_name?"No AM in HubSpot":"Not linked to HubSpot")}</span>
       </div>
       <div style={{fontSize:12.5,color:C.text,lineHeight:1.5,marginBottom:5}}>{r.message}</div>
+      {(()=>{const p=profFor(r);const steps=p?.first_moves?.[r.metric];const pn=partnerNotes(r);if(!steps?.length&&!pn.length)return null;
+        const first=s2=>String(s2||"").split(/\s+/)[0];
+        return <div style={{margin:"2px 0 6px",padding:"6px 10px",borderLeft:`3px solid ${C.accent}`,background:"rgba(255,255,255,0.02)",borderRadius:4}}>
+          {pn.map((n,j)=><div key={j} style={{fontSize:12,color:C.text,marginBottom:3,display:"flex",gap:6,alignItems:"baseline",flexWrap:"wrap"}}>
+            {DRAFT_TAG[n.draft]?.[0]?<span style={chip(DRAFT_TAG[n.draft][1])}>{DRAFT_TAG[n.draft][0]}</span>:null}
+            <span><b>{first(n.am)}'s note:</b> {n.note}</span></div>)}
+          {steps?.length>0&&<div><div style={{fontSize:10.5,fontWeight:700,color:C.sub,textTransform:"uppercase",letterSpacing:"0.05em",margin:"2px 0"}}>{first(p.am)}'s first moves</div>
+            <ol style={{margin:"0 0 0 18px",padding:0,fontSize:12,color:C.text,lineHeight:1.5}}>{steps.map((t,j)=><li key={j}>{t}</li>)}</ol></div>}
+        </div>;})()}
+      {drafts.some(d=>String(d.alert_id)===String(r.id))&&<AlertDraftsPanel drafts={drafts.filter(d=>String(d.alert_id)===String(r.id))} myEmail={myEmail}
+        profile={amProfiles.find(p=>String(p.am)===String(drafts.find(d=>String(d.alert_id)===String(r.id))?.am))} onChanged={()=>loadDrafts((rows||[]).map(x=>x.id))}/>}
       <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
         <span style={{fontSize:10.5,color:C.dim}}>{r.date} · first seen {fmtT(r.first_seen_at)} ET{r.times_seen>1?` · checked ${r.times_seen} times`:""}{r.avg_call_s!=null&&r.baseline_avg_call_s!=null?` · avg call ${fmtS(r.avg_call_s)} vs ${fmtS(r.baseline_avg_call_s)}`:""}</span>
         <div style={{marginLeft:"auto",display:"flex",gap:6}}>
-          {V4_CALLFLAG[r.metric]&&<Btn outline color={C.sub} onClick={()=>openCalls(V4_CALLFLAG[r.metric])} style={{padding:"3px 10px",fontSize:11}}>📄 Flagged calls</Btn>}
+          {V4_CALLFLAG[r.metric]&&openCalls&&<Btn outline color={C.sub} onClick={()=>openCalls(V4_CALLFLAG[r.metric])} style={{padding:"3px 10px",fontSize:11}}>📄 Flagged calls</Btn>}
           {onViewCalls&&<Btn outline color={C.sub} onClick={()=>onViewCalls(r.side,r.subject)} style={{padding:"3px 10px",fontSize:11}}>Calls for {r.side}</Btn>}
           <Btn outline color={noteFor===r.id?C.accent:C.sub} onClick={()=>{setNoteFor(noteFor===r.id?null:r.id);setNoteText("");}} style={{padding:"3px 10px",fontSize:11}}>📝 Note{notes.some(n=>n.subject===r.subject&&n.side===r.side)?` (${notes.filter(n=>n.subject===r.subject&&n.side===r.side).length})`:""}</Btn>
           <Btn outline color={C.green} onClick={()=>review(r,"acked","What was done? (kept on the record)")} style={{padding:"3px 10px",fontSize:11}}>✓ Handled…</Btn>
@@ -22008,13 +23732,17 @@ function AlertsPage({user,data,onViewCalls}){
     ["overdue_invoices","Overdue invoices"],
   ];
   const exOf=m=>extra.filter(a=>a.metric===m);
+  // An account manager's profile can hide old-engine tiles they do not own
+  // (Dec 9: overdue invoices belong to finance).
+  const [hideTiles,setHideTiles]=useState([]);
+  useEffect(()=>{if(!myEmail)return;sb("GET",`alert_am_profiles?email=eq.${encodeURIComponent(myEmail)}&select=hide_tiles`).then(r=>setHideTiles(r?.[0]?.hide_tiles||[])).catch(()=>{});},[myEmail]);
   const tiles=[
     {id:"fixnow",label:"Fix these now",n:now.length,hot:now.some(r=>r.risk||r.sev==="high"),drive:{view:"now",cat:"All"}},
     ...[["Compliance","Compliance flags"],["Call a pub","Call a pub"],["Call a buyer","Call a buyer"],["Fix routing","Fix routing"],["Renegotiate","Renegotiate"]].map(([c,label])=>{
       const its=weekCat(c);
       return {id:c,label,n:its.length,hot:its.some(r=>r.risk||r.sev==="high"),drive:{view:"week",cat:c}};
     }),
-    ...ENGINE_TILES.map(([m,label])=>{
+    ...ENGINE_TILES.filter(([m])=>!hideTiles.includes(m)).map(([m,label])=>{
       const its=exOf(m);
       return {id:m,label,n:its.length,hot:its.some(a=>a.severity==="critical"),engine:true};
     }),
@@ -22171,6 +23899,7 @@ function AlertsPage({user,data,onViewCalls}){
         </button>;})}
     </div>
 
+    <DailyReportsPanel user={user}/>
     <AccountAlerts user={user} onViewCalls={onViewCalls} openCalls={f=>{openCalls(f);setTimeout(()=>{const el=document.getElementById("pc-calls");if(el)el.scrollIntoView({behavior:"smooth",block:"start"});},80);}} onCount={setV4Red}/>
 
     {selTile&&<div style={{...card,marginBottom:14,borderLeft:`3px solid ${C.accent}`}}>
@@ -22219,7 +23948,6 @@ function AlertsPage({user,data,onViewCalls}){
     <NyalaProfitCoach data={data} driveRef={pcDrive} onLists={onCoachLists} onDrill={t=>drillRef.current(t)}/>
   </div>;
 }
-
 // ─────────────────────────── Ask Claude ───────────────────────────
 // Floating dashboard assistant (bottom-right on every page). Questions go to
 // the ask-claude edge function: Claude Haiku with ONE read-only tool over
@@ -22227,6 +23955,8 @@ function AlertsPage({user,data,onViewCalls}){
 // memory for the session only.
 function AskClaude(){
   const [openP,setOpenP]=useState(false);
+  // one-time tip (Dec 8 meeting: questions go to Ask Claude first, then a person)
+  const [tip,setTip]=useState(()=>{try{return localStorage.getItem("ask_claude_tip_seen")!=="1";}catch(e){return false;}});
   const [msgs,setMsgs]=useState([]); // {role,content}
   const [input,setInput]=useState("");
   const [busy,setBusy]=useState(false);
@@ -22277,7 +24007,11 @@ function AskClaude(){
       </div>
       <div style={{padding:"0 12px 8px",fontSize:10,color:C.dim}}>Read-only: it can look things up and point you to the right page, never change data.</div>
     </div>}
-    <button onClick={()=>setOpenP(!openP)} title="Ask Claude about the dashboard" style={{marginLeft:"auto",display:"block",width:52,height:52,borderRadius:"50%",background:openP?C.surface:C.accent,color:openP?C.sub:C.accentFg,border:openP?`1px solid ${C.border}`:"none",boxShadow:C.shadow,cursor:"pointer",fontSize:21,fontWeight:700,float:"right"}}>{openP?"✕":"✳"}</button>
+    {!openP&&tip&&<div style={{width:250,background:C.surface,border:`1px solid ${C.accent}`,borderRadius:12,boxShadow:C.shadow,padding:"10px 12px",marginBottom:8,fontSize:12,color:C.text,lineHeight:1.5}}>
+      <b>Got a question? Ask Claude first.</b> It can look up any number on the dashboard, including history, and tell you where things are. Ask a colleague when it is about a relationship or something only they know.
+      <div style={{textAlign:"right",marginTop:6}}><button onClick={()=>{setTip(false);try{localStorage.setItem("ask_claude_tip_seen","1");}catch(e){}}} style={{background:"none",border:"none",color:C.accent,cursor:"pointer",fontSize:11.5,fontWeight:700}}>Got it</button></div>
+    </div>}
+    <button onClick={()=>{setOpenP(!openP);if(tip){setTip(false);try{localStorage.setItem("ask_claude_tip_seen","1");}catch(e){}}}} title="Ask Claude about the dashboard" style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:8,height:46,padding:openP?"0 16px":"0 18px 0 14px",borderRadius:23,background:openP?C.surface:C.accent,color:openP?C.sub:C.accentFg,border:openP?`1px solid ${C.border}`:"none",boxShadow:C.shadow,cursor:"pointer",fontSize:14,fontWeight:700,float:"right"}}>{openP?"✕ Close":<><span style={{fontSize:19}}>✳</span>Ask Claude</>}</button>
   </div>;
 }
 
@@ -23757,6 +25491,12 @@ export default function App() {
   const funToday=useFunToday(!!token);
   const [nav,setNav]=useState(()=>localStorage.getItem("nyala_nav")||"dashboard");
   function goNav(n){setNav(n);localStorage.setItem("nyala_nav",n);}
+  // Opened from an alert email: ?alert=<id> goes to the Alerts page and that card.
+  useEffect(()=>{try{const q=new URLSearchParams(location.search).get("alert");
+    if(q&&/^\d+$/.test(q)){sessionStorage.setItem("dash_open_alert",q);goNav("alerts");history.replaceState(null,"",location.pathname);}
+    // Opened from the morning client-reports email: ?reports=<date>
+    const rp=new URLSearchParams(location.search).get("reports");
+    if(rp&&/^\d{4}-\d{2}-\d{2}$/.test(rp)){sessionStorage.setItem("dash_open_reports",rp);goNav("alerts");history.replaceState(null,"",location.pathname);}}catch(_e){}},[]);
   const [analysisModule,setAnalysisModule]=usePersistentState("analysis_module","analysis");
   const [configModule,setConfigModule]=usePersistentState("config_module","config");
   const [peopleModule,setPeopleModule]=usePersistentState("people_module","team");
@@ -23774,12 +25514,61 @@ export default function App() {
   const [callsLoading,setCallsLoading]=useState(false);
   const [dataAt,setDataAt]=useState(null);
   const [globalFilters,setGlobalFilters]=usePersistentState("global_filters",{client:"All",publisher:"All",vertical:"All",lead_type:"All",duration:"All"});
+  const [navMini,setNavMini]=usePersistentState("nav_mini",false);
+  // Dec 10 review: the top filter has to narrow every page, not only the few
+  // that read globalFilters themselves. Pages get a filtered copy of the
+  // call, ledger and actuals rows (master lists stay whole so pickers and
+  // editors keep working); pages that load their own data (Pings & Bids) read
+  // the same filters from GlobalFilterCtx.
+  const gfOn=k=>globalFilters[k]&&globalFilters[k]!=="All";
+  const viewData=React.useMemo(()=>{
+    if(!["client","publisher","vertical","lead_type","duration","media"].some(gfOn))return data;
+    const ccById=new Map((data.clientCampaigns||[]).map(c=>[c.id,c])),pcById=new Map((data.publisherCampaigns||[]).map(c=>[c.id,c]));
+    const clientNameById=new Map((data.clients||[]).map(c=>[c.id,c.name])),pubNameById=new Map((data.publishers||[]).map(p=>[p.id,p.name]));
+    const mediaOk=c=>!gfOn("media")||(globalFilters.media==="TV"||globalFilters.media==="Digital"?mediaGroup(c.media_type)===globalFilters.media:c.media_type===globalFilters.media);
+    const campOk=c=>!c||((!gfOn("vertical")||c.vertical===globalFilters.vertical)&&(!gfOn("lead_type")||c.lead_type===globalFilters.lead_type)&&(!gfOn("duration")||String(c.duration_seconds)===String(globalFilters.duration))&&mediaOk(c));
+    const campFilters=gfOn("vertical")||gfOn("lead_type")||gfOn("duration")||gfOn("media");
+    const callOk=r=>{
+      if(gfOn("client")&&r.client!==globalFilters.client)return false;
+      if(gfOn("publisher")&&r.publisher!==globalFilters.publisher)return false;
+      if(campFilters){const c=ccById.get(r.client_campaign_id)||pcById.get(r.publisher_campaign_id);if(!c||!campOk(c))return false;}
+      return true;};
+    const byClient=r=>!gfOn("client")||r.client===globalFilters.client;
+    const byPub=r=>!gfOn("publisher")||r.publisher===globalFilters.publisher;
+    return {...data,
+      callgridCalls:(data.callgridCalls||[]).filter(callOk),
+      arRows:gfOn("publisher")?data.arRows:(data.arRows||[]).filter(byClient),
+      apRows:gfOn("client")?data.apRows:(data.apRows||[]).filter(byPub),
+      actuals:(data.actuals||[]).filter(r=>byClient(r)&&(!campFilters||campOk(ccById.get(r.client_campaign_id)))),
+      pubActuals:(data.pubActuals||[]).filter(r=>byPub(r)&&(!campFilters||campOk(pcById.get(r.publisher_campaign_id)))),
+      // pre-summed CallGrid daily totals carry a campaign id: filter through it
+      dailyTotals:(data.dailyTotals||[]).filter(r=>{const c=ccById.get(r.client_campaign_id);
+        if(gfOn("publisher"))return false; // buyer-side totals are not split by publisher
+        if(gfOn("client")&&(!c||clientNameById.get(c.client_id)!==globalFilters.client))return false;
+        return !campFilters||campOk(c);}),
+      dailyTotalsPub:(data.dailyTotalsPub||[]).filter(r=>{const c=pcById.get(r.publisher_campaign_id);
+        if(gfOn("client"))return false; // publisher-side totals are not split by client
+        if(gfOn("publisher")&&(!c||pubNameById.get(c.publisher_id)!==globalFilters.publisher))return false;
+        return !campFilters||campOk(c);}),
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[data,globalFilters]);
+  // CallGrid names behind the chosen client (its buyer names) and publisher
+  const gfCtx=React.useMemo(()=>{
+    const cl=gfOn("client")?(data.clients||[]).find(c=>c.name===globalFilters.client):null;
+    const buyers=cl?[cl.name,...String(cl.callgrid_buyer_name||"").split(",")].map(x=>x.trim()).filter(Boolean):[];
+    const vendors=gfOn("publisher")?[globalFilters.publisher]:[];
+    return {filters:globalFilters,buyers,vendors,label:[gfOn("client")&&globalFilters.client,gfOn("publisher")&&globalFilters.publisher].filter(Boolean).join(" · ")};
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[data.clients,globalFilters]);
   // Filter campaigns/data by global filters
   function filterByGlobal(campaigns, isClient=true) {
     return campaigns.filter(cc=>{
       if (globalFilters.vertical!=="All" && cc.vertical!==globalFilters.vertical) return false;
       if (globalFilters.lead_type!=="All" && cc.lead_type!==globalFilters.lead_type) return false;
       if (globalFilters.duration!=="All" && String(cc.duration_seconds)!==String(globalFilters.duration)) return false;
+      const gm=globalFilters.media||"All";
+      if (gm!=="All" && ((gm==="TV"||gm==="Digital")?mediaGroup(cc.media_type)!==gm:cc.media_type!==gm)) return false;
       return true;
     });
   }
@@ -23902,7 +25691,11 @@ export default function App() {
       // Stage 1: everything except call history — the app paints and is
       // usable in a couple of seconds. Existing call data (if any) is kept
       // so background refreshes never blank out call-derived views.
-      setData(d=>({arRows:resolvedAR,apRows:resolvedAP,invoiceLineItems,dailyTotals,dailyTotalsPub,actuals:resolvedActuals,pubActuals:resolvedPubActuals,callgridCalls:d.callgridCalls,tvCampaigns,tvCampaignClients,tvCampaignNetworks,tvBookings,tvBuyLines,mediaPlans,tvLineCreatives,tvAirings,tvIOs,tvPhoneNumbers,tvNumberAssignments,tvCreatives,tvCreativeNumbers,tvApLedger,tvArLedger,clients,publishers,networks,clientCampaigns:parsedCC,publisherCampaigns,campaignLinks,pubCampaignRates,clientCampaignRates,onboardingChecklists,notifPrefs}));
+      setData(d=>({arRows:resolvedAR,apRows:resolvedAP,invoiceLineItems,dailyTotals,dailyTotalsPub,actuals:resolvedActuals,pubActuals:resolvedPubActuals,callgridCalls:d.callgridCalls,tvCampaigns,tvCampaignClients,tvCampaignNetworks,tvBookings,tvBuyLines,mediaPlans,tvLineCreatives,tvAirings,tvIOs,tvPhoneNumbers,tvNumberAssignments,tvCreatives,tvCreativeNumbers,tvApLedger,tvArLedger,
+        // client and publisher lists A to Z everywhere they are picked from (Dec 10 review: the ledger pickers were in random order)
+        clients:[...(clients||[])].sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),undefined,{sensitivity:"base"})),
+        publishers:[...(publishers||[])].sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),undefined,{sensitivity:"base"})),
+        networks,clientCampaigns:parsedCC,publisherCampaigns,campaignLinks,pubCampaignRates,clientCampaignRates,onboardingChecklists,notifPrefs}));
       setDataAt(new Date());
       // Stage 2: call history is by far the largest table — load it in the
       // background (parallel pages) and hydrate call-derived views when done.
@@ -24017,17 +25810,21 @@ export default function App() {
     {id:"people",label:"People",icon:"⊕"},
   ];
   const visibleNav=NAV_BY_ROLE[myRole]?navItems.filter(i=>NAV_BY_ROLE[myRole].includes(i.id)):navItems;
+  // The sidebar folds to an icon rail (Dec 10 review: wide tables need the room)
   return <div key={isDark?"dark":"light"} style={{display:"flex",minHeight:"100vh",background:pageBg(),color:C.text,fontFamily:"'Inter','Segoe UI',system-ui,sans-serif",position:"relative",zIndex:0}}>
     <VfxLayer dark={isDark} theme={funToday.theme}/>
-    <div style={{width:220,background:`linear-gradient(180deg, ${C.surface}, ${C.bg})`,borderRight:`1px solid ${C.border}`,display:"flex",flexDirection:"column",flexShrink:0,position:"sticky",top:0,height:"100vh",overflowY:"auto"}}>
-      <div style={{padding:"24px 20px 20px",borderBottom:`1px solid ${C.border}`}}>
-        <div className="o-logo" style={{display:"flex",alignItems:"center",gap:8}}><BrandWord size={24}/></div>
-        <div style={{fontSize:11,color:C.sub,marginTop:2}}>Operations Dashboard</div>
+    <div style={{width:navMini?52:220,transition:"width .15s",background:`linear-gradient(180deg, ${C.surface}, ${C.bg})`,borderRight:`1px solid ${C.border}`,display:"flex",flexDirection:"column",flexShrink:0,position:"sticky",top:0,height:"100vh",overflowY:"auto",overflowX:"hidden"}}>
+      <div style={{padding:navMini?"14px 6px":"24px 20px 20px",borderBottom:`1px solid ${C.border}`,position:"relative"}}>
+        {!navMini&&<><div className="o-logo" style={{display:"flex",alignItems:"center",gap:8}}><BrandWord size={24}/></div>
+        <div style={{fontSize:11,color:C.sub,marginTop:2}}>Operations Dashboard</div></>}
+        <button onClick={()=>setNavMini(!navMini)} title={navMini?"Show the menu":"Hide the menu"} aria-label={navMini?"Show the menu":"Hide the menu"}
+          style={navMini?{display:"block",margin:"0 auto",background:"none",border:`1px solid ${C.border}`,borderRadius:6,color:C.sub,cursor:"pointer",fontSize:13,padding:"3px 9px"}
+            :{position:"absolute",top:10,right:8,background:"none",border:`1px solid ${C.border}`,borderRadius:6,color:C.sub,cursor:"pointer",fontSize:12,padding:"1px 7px"}}>{navMini?"»":"«"}</button>
       </div>
-      <nav style={{flex:1,padding:"12px 8px"}}>
-        {visibleNav.map(item=><button key={item.id} className={"o-nav"+(nav===item.id?" on":"")} onClick={()=>goNav(item.id)} style={{display:"flex",alignItems:"center",gap:10,width:"100%",padding:"9px 12px",borderRadius:8,marginBottom:2,background:nav===item.id?`linear-gradient(90deg, ${C.accent}26, transparent)`:"transparent",border:"1px solid transparent",boxShadow:nav===item.id?`inset 3px 0 0 ${C.accent}`:"none",color:nav===item.id?C.accent:C.sub,fontSize:13,fontWeight:nav===item.id?600:400,cursor:"pointer",textAlign:"left"}}><span className="o-nav-ic" style={{fontSize:14,opacity:0.8}}>{item.icon}</span>{item.label}</button>)}
+      <nav style={{flex:1,padding:navMini?"12px 4px":"12px 8px"}}>
+        {visibleNav.map(item=><button key={item.id} className={"o-nav"+(nav===item.id?" on":"")} onClick={()=>goNav(item.id)} style={{display:"flex",alignItems:"center",gap:10,width:"100%",padding:"9px 12px",borderRadius:8,marginBottom:2,background:nav===item.id?`linear-gradient(90deg, ${C.accent}26, transparent)`:"transparent",border:"1px solid transparent",boxShadow:nav===item.id?`inset 3px 0 0 ${C.accent}`:"none",color:nav===item.id?C.accent:C.sub,fontSize:13,fontWeight:nav===item.id?600:400,cursor:"pointer",textAlign:"left",...(navMini?{justifyContent:"center",padding:"9px 0",gap:0}:{})}} title={navMini?item.label:undefined}><span className="o-nav-ic" style={{fontSize:14,opacity:0.8}}>{item.icon}</span>{!navMini&&item.label}</button>)}
       </nav>
-      <div style={{padding:"12px 12px 20px",borderTop:`1px solid ${C.border}`}}>
+      <div style={{padding:"12px 12px 20px",borderTop:`1px solid ${C.border}`,display:navMini?"none":"block"}}>
         <div style={{fontSize:11,color:C.sub,marginBottom:8,overflow:"hidden",textOverflow:"ellipsis"}}>{user.email}</div>
         <button onClick={()=>loadData()} disabled={loading} style={{width:"100%",background:"none",border:`1px solid ${C.border}`,borderRadius:6,color:C.sub,cursor:loading?"wait":"pointer",fontSize:12,padding:"7px",marginBottom:8}}>
           {loading?"Refreshing…":`↻ Refresh Data${dataAt?" · "+dataAt.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):""}`}
@@ -24050,8 +25847,9 @@ export default function App() {
       </div>
     </div>
     <div style={{flex:1,overflow:"auto",display:"flex",flexDirection:"column"}}>
-      <GlobalFilters data={data} filters={globalFilters} onChange={setGlobalFilters} onClear={()=>setGlobalFilters({client:"All",publisher:"All",vertical:"All",lead_type:"All",duration:"All"})}/>
+      <GlobalFilters data={data} filters={globalFilters} onChange={setGlobalFilters} onClear={()=>setGlobalFilters({client:"All",publisher:"All",vertical:"All",lead_type:"All",duration:"All",media:"All"})}/>
       {FEATURES.askClaude&&<AskClaude/>}
+      <GlobalFilterCtx.Provider value={gfCtx}>
       <div style={{flex:1,overflow:"auto"}}>
       <div style={{maxWidth:"100%",padding:"20px 28px"}}>
         {loading&&<div style={{marginBottom:16}}><Skeleton kpis={4} rows={6}/></div>}
@@ -24059,18 +25857,18 @@ export default function App() {
         <FunBanners banners={funToday.banners}/>
         <ErrorBoundary key={nav}>
         <div className="o-page">
-        {nav==="dashboard"&&<Dashboard data={data}/>}
-        {nav==="sotu"&&<StateOfUnion data={data} user={user}/>}
-        {nav==="alerts"&&<AlertsPage user={user} data={data} onViewCalls={(side,name)=>{
+        {nav==="dashboard"&&<Dashboard data={viewData}/>}
+        {nav==="sotu"&&<StateOfUnion data={viewData} user={user}/>}
+        {nav==="alerts"&&<AlertsPage user={user} data={viewData} onViewCalls={(side,name)=>{
           try{localStorage.setItem("ci_jump",JSON.stringify({side,name,t:Date.now()}));}catch(e){}
           setAnalysisModule("callintel");goNav("analysis");
         }}/>}
         {nav==="calendar"&&<CalendarPage user={user}/>}
-        {nav==="qa"&&<QAPage data={data}/>}
+        {nav==="qa"&&<QAPage data={viewData} user={user}/>}
         {nav==="creative"&&<CreativeLabs user={user}/>}
-        {nav==="projections"&&<Projections clientCampaigns={data.clientCampaigns} publisherCampaigns={data.publisherCampaigns} campaignLinks={data.campaignLinks} settings={settings} onSaveSettings={saveSettings} tvCampaigns={data.tvCampaigns||[]} tvCampaignClients={data.tvCampaignClients||[]} tvCampaignNetworks={data.tvCampaignNetworks||[]} tvBookings={data.tvBookings||[]} callgridCalls={data.callgridCalls||[]} clientCampaignRates={data.clientCampaignRates||[]} pubCampaignRates={data.pubCampaignRates||[]} arRows={data.arRows||[]} apRows={data.apRows||[]}/>}
-        {nav==="actuals"&&<Actuals actuals={data.actuals} pubActuals={data.pubActuals} callgridCalls={data.callgridCalls} clients={data.clients} publishers={data.publishers} clientCampaigns={filterByGlobal(data.clientCampaigns)} publisherCampaigns={filterByGlobal(data.publisherCampaigns,false)} campaignLinks={data.campaignLinks} onRefresh={loadData} callgridConfig={callgridConfig} onSaveCallGridConfig={saveCallGridConfig} globalFilters={globalFilters} tvBookings={data.tvBookings||[]} tvCampaigns={data.tvCampaigns||[]} tvCreatives={data.tvCreatives||[]} networks={data.networks||[]}/>}
-        {nav==="pricing"&&<PricingView clients={data.clients||[]} publishers={data.publishers||[]} clientCampaigns={data.clientCampaigns||[]} publisherCampaigns={data.publisherCampaigns||[]} campaignLinks={data.campaignLinks||[]} callgridCalls={data.callgridCalls||[]} callsLoading={callsLoading}/>}
+        {nav==="projections"&&<Projections clientCampaigns={viewData.clientCampaigns} publisherCampaigns={viewData.publisherCampaigns} campaignLinks={viewData.campaignLinks} settings={settings} onSaveSettings={saveSettings} tvCampaigns={viewData.tvCampaigns||[]} tvCampaignClients={viewData.tvCampaignClients||[]} tvCampaignNetworks={viewData.tvCampaignNetworks||[]} tvBookings={viewData.tvBookings||[]} callgridCalls={viewData.callgridCalls||[]} clientCampaignRates={viewData.clientCampaignRates||[]} pubCampaignRates={viewData.pubCampaignRates||[]} arRows={viewData.arRows||[]} apRows={viewData.apRows||[]}/>}
+        {nav==="actuals"&&<Actuals actuals={viewData.actuals} pubActuals={viewData.pubActuals} callgridCalls={viewData.callgridCalls} clients={viewData.clients} publishers={viewData.publishers} clientCampaigns={filterByGlobal(viewData.clientCampaigns)} publisherCampaigns={filterByGlobal(viewData.publisherCampaigns,false)} campaignLinks={viewData.campaignLinks} onRefresh={loadData} callgridConfig={callgridConfig} onSaveCallGridConfig={saveCallGridConfig} globalFilters={globalFilters} tvBookings={viewData.tvBookings||[]} tvCampaigns={viewData.tvCampaigns||[]} tvCreatives={viewData.tvCreatives||[]} networks={viewData.networks||[]}/>}
+        {nav==="pricing"&&<PricingView clients={viewData.clients||[]} publishers={viewData.publishers||[]} clientCampaigns={viewData.clientCampaigns||[]} publisherCampaigns={viewData.publisherCampaigns||[]} campaignLinks={viewData.campaignLinks||[]} callgridCalls={viewData.callgridCalls||[]} callsLoading={callsLoading}/>}
         {nav==="analysis"&&(()=>{
           const allowed=NAV_BY_ROLE[myRole]&&ANALYSIS_MODS_BY_ROLE[myRole]
             ?ANALYSIS_MODULES.filter(m=>ANALYSIS_MODS_BY_ROLE[myRole].includes(m.id))
@@ -24081,17 +25879,17 @@ export default function App() {
               {allowed.map(m=><button key={m.id} onClick={()=>setAnalysisModule(m.id)}
                 style={{background:mod===m.id?C.accent:"transparent",color:mod===m.id?C.accentFg:C.sub,border:`1px solid ${mod===m.id?C.accent:C.border}`,borderRadius:6,padding:"7px 14px",fontSize:13,fontWeight:600,cursor:"pointer"}}>{m.label}</button>)}
             </div>
-            {mod==="analysis"&&<Analysis arRows={data.arRows} apRows={data.apRows} actuals={data.actuals} callgridCalls={data.callgridCalls||[]} clientCampaigns={filterByGlobal(data.clientCampaigns)} publisherCampaigns={filterByGlobal(data.publisherCampaigns,false)} campaignLinks={data.campaignLinks} settings={settings} globalFilters={globalFilters} clients={data.clients} publishers={data.publishers} tvBookings={data.tvBookings||[]} tvCampaigns={data.tvCampaigns||[]} tvCreatives={data.tvCreatives||[]} networks={data.networks||[]} tvBuyLines={data.tvBuyLines||[]}/>}
-            {mod==="cashflow"&&<CashFlow clients={data.clients||[]} publishers={data.publishers||[]} clientCampaigns={data.clientCampaigns||[]} publisherCampaigns={data.publisherCampaigns||[]} callgridCalls={data.callgridCalls||[]}/>}
-            {mod==="perfreport"&&<PerfReport clients={data.clients||[]} publishers={data.publishers||[]} clientCampaigns={data.clientCampaigns||[]} publisherCampaigns={data.publisherCampaigns||[]} callgridCalls={data.callgridCalls||[]} dailyTotals={data.dailyTotals||[]} dailyTotalsPub={data.dailyTotalsPub||[]} onRefresh={loadData}/>}
-            {mod==="dispos"&&<Dispositions clients={data.clients||[]} callgridCalls={data.callgridCalls||[]} user={user}/>}
-            {mod==="callintel"&&<CallIntel data={data}/>}
+            {mod==="analysis"&&<Analysis arRows={viewData.arRows} apRows={viewData.apRows} actuals={viewData.actuals} callgridCalls={viewData.callgridCalls||[]} clientCampaigns={filterByGlobal(viewData.clientCampaigns)} publisherCampaigns={filterByGlobal(viewData.publisherCampaigns,false)} campaignLinks={viewData.campaignLinks} settings={settings} globalFilters={globalFilters} clients={viewData.clients} publishers={viewData.publishers} tvBookings={viewData.tvBookings||[]} tvCampaigns={viewData.tvCampaigns||[]} tvCreatives={viewData.tvCreatives||[]} networks={viewData.networks||[]} tvBuyLines={viewData.tvBuyLines||[]}/>}
+            {mod==="cashflow"&&<CashFlow clients={viewData.clients||[]} publishers={viewData.publishers||[]} clientCampaigns={viewData.clientCampaigns||[]} publisherCampaigns={viewData.publisherCampaigns||[]} callgridCalls={viewData.callgridCalls||[]}/>}
+            {mod==="perfreport"&&<PerfReport clients={viewData.clients||[]} publishers={viewData.publishers||[]} clientCampaigns={viewData.clientCampaigns||[]} publisherCampaigns={viewData.publisherCampaigns||[]} callgridCalls={viewData.callgridCalls||[]} dailyTotals={viewData.dailyTotals||[]} dailyTotalsPub={viewData.dailyTotalsPub||[]} onRefresh={loadData}/>}
+            {mod==="dispos"&&<Dispositions clients={viewData.clients||[]} callgridCalls={viewData.callgridCalls||[]} user={user}/>}
+            {mod==="callintel"&&<CallIntel data={viewData}/>}
             {mod==="pingbids"&&<PingsBids/>}
           </div>;
         })()}
-        {nav==="clientreports"&&<ExternalReports clients={data.clients} clientCampaigns={data.clientCampaigns||[]} arRows={data.arRows||[]} callgridCalls={data.callgridCalls||[]} actuals={data.actuals||[]} dailyTotals={data.dailyTotals||[]} onRefresh={loadData}/>}
-        {nav==="billing"&&<Billing arRows={data.arRows} apRows={data.apRows} invoiceLineItems={data.invoiceLineItems||[]} onRefresh={loadData} clients={data.clients} publishers={data.publishers} clientCampaigns={filterByGlobal(data.clientCampaigns)} publisherCampaigns={filterByGlobal(data.publisherCampaigns,false)} pubActuals={data.pubActuals} actuals={data.actuals} callgridCalls={data.callgridCalls||[]} globalFilters={globalFilters} tvApLedger={data.tvApLedger||[]} tvArLedger={data.tvArLedger||[]} tvCampaigns={data.tvCampaigns||[]} networks={data.networks||[]}/>}
-        {nav==="tv"&&<TVBooking tvCampaigns={data.tvCampaigns} tvCampaignClients={data.tvCampaignClients} tvCampaignNetworks={data.tvCampaignNetworks} tvBookings={data.tvBookings} tvBuyLines={data.tvBuyLines||[]} mediaPlans={data.mediaPlans||[]} tvLineCreatives={data.tvLineCreatives||[]} tvAirings={data.tvAirings||[]} callgridCalls={data.callgridCalls||[]} tvIOs={data.tvIOs||[]} tvPhoneNumbers={data.tvPhoneNumbers||[]} tvNumberAssignments={data.tvNumberAssignments||[]} tvCreatives={data.tvCreatives||[]} tvCreativeNumbers={data.tvCreativeNumbers||[]} tvApLedger={data.tvApLedger||[]} tvArLedger={data.tvArLedger||[]} networks={data.networks||[]} clients={data.clients||[]} clientCampaigns={data.clientCampaigns||[]} onRefresh={loadData} patchRow={patchRow}/>}
+        {nav==="clientreports"&&<ExternalReports clients={viewData.clients} clientCampaigns={viewData.clientCampaigns||[]} arRows={viewData.arRows||[]} callgridCalls={viewData.callgridCalls||[]} actuals={viewData.actuals||[]} dailyTotals={viewData.dailyTotals||[]} onRefresh={loadData}/>}
+        {nav==="billing"&&<Billing myRole={myRole} arRows={viewData.arRows} apRows={viewData.apRows} invoiceLineItems={viewData.invoiceLineItems||[]} onRefresh={loadData} clients={viewData.clients} publishers={viewData.publishers} clientCampaigns={filterByGlobal(viewData.clientCampaigns)} publisherCampaigns={filterByGlobal(viewData.publisherCampaigns,false)} pubActuals={viewData.pubActuals} actuals={viewData.actuals} callgridCalls={viewData.callgridCalls||[]} globalFilters={globalFilters} tvApLedger={viewData.tvApLedger||[]} tvArLedger={viewData.tvArLedger||[]} tvCampaigns={viewData.tvCampaigns||[]} networks={viewData.networks||[]}/>}
+        {nav==="tv"&&<TVBooking tvCampaigns={viewData.tvCampaigns} tvCampaignClients={viewData.tvCampaignClients} tvCampaignNetworks={viewData.tvCampaignNetworks} tvBookings={viewData.tvBookings} tvBuyLines={viewData.tvBuyLines||[]} mediaPlans={viewData.mediaPlans||[]} tvLineCreatives={viewData.tvLineCreatives||[]} tvAirings={viewData.tvAirings||[]} callgridCalls={viewData.callgridCalls||[]} tvIOs={viewData.tvIOs||[]} tvPhoneNumbers={viewData.tvPhoneNumbers||[]} tvNumberAssignments={viewData.tvNumberAssignments||[]} tvCreatives={viewData.tvCreatives||[]} tvCreativeNumbers={viewData.tvCreativeNumbers||[]} tvApLedger={viewData.tvApLedger||[]} tvArLedger={viewData.tvArLedger||[]} networks={viewData.networks||[]} clients={viewData.clients||[]} clientCampaigns={viewData.clientCampaigns||[]} onRefresh={loadData} patchRow={patchRow}/>}
         {nav==="config"&&(()=>{
           const allowed=NAV_BY_ROLE[myRole]&&CONFIG_MODS_BY_ROLE[myRole]
             ?CONFIG_MODULES.filter(m=>CONFIG_MODS_BY_ROLE[myRole].includes(m.id))
@@ -24102,11 +25900,11 @@ export default function App() {
               {allowed.map(m=><button key={m.id} onClick={()=>setConfigModule(m.id)}
                 style={{background:mod===m.id?C.accent:"transparent",color:mod===m.id?C.accentFg:C.sub,border:`1px solid ${mod===m.id?C.accent:C.border}`,borderRadius:6,padding:"7px 14px",fontSize:13,fontWeight:600,cursor:"pointer"}}>{m.label}</button>)}
             </div>
-            {mod==="config"&&<Configuration clients={data.clients||[]} publishers={data.publishers||[]} clientCampaigns={data.clientCampaigns||[]} publisherCampaigns={data.publisherCampaigns||[]} campaignLinks={data.campaignLinks||[]} pubCampaignRates={data.pubCampaignRates||[]} clientCampaignRates={data.clientCampaignRates||[]} notifPrefs={data.notifPrefs||[]} onRefresh={loadData}/>}
+            {mod==="config"&&<Configuration clients={viewData.clients||[]} publishers={viewData.publishers||[]} clientCampaigns={viewData.clientCampaigns||[]} publisherCampaigns={viewData.publisherCampaigns||[]} campaignLinks={viewData.campaignLinks||[]} pubCampaignRates={viewData.pubCampaignRates||[]} clientCampaignRates={viewData.clientCampaignRates||[]} notifPrefs={viewData.notifPrefs||[]} onRefresh={loadData}/>}
             {mod==="integrations"&&<Integrations onRefresh={loadData}/>}
           </div>;
         })()}
-        {nav==="crm"&&<CRM clients={data.clients||[]} publishers={data.publishers||[]} clientCampaigns={data.clientCampaigns||[]} publisherCampaigns={data.publisherCampaigns||[]} currentUser={user}/>}
+        {nav==="crm"&&<CRM clients={viewData.clients||[]} publishers={viewData.publishers||[]} clientCampaigns={viewData.clientCampaigns||[]} publisherCampaigns={viewData.publisherCampaigns||[]} currentUser={user}/>}
         {nav==="people"&&(()=>{
           const allowed=NAV_BY_ROLE[myRole]&&PEOPLE_MODS_BY_ROLE[myRole]
             ?PEOPLE_MODULES.filter(m=>PEOPLE_MODS_BY_ROLE[myRole].includes(m.id))
@@ -24118,7 +25916,7 @@ export default function App() {
                 style={{background:mod===m.id?C.accent:"transparent",color:mod===m.id?C.accentFg:C.sub,border:`1px solid ${mod===m.id?C.accent:C.border}`,borderRadius:6,padding:"7px 14px",fontSize:13,fontWeight:600,cursor:"pointer"}}>{m.label}</button>)}
             </div>
             {mod==="team"&&<Team currentUser={user}/>}
-            {mod==="agents"&&<Agents callgridCalls={data.callgridCalls||[]} user={user}/>}
+            {mod==="agents"&&<Agents callgridCalls={viewData.callgridCalls||[]} user={user}/>}
             {mod==="hr"&&<HRPortal user={user} isAdmin={myRole==="admin"}/>}
           </div>;
         })()}
@@ -24126,6 +25924,7 @@ export default function App() {
         </ErrorBoundary>
       </div>
       </div>
+      </GlobalFilterCtx.Provider>
     </div>
     {showNotifPrefs&&<NotificationPrefsModal email={user.email} onClose={()=>setShowNotifPrefs(false)}/>}
     {showPwModal&&<Modal title="Change Password" onClose={()=>setShowPwModal(false)}>
