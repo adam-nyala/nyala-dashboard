@@ -309,7 +309,11 @@ async function sbAllCallsWindow(opts={}){
   const owner=_cacheOwner();
   let meta=null,cached=null;
   try{[meta,cached]=await Promise.all([_idbGet("calls_meta"),_idbGet("calls_by_day")]);}catch(_e){meta=null;cached=null;}
-  const usable=!opts.full&&meta&&cached&&meta.ver===CALL_CACHE_VER&&meta.owner===owner&&(Date.now()-meta.fullAt)<CALL_FULL_MAX_AGE;
+  // Dec 14: when older calls are corrected (re-attribution), the database
+  // stamps app_meta.calls_rev; a saved copy from before that stamp reloads.
+  let rev=null;
+  try{const r=await sb("GET","app_meta?key=eq.calls_rev&select=value");rev=r?.[0]?.value||null;}catch(_e){/* table not there yet */}
+  const usable=!opts.full&&meta&&cached&&meta.ver===CALL_CACHE_VER&&meta.owner===owner&&(Date.now()-meta.fullAt)<CALL_FULL_MAX_AGE&&(!rev||meta.rev===rev);
   if(usable){
     // incremental: refresh only the days that can still change
     const days=[];const d=new Date();
@@ -330,7 +334,7 @@ async function sbAllCallsWindow(opts={}){
     d.setDate(d.getDate()-1);
   }
   const byDay=await _fetchCallDays(days);
-  try{await _idbPut("calls_by_day",byDay);await _idbPut("calls_meta",{ver:CALL_CACHE_VER,owner,fullAt:Date.now(),firstDate});}catch(_e){/* cache is optional */}
+  try{await _idbPut("calls_by_day",byDay);await _idbPut("calls_meta",{ver:CALL_CACHE_VER,owner,fullAt:Date.now(),firstDate,rev});}catch(_e){/* cache is optional */}
   return _flattenDays(byDay);
 }
 // Paged reads need a UNIQUE sort. Without one Postgres may return rows in a
