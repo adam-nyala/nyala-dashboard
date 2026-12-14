@@ -242,9 +242,11 @@ const FEATURES={
   hubspot:true,      // CRM tab + account sync + status write-back (hubspot-sync / hubspot-write)
   kaliper:true,      // AI call analysis columns/sections (call_analysis, filled by callgrid-insights-sync since Dec 11)
   mercury:false,     // Billing > Bank Feed (mercury-sync)
+  quickbooks:true,   // QuickBooks Online (read-only): Integrations card, QuickBooks Billing rows, Billing > P&L (qbo-auth / qbo-sync)
   roku:false,        // TV > Sync Roku button (roku-sync)
   ioIntake:false,    // Integrations > IO Automation (OmniSure's Zoho Sign flow)
-  askClaude:true,    // floating Ask Claude panel (ask-claude; needs the ANTHROPIC_API_KEY secret)
+  askClaude:false,   // floating Ask Claude panel. OFF until Nyala has its own Anthropic account: set true and add
+                     // Nyala's own ANTHROPIC_API_KEY secret (ask-claude is deployed and ready)
 };
 const GMAIL_CLIENT_ID_ENV=import.meta.env.VITE_GMAIL_CLIENT_ID||"";
 // HubSpot record links. hubspot-sync writes the portal id, UI domain and each
@@ -3608,6 +3610,155 @@ const LEDGER_GEN={ar:false,ap:false};
 // Same idea for the bank sync (Bank Feed is off for Nyala: FEATURES.mercury).
 const BANK_SYNC={on:false};
 const BANK_HISTORY_START="2026-06-24";
+// ── QuickBooks Online (Dec 14) ─────────────────────────────────────────────
+// QuickBooks is the source of truth for invoices and bills: rows from it are
+// read-only here and refresh hourly (qbo-sync). Connecting needs a QuickBooks
+// admin to approve once on Intuit's own screen (qbo-auth); tokens stay on the
+// server and never reach the browser.
+function qboUserToken(){try{return JSON.parse(sessionStorage.getItem("nyala_session")||"null")?.access_token||null;}catch{return null;}}
+async function qboCall(fn,body){
+  const tok=qboUserToken();
+  const r=await fetch(`${SUPABASE_URL}/functions/v1/${fn}`,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${tok||SUPABASE_ANON_KEY}`},body:JSON.stringify(body||{})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||`HTTP ${r.status}`);
+  return j;
+}
+function QboStatus({row}){
+  const st=row.status||"Open";
+  const col=st==="Paid"?C.green:st==="Overdue"?C.red:st==="Sent"?C.teal:C.amber;
+  const billed=Number(row.amount_billed||0),got=Number(row.amount_received??row.amount_paid??0);
+  const tip=`From QuickBooks (read-only). ${got>0&&got<billed?`Partly paid: $${got.toFixed(2)} of $${billed.toFixed(2)}. `:""}Change it in QuickBooks.`;
+  return <span title={tip} style={{display:"inline-flex",alignItems:"center",gap:6}}>
+    <span style={{fontSize:11,fontWeight:700,padding:"3px 9px",borderRadius:10,background:col+"22",color:col}}>{st}{got>0&&got<billed?" (part)":""}</span>
+    <span style={{fontSize:9.5,fontWeight:800,color:C.sub,border:`1px solid ${C.border}`,borderRadius:4,padding:"1px 4px"}}>QB</span>
+  </span>;
+}
+function QboPnlView(){
+  const [rows,setRows]=useState(null);const [err,setErr]=useState(null);
+  useEffect(()=>{(async()=>{try{const r=await sb("POST","rpc/qbo_pnl_compare",{});setRows(Array.isArray(r)?r:[]);}catch(e){setErr(String(e?.message||e));}})();},[]);
+  if(err)return <div style={{...card,color:C.red}}>Could not load the P&L: {err}</div>;
+  if(!rows)return <div style={{...card,color:C.sub}}>Loading…</div>;
+  const has=rows.some(r=>r.qbo_income!=null);
+  const m=v=>v==null?<span style={{color:C.dim}}>—</span>:<span style={mono}>{fmt$(Number(v))}</span>;
+  const diff=(a,b)=>{if(a==null||b==null)return <span style={{color:C.dim}}>—</span>;const d=Number(a)-Number(b);const pct=Number(b)?Math.abs(d)/Math.abs(Number(b)):0;
+    return <span style={{...mono,color:Math.abs(d)<1||pct<0.02?C.green:pct<0.1?C.amber:C.red}}>{d>0?"+":""}{fmt$(d)}</span>;};
+  return <div>
+    <div style={{fontSize:12.5,color:C.sub,marginBottom:12}}>QuickBooks' Profit & Loss by month (accrual), next to what the dashboard counts. <b>Dashboard revenue</b> and <b>publisher cost</b> come from CallGrid calls; <b>AR / AP billed</b> are the Billing rows (mostly QuickBooks invoices and bills) by invoice or bill date. Gaps usually mean calls not invoiced yet, invoices in another month, or income and costs QuickBooks books outside call traffic.{!has&&<span style={{color:C.amber}}> No QuickBooks P&L yet: connect QuickBooks on Configuration → Integrations and run a sync.</span>}</div>
+    <div style={card}>
+      <Table dense exportName="pnl_quickbooks" cols={[
+        {key:"month",label:"Month",render:v=>String(v||"").slice(0,7)},
+        {key:"dash_revenue",label:"Dashboard revenue",right:true,render:m},
+        {key:"ar_billed",label:"AR billed",right:true,render:m},
+        {key:"qbo_income",label:"QB income",right:true,render:m},
+        {key:"_d1",label:"QB − dashboard",right:true,render:(_,r)=>diff(r.qbo_income,r.dash_revenue)},
+        {key:"dash_pub_cost",label:"Publisher cost",right:true,render:m},
+        {key:"ap_billed",label:"AP billed",right:true,render:m},
+        {key:"qbo_cogs",label:"QB cost of goods",right:true,render:m},
+        {key:"_d2",label:"QB − dashboard",right:true,render:(_,r)=>diff(r.qbo_cogs,r.dash_pub_cost)},
+        {key:"qbo_gross_profit",label:"QB gross profit",right:true,render:m},
+        {key:"qbo_expenses",label:"QB expenses",right:true,render:m},
+        {key:"qbo_net_income",label:"QB net income",right:true,render:m},
+        {key:"ar_received",label:"Received",right:true,render:m},
+        {key:"ap_paid",label:"Paid out",right:true,render:m},
+      ]} rows={rows} emptyMsg="No months to show yet."/>
+    </div>
+  </div>;
+}
+function QuickBooksCard(){
+  const [st,setSt]=useState(null);const [cfg,setCfg]=useState(null);
+  const [busy,setBusy]=useState("");const [msg,setMsg]=useState(null);const [res,setRes]=useState(null);
+  const [custs,setCusts]=useState([]);const [vends,setVends]=useState([]);
+  const [clientsL,setClientsL]=useState([]);const [pubsL,setPubsL]=useState([]);
+  const [pick,setPick]=useState({});
+  async function load(){
+    try{const r=await sb("POST","rpc/qbo_status",{});setSt(Array.isArray(r)&&r[0]?r[0]:{connected:false});}catch{setSt({connected:false});}
+    try{setCfg(await qboCall("qbo-auth",{action:"config"}));}catch(e){setCfg({error:String(e?.message||e)});}
+    try{
+      setCusts(await sbAll("qbo_customers?client_id=is.null&active=eq.true&select=qbo_id,display_name,company_name,balance&order=display_name"));
+      setVends(await sbAll("qbo_vendors?publisher_id=is.null&active=eq.true&select=qbo_id,display_name,company_name,balance&order=display_name"));
+      setClientsL(await sbAll("clients?select=id,name&order=name"));setPubsL(await sbAll("publishers?select=id,name&order=name"));
+    }catch{/* tables not there yet */}
+  }
+  useEffect(()=>{
+    // back from Intuit's approval screen
+    const u=new URL(window.location.href);const q=u.searchParams.get("qbo");
+    if(q){setMsg(q==="connected"?{ok:true,text:"QuickBooks is connected. Running the first sync…"}:{ok:false,text:`QuickBooks was not connected: ${u.searchParams.get("msg")||"unknown error"}`});
+      u.searchParams.delete("qbo");u.searchParams.delete("msg");window.history.replaceState(null,"",u.toString());
+      if(q==="connected")syncNow();}
+    load();
+  },[]);
+  const back=()=>{const u=new URL(window.location.href);u.searchParams.delete("qbo");u.searchParams.delete("msg");return u.toString();};
+  async function connect(copyOnly){
+    setBusy(copyOnly?"link":"connect");setMsg(null);
+    try{
+      const j=await qboCall("qbo-auth",{action:"connect",return_to:back()});
+      if(copyOnly){await navigator.clipboard.writeText(j.url);setMsg({ok:true,text:"Connect link copied. Send it to the QuickBooks admin: it works once and expires in 15 minutes. They sign in to QuickBooks, pick the company and click Connect."});}
+      else window.location.href=j.url;
+    }catch(e){setMsg({ok:false,text:String(e?.message||e)});}
+    setBusy("");
+  }
+  async function syncNow(){
+    setBusy("sync");
+    try{const j=await qboCall("qbo-sync",{});setRes(j);setMsg(j.connected===false?{ok:false,text:j.note}:{ok:true,text:"QuickBooks sync finished."});}
+    catch(e){setMsg({ok:false,text:`Sync failed: ${String(e?.message||e)}`});}
+    setBusy("");load();
+  }
+  async function disconnect(){
+    if(!confirm("Disconnect QuickBooks? Invoices and bills already in Billing stay; syncing stops until someone connects again (a QuickBooks admin must approve)."))return;
+    setBusy("disc");
+    try{await qboCall("qbo-auth",{action:"disconnect"});setMsg({ok:true,text:"QuickBooks disconnected."});}catch(e){setMsg({ok:false,text:String(e?.message||e)});}
+    setBusy("");load();
+  }
+  async function link(kind,row){
+    const v=pick[`${kind}|${row.qbo_id}`];if(!v)return;
+    await sb("PATCH",`${kind==="c"?"qbo_customers":"qbo_vendors"}?qbo_id=eq.${encodeURIComponent(row.qbo_id)}`,kind==="c"?{client_id:v,link_source:"manual"}:{publisher_id:v,link_source:"manual"});
+    setMsg({ok:true,text:"Linked. Run Sync now to update Billing."});load();
+  }
+  const conn=st?.connected;
+  const sel={flex:"1 1 200px",background:C.bg,border:`1px solid ${C.border}`,borderRadius:6,color:C.text,padding:"6px 8px",fontSize:12};
+  const when=t=>t?new Date(t).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"—";
+  const refreshDays=st?.refresh_expires_at?Math.round((new Date(st.refresh_expires_at)-Date.now())/864e5):null;
+  return <div style={{...card,marginBottom:16}}>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8,gap:8,flexWrap:"wrap"}}>
+      <div style={{fontSize:13,fontWeight:700}}>QuickBooks Online <span style={{fontSize:11.5,fontWeight:500,color:C.sub}}>read-only · invoices, payments, FourJ's bills and the P&L come into Billing hourly</span>
+        {cfg?.env==="sandbox"&&<span style={{marginLeft:8,fontSize:10,fontWeight:800,color:C.amber,border:`1px solid ${C.amber}`,borderRadius:4,padding:"1px 6px"}}>SANDBOX</span>}</div>
+      <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+        {conn&&<Btn outline color={C.teal} onClick={syncNow} disabled={!!busy} style={{padding:"6px 12px",fontSize:12}}>{busy==="sync"?"Syncing…":"↻ Sync now"}</Btn>}
+        <Btn color={C.teal} onClick={()=>connect(false)} disabled={!!busy||cfg?.configured===false} style={{padding:"6px 12px",fontSize:12}}>{busy==="connect"?"Opening…":conn?"Reconnect":"Connect QuickBooks"}</Btn>
+        <Btn outline color={C.sub} onClick={()=>connect(true)} disabled={!!busy||cfg?.configured===false} style={{padding:"6px 12px",fontSize:12}}>{busy==="link"?"Copying…":"Copy connect link"}</Btn>
+        {conn&&<Btn outline color={C.red} onClick={disconnect} disabled={!!busy} style={{padding:"6px 12px",fontSize:12}}>Disconnect</Btn>}
+      </div>
+    </div>
+    {cfg?.configured===false&&<div style={{fontSize:12.5,color:C.amber,marginBottom:6}}>The QuickBooks app keys are not set yet (QBO_CLIENT_ID and QBO_CLIENT_SECRET in Supabase → Edge Functions → Secrets).</div>}
+    {msg&&<div style={{fontSize:12.5,color:msg.ok?C.green:C.red,marginBottom:6}}>{msg.ok?"✓":"✗"} {msg.text}</div>}
+    {st&&!conn&&<div style={{fontSize:12.5,color:C.sub}}>Not connected. Connecting needs a QuickBooks <b>admin</b>: an admin who also uses the dashboard clicks Connect QuickBooks, or you send them the connect link. They approve once on Intuit's screen; the dashboard never sees their password.</div>}
+    {conn&&<div style={{fontSize:12.5,color:C.sub,lineHeight:1.7}}>
+      Connected to <b style={{color:C.text}}>{st.company_name||st.realm_id}</b>{st.connected_by?<> by {st.connected_by}</>:null} on {when(st.connected_at)}.
+      {" "}Last sync: {st.last_sync_at?<span style={{color:st.last_sync_ok?C.green:C.red}}>{when(st.last_sync_at)} {st.last_sync_ok?"✓":"✗"}</span>:"not yet"}.
+      {st.last_error&&!st.last_sync_ok&&<div style={{color:C.red}}>✗ {st.last_error}</div>}
+      {refreshDays!=null&&refreshDays<14&&<div style={{color:C.amber}}>QuickBooks needs a fresh approval within {Math.max(0,refreshDays)} days (Reconnect, or send the connect link to the admin).</div>}
+    </div>}
+    {res&&!res.error&&res.fetched&&<div style={{fontSize:11.5,color:C.dim,marginTop:6}}>
+      {res.fetched.invoices} invoices · {res.fetched.payments} payments · {res.fetched.bills} bills · {res.billing.ar.rows} AR rows ({res.billing.ar.adopted} matched to existing) · {res.billing.ap.rows} AP rows · {res.pnl.rows} P&L lines ({res.pnl.from} to {res.pnl.to})
+    </div>}
+    {conn&&(custs.length>0||vends.length>0)&&<div style={{marginTop:12,borderTop:`1px solid ${C.border}`,paddingTop:10}}>
+      <div style={{fontSize:12,fontWeight:700,marginBottom:2}}>Link QuickBooks names to the dashboard</div>
+      <div style={{fontSize:11.5,color:C.dim,marginBottom:8}}>Names that did not match on their own. Customers → clients (their invoices show under that client); vendors → publishers (only linked vendors' bills go into AP, so leave software and other vendors unlinked).</div>
+      <div style={{maxHeight:300,overflowY:"auto"}}>
+        {custs.map(c=><div key={"c"+c.qbo_id} style={{display:"flex",alignItems:"center",gap:10,padding:"6px 0",borderBottom:`1px solid ${C.border}`,flexWrap:"wrap"}}>
+          <span style={{fontSize:12.5,fontWeight:600,flex:"1 1 200px"}}>{c.display_name}{c.company_name&&c.company_name!==c.display_name?<span style={{color:C.dim,fontWeight:400}}> · {c.company_name}</span>:null} <span style={{fontSize:10,color:C.teal}}>CUSTOMER</span></span>
+          <select value={pick["c|"+c.qbo_id]||""} onChange={e=>setPick({...pick,["c|"+c.qbo_id]:e.target.value})} style={sel}><option value="">— pick the client —</option>{clientsL.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>
+          <Btn onClick={()=>link("c",c)} disabled={!pick["c|"+c.qbo_id]} style={{padding:"5px 12px",fontSize:12}}>Link</Btn>
+        </div>)}
+        {vends.map(v=><div key={"v"+v.qbo_id} style={{display:"flex",alignItems:"center",gap:10,padding:"6px 0",borderBottom:`1px solid ${C.border}`,flexWrap:"wrap"}}>
+          <span style={{fontSize:12.5,fontWeight:600,flex:"1 1 200px"}}>{v.display_name} <span style={{fontSize:10,color:C.purple}}>VENDOR</span></span>
+          <select value={pick["v|"+v.qbo_id]||""} onChange={e=>setPick({...pick,["v|"+v.qbo_id]:e.target.value})} style={sel}><option value="">— not a publisher (leave) —</option>{pubsL.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>
+          <Btn onClick={()=>link("v",v)} disabled={!pick["v|"+v.qbo_id]} style={{padding:"5px 12px",fontSize:12}}>Link</Btn>
+        </div>)}
+      </div>
+    </div>}
+  </div>;
+}
 function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,clientCampaigns,publisherCampaigns,pubActuals,actuals,callgridCalls,globalFilters,tvApLedger,tvArLedger,tvCampaigns,networks,myRole}) {
   // Bank data (Mercury) is for admin and finance only. The database enforces
   // this; hiding the tab just avoids showing an empty page to everyone else.
@@ -3903,6 +4054,10 @@ function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,cl
     onRefresh();
   }
   function ARStatusCell({row}){
+    if(row.source==="quickbooks")return <QboStatus row={row}/>;
+    return <ARStatusCellInner row={row}/>;
+  }
+  function ARStatusCellInner({row}){
     const [showPayModal,setShowPayModal]=useState(false);
     const [payForm,setPayForm]=useState({amount_received:"",date_received:""});
     const arStatuses=["Draft","Open","Sent","Overdue","Paid"];
@@ -3946,6 +4101,10 @@ function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,cl
     </>;
   }
   function APStatusCell({row}){
+    if(row.source==="quickbooks")return <QboStatus row={row}/>;
+    return <APStatusCellInner row={row}/>;
+  }
+  function APStatusCellInner({row}){
     const [showPayModal,setShowPayModal]=useState(false);
     const [payForm,setPayForm]=useState({amount_paid:"",date_paid:""});
     const apStatuses=["Expected","Confirmed","Overdue","Paid"];
@@ -4019,6 +4178,7 @@ function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,cl
     {id:"aging",label:"Aging"},
     {id:"timeline",label:"Cash Timeline"},
     {id:"reconciliation",label:"Reconciliation"},
+    ...(FEATURES.quickbooks?[{id:"pnl",label:"P&L (QuickBooks)"}]:[]),
     ...(FEATURES.mercury?[{id:"bank",label:"Bank Feed"}]:[]),
   ];
   // ── OVERVIEW ─────────────────────────────────────────────────────────────
@@ -4117,8 +4277,8 @@ function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,cl
         if(newId&&liClean.length>0)await sb("POST","invoice_line_items",liClean.map((r,i)=>({ledger:"ar",invoice_id:newId,item:r.item||null,description:r.description||null,quantity:r.quantity,rate:r.rate,amount:r.amount,sort_order:i})));
       }
       setShowModal(false);setEditing(null);setForm(empty);setLiDraft([]);onRefresh();}catch(e){alert(e.message);}setSaving(false);}
-    async function del(row){if(!confirm("Delete this invoice?"))return;await sb("DELETE",`ar_ledger?id=eq.${row.id}`);onRefresh();}
-    function openEdit(row){if(row.source==="auto"&&!confirm("This invoice was auto-generated. Edit manually?"))return;setEditing(row);setForm({...row,_invtype:"performance",_media:"",_feepct:"",invoice_date:row.invoice_date?.slice(0,10)||"",period_start:row.period_start?.slice(0,10)||"",period_end:row.period_end?.slice(0,10)||"",due_date:row.due_date?.slice(0,10)||"",date_sent:row.date_sent?.slice(0,10)||"",date_received:row.date_received?.slice(0,10)||""});setShowModal(true);}
+    async function del(row){if(row.source==="quickbooks"){alert("This comes from QuickBooks. Change it in QuickBooks; the dashboard updates on the next QuickBooks sync (hourly, or Sync now on Configuration → Integrations).");return;}if(!confirm("Delete this invoice?"))return;await sb("DELETE",`ar_ledger?id=eq.${row.id}`);onRefresh();}
+    function openEdit(row){if(row.source==="quickbooks"){alert("This comes from QuickBooks. Change it in QuickBooks; the dashboard updates on the next QuickBooks sync (hourly, or Sync now on Configuration → Integrations).");return;}if(row.source==="auto"&&!confirm("This invoice was auto-generated. Edit manually?"))return;setEditing(row);setForm({...row,_invtype:"performance",_media:"",_feepct:"",invoice_date:row.invoice_date?.slice(0,10)||"",period_start:row.period_start?.slice(0,10)||"",period_end:row.period_end?.slice(0,10)||"",due_date:row.due_date?.slice(0,10)||"",date_sent:row.date_sent?.slice(0,10)||"",date_received:row.date_received?.slice(0,10)||""});setShowModal(true);}
     async function generateInvoices(){
       if(LEDGER_GEN.ar)return;
       LEDGER_GEN.ar=true;
@@ -4424,8 +4584,8 @@ function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,cl
     const empty={bill_number:"",publisher:"",publisher_id:"",campaign_name:"",publisher_campaign_id:"",billing_period:"",cost_per_call:"",num_calls:"",amount_billed:"",bill_date:"",period_start:"",period_end:"",due_date:"",date_paid:"",amount_paid:"",status:"Expected",notes:"",source:"manual"};
     const [form,setForm]=useState(empty);
     async function save(){setSaving(true);try{const nullDate=v=>v||null;const p={...form,publisher_campaign_id:form.publisher_campaign_id==="__manual__"?null:(form.publisher_campaign_id||null),amount_billed:parseFloat(form.amount_billed)||null,amount_paid:parseFloat(form.amount_paid)||null,cost_per_call:parseFloat(form.cost_per_call)||null,num_calls:parseInt(form.num_calls)||null,bill_date:nullDate(form.bill_date),period_start:nullDate(form.period_start),period_end:nullDate(form.period_end),due_date:nullDate(form.due_date),date_paid:nullDate(form.date_paid)};if(editing)await sb("PATCH",`ap_ledger?id=eq.${editing.id}`,p);else await sb("POST","ap_ledger",p);setShowModal(false);setEditing(null);setForm(empty);onRefresh();}catch(e){alert(e.message);}setSaving(false);}
-    async function del(row){if(!confirm("Delete?"))return;await sb("DELETE",`ap_ledger?id=eq.${row.id}`);onRefresh();}
-    function openEdit(row){if(row.source==="auto"&&!confirm("Auto-generated bill. Edit manually?"))return;setEditing(row);setForm({...row,bill_date:row.bill_date?.slice(0,10)||"",period_start:row.period_start?.slice(0,10)||"",period_end:row.period_end?.slice(0,10)||"",due_date:row.due_date?.slice(0,10)||"",date_paid:row.date_paid?.slice(0,10)||""});setShowModal(true);}
+    async function del(row){if(row.source==="quickbooks"){alert("This comes from QuickBooks. Change it in QuickBooks; the dashboard updates on the next QuickBooks sync (hourly, or Sync now on Configuration → Integrations).");return;}if(!confirm("Delete?"))return;await sb("DELETE",`ap_ledger?id=eq.${row.id}`);onRefresh();}
+    function openEdit(row){if(row.source==="quickbooks"){alert("This comes from QuickBooks. Change it in QuickBooks; the dashboard updates on the next QuickBooks sync (hourly, or Sync now on Configuration → Integrations).");return;}if(row.source==="auto"&&!confirm("Auto-generated bill. Edit manually?"))return;setEditing(row);setForm({...row,bill_date:row.bill_date?.slice(0,10)||"",period_start:row.period_start?.slice(0,10)||"",period_end:row.period_end?.slice(0,10)||"",due_date:row.due_date?.slice(0,10)||"",date_paid:row.date_paid?.slice(0,10)||""});setShowModal(true);}
      async function generateBills(){
       if(LEDGER_GEN.ap)return;
       LEDGER_GEN.ap=true;
@@ -4940,6 +5100,7 @@ function Billing({arRows,apRows,invoiceLineItems,onRefresh,clients,publishers,cl
     {view==="aging"&&<AgingView/>}
     {view==="timeline"&&<TimelineView/>}
     {view==="reconciliation"&&<ReconciliationView/>}
+    {FEATURES.quickbooks&&view==="pnl"&&<QboPnlView/>}
     {FEATURES.mercury&&view==="bank"&&<BankFeedView/>}
     {lineItemsFor&&<Modal title={`Line Items — ${lineItemsFor.invoice.invoice_number||lineItemsFor.invoice.bill_number||(lineItemsFor.ledger==="ar"?"Invoice":"Bill")}`} onClose={()=>{setLineItemsFor(null);setLiDraft([]);}} wide>
       <p style={{fontSize:13,color:C.sub,marginBottom:14}}>
@@ -20518,6 +20679,7 @@ function Integrations({onRefresh}) {
           </div>;})()}
       </>}
     </div>}
+    {FEATURES.quickbooks&&<QuickBooksCard/>}
     {FEATURES.ioIntake&&<div style={{...card,marginBottom:16}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4,flexWrap:"wrap",gap:10}}>
         <div style={{fontSize:13,fontWeight:700}}>IO Automation <span style={{fontWeight:500,color:C.sub}}>— signed IOs → CallGrid campaigns</span></div>
